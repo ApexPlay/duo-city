@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, MODES, MONTHS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS,
-  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, homeSize, isBuilt, isWater, makeLand,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, MODES, MONTHS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS,
+  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand,
   milestones, monthsLeft, neighbors, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
 } from '../src/game.js';
 
@@ -167,6 +167,74 @@ test('windmills provide clean power jobs and boost nearby homes', () => {
   assert.deepEqual(stats(s, 0), {
     people: 5, jobs: 1, workers: 1, income: 5 * 2 + 1 * 6, score: 5 * 10 + 1 * 5,
   });
+});
+
+test('water wheels only fit on land beside the river, next to a road', () => {
+  const state = newGame('solo');
+  for (const col of [RIVER_COL - 1, RIVER_COL + 1]) {
+    assert.equal(problemWith(state, 'waterwheel', at(ROAD_ROW - 1, col)), null);
+    assert.match(problemWith(state, 'waterwheel', at(0, col)), /next to a road/);
+  }
+  for (const col of [0, RIVER_COL - 2, RIVER_COL, RIVER_COL + 2]) {
+    assert.match(problemWith(state, 'waterwheel', at(ROAD_ROW - 1, col)), /beside the river/);
+  }
+  assert.match(problemWith(withLand(state, [[ROAD_ROW - 1, RIVER_COL - 1, 'coal']]), 'waterwheel', at(ROAD_ROW - 1, RIVER_COL - 1)), /coal/);
+});
+
+test('a water wheel gives 2 people to each home it touches, and to no others', () => {
+  const [row, col] = [2, RIVER_COL - 1];
+  const wheel = [row, col, 'waterwheel', 1];
+  const people = (r, c, type, ...others) => residents(withTiles(newGame('duo'), [[r, c, type, 0], ...others]), at(r, c));
+  for (const [type, size] of [['house', 4], ['apartment', 8]]) {
+    assert.equal(people(row, col - 1, type, wheel), size + 2);
+    assert.equal(people(row - 1, col, type, wheel), size + 2);
+    assert.equal(people(row + 1, col, type, wheel), size + 2);
+    assert.equal(people(row - 1, col - 1, type, wheel), size); // Only the corners touch.
+    assert.equal(people(row, col - 2, type, wheel), size);
+  }
+  assert.equal(people(row, col - 1, 'house', wheel, [row, col - 2, 'park']), 8);
+  const wheels = [wheel, [row - 2, col, 'waterwheel', 0]];
+  assert.equal(people(row - 1, col, 'house', ...wheels), 8);
+
+  const city = stats(withTiles(newGame('solo'), [[3, 5, 'waterwheel'], [3, 4, 'house']]), 0);
+  assert.deepEqual(city, { people: 6, jobs: 2, workers: 2, income: 6 * 2 + 2 * 6, score: 6 * 10 + 2 * 5 });
+});
+
+test('a water wheel does nothing until it is finished', () => {
+  let state = withTiles(newGame('solo'), [[3, 4, 'house']]);
+  state = must(act(state, 'waterwheel', at(3, 5)));
+  for (let month = 0; month < BUILDINGS.waterwheel.months; month++) {
+    assert.equal(residents(state, at(3, 4)), 4);
+    assert.equal(milestones(state, 0).length, 0);
+    state = advanceMonth(state);
+  }
+  assert.equal(residents(state, at(3, 4)), 6);
+  assert.deepEqual(milestones(state, 0).map(({ id }) => id), ['waterwheel']);
+});
+
+test('windmills and water wheels each earn a little for every farm on the map', () => {
+  const income = (player, ...placed) => stats(withTiles(newGame('duo'), placed), player).income;
+  const [farm, farm2] = [[0, 0, 'farm', 0], [0, 3, 'farm', 1]];
+  const windmill = [3, 0, 'windmill', 0];
+  const wheel = [3, RIVER_COL - 1, 'waterwheel', 0];
+  assert.equal(income(0, farm), 0);
+  assert.equal(income(0, windmill, wheel), 0);
+  assert.equal(income(0, farm, windmill), GRIND_PAY);
+  assert.equal(income(0, farm, wheel), GRIND_PAY);
+  // Cities share the wheat, but only the owner of a mill earns from it.
+  assert.equal(income(0, farm, farm2, windmill, wheel), 4 * GRIND_PAY);
+  assert.equal(income(1, farm, farm2, windmill, wheel), 0);
+});
+
+test('a farm or mill that is still being built grinds nothing', () => {
+  const crops = at(ROAD_ROW - 1, 0);
+  let state = withLand(newGame('solo'), [[ROAD_ROW - 1, 0, 'crops']]);
+  state = must(act(state, 'farm', crops));
+  assert.equal(grinding(withTiles(state, [[3, 3, 'windmill']]), 0).income, 0);
+  for (let month = 0; month < BUILDINGS.farm.months; month++) state = advanceMonth(state);
+  assert.deepEqual(grinding(withTiles(state, [[3, 3, 'windmill']]), 0), { farms: 1, mills: 1, income: GRIND_PAY });
+  state = must(act(state, 'windmill', at(3, 3)));
+  assert.equal(grinding(state, 0).income, 0);
 });
 
 test('milestones trigger Town News headlines when unlocked', () => {

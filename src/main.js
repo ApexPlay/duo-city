@@ -2,11 +2,11 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, LAND, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS,
-  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
+  BUILDINGS, BUILDS_PER_TURN, COLS, LAND, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS,
+  act, advanceMonth, canAfford, costOf, demand, grinding, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, problemWith, progress, reach, residents, result, stats, supply, whenFinished,
 } from './game.js';
 import {
-  ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, picture, waterPicture,
+  ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, picture, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
@@ -16,10 +16,10 @@ const CITY_NAMES = ['Blue City', 'Red City'];
 const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
 const TOOLS = [...Object.keys(BUILDINGS), 'clear'];
-const TOOL_KEYS = [...'1234567890-=']; // In the order of the number row.
+const TOOL_KEYS = [...'1234567890-=', 'Backspace']; // In the order of the number row.
 const TOOL_TABS = [
   { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank'] },
-  { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill'] },
+  { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel'] },
   { id: 'civic', label: 'Civic', tools: ['park', 'school', 'clear'] },
 ];
 const TAB_OF = Object.fromEntries(TOOL_TABS.flatMap((t) => t.tools.map((id) => [id, t.id])));
@@ -105,7 +105,7 @@ const toolButtons = TOOLS.map((id, i) => {
   button.className = 'tool';
   button.dataset.tool = id;
   button.title = `${helpFor(id)} (key ${TOOL_KEYS[i]})`;
-  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${TOOL_KEYS[i]}</kbd>${picture(id)}<span>${name}</span><small>$${costOf(id)}</small>`;
+  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${TOOL_KEYS[i] === 'Backspace' ? '⌫' : TOOL_KEYS[i]}</kbd>${picture(id)}<span>${name}</span><small>$${costOf(id)}</small>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
   return button;
@@ -182,32 +182,24 @@ function updateRangeHighlight() {
     el.querySelector('.delta-badge')?.remove();
   });
   if (!state || state.over || hovered == null) return;
-  if (tool !== 'park' && tool !== 'factory' && tool !== 'school' && tool !== 'windmill') return;
+  if (!reach(tool, hovered).length) return;
   const preview = act(state, tool, hovered);
   if (!preview.ok) return;
   // The badges show what happens once everything is ready.
   const without = whenFinished(state);
   const withIt = whenFinished(preview.state);
 
-  const col = hovered % COLS;
-  const row = Math.floor(hovered / COLS);
   const cls = tool === 'factory' ? 'range-bad' : 'range-good';
-  for (let r = Math.max(0, row - EFFECT_RANGE); r <= Math.min(ROWS - 1, row + EFFECT_RANGE); r++) {
-    for (let c = Math.max(0, col - EFFECT_RANGE); c <= Math.min(COLS - 1, col + EFFECT_RANGE); c++) {
-      const idx = r * COLS + c;
-      if (idx === hovered) continue;
-      tiles[idx].classList.add(cls);
-      if (isHome(state.tiles[idx])) {
-        const diff = homeSize(withIt, idx) - homeSize(without, idx);
-        if (diff !== 0) {
-          const badge = document.createElement('span');
-          badge.className = `delta-badge ${diff > 0 ? 'good' : 'bad'}`;
-          badge.setAttribute('aria-hidden', 'true');
-          badge.textContent = diff > 0 ? `+${diff}` : `${diff}`;
-          tiles[idx].append(badge);
-        }
-      }
-    }
+  for (const idx of reach(tool, hovered)) {
+    tiles[idx].classList.add(cls);
+    if (!isHome(state.tiles[idx])) continue;
+    const diff = homeSize(withIt, idx) - homeSize(without, idx);
+    if (diff === 0) continue;
+    const badge = document.createElement('span');
+    badge.className = `delta-badge ${diff > 0 ? 'good' : 'bad'}`;
+    badge.setAttribute('aria-hidden', 'true');
+    badge.textContent = diff > 0 ? `+${diff}` : `${diff}`;
+    tiles[idx].append(badge);
   }
 }
 
@@ -411,7 +403,11 @@ function describeOpenings(before) {
       .map((index) => BUILDINGS[state.tiles[index].type].name.toLowerCase());
     const more = supply(state, player).supplied - supply(before, player).supplied;
     // Mines are shared, so a city can get this bonus from what the other one opened.
-    const bonus = more > 0 ? `Coal and iron now reach ${state.mode === 'duo' ? `${CITY_NAMES[player]}'s` : 'your'} factory: +$${more * SUPPLY_BONUS} a year!` : '';
+    const wheat = grinding(state, player).income - grinding(before, player).income;
+    const bonuses = [];
+    if (more > 0) bonuses.push(`Coal and iron now reach ${state.mode === 'duo' ? `${CITY_NAMES[player]}'s` : 'your'} factory: +$${more * SUPPLY_BONUS} a year!`);
+    if (wheat > 0) bonuses.push(`${state.mode === 'duo' ? `${CITY_NAMES[player]}'s mills` : 'Your mills'} grind more wheat: +$${wheat} a year!`);
+    const bonus = bonuses.join(' ');
     if (!names.length) return bonus;
     const whose = state.mode === 'duo' ? `${CITY_NAMES[player]}'s` : 'Your';
     const what = names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are`;
@@ -700,6 +696,11 @@ function renderPlayers() {
     const mines = coal + iron
       ? `<p class="mines-row">${state.mode === 'duo' ? 'Shared mines' : 'Mines'}: ${coal} coal, ${iron} iron${supplied ? ` <strong>+$${supplied * SUPPLY_BONUS}/year</strong>` : ''}</p>`
       : '';
+    const grind = grinding(state, player);
+    const wheat = grind.income
+      ? `<p class="mines-row">Grinding wheat: ${grind.mills} ${grind.mills === 1 ? 'mill' : 'mills'}, ${
+        grind.farms} ${state.mode === 'duo' ? 'shared ' : ''}${grind.farms === 1 ? 'farm' : 'farms'} <strong>+$${grind.income}/year</strong></p>`
+      : '';
     const active = player === state.current && !state.over;
     const name = state.mode === 'duo' ? CITY_NAMES[player] : 'Your city';
     const tag = active ? (state.mode === 'duo' ? 'Your turn' : 'Building') : state.over ? 'Finished' : 'Waiting';
@@ -724,7 +725,7 @@ function renderPlayers() {
           <div><dt>People</dt><dd>${people}</dd></div>
           <div><dt>Jobs</dt><dd>${jobs}</dd></div>
           <div><dt>Points</dt><dd>${score}</dd></div>
-        </dl>${mines}
+        </dl>${mines}${wheat}
       </section>`;
   }).join('');
 }
@@ -739,6 +740,7 @@ function renderTile(element, index) {
   const row = Math.floor(index / COLS);
   const alt = (row + col) % 2 === 1;
   const allowed = !problemWith(state, tool, index);
+  const kind = state.land[index];
   const people = residents(state, index);
 
   // Roads run off the edge of the map, so the town feels connected to the world.
@@ -751,6 +753,7 @@ function renderTile(element, index) {
 
   const classes = ['tile'];
   if (alt) classes.push('alt');
+  if (col > 0 && isWater(index - 1)) classes.push('river-left'); // Turns water wheels to the river.
   if (allowed) classes.push('allowed');
   if (!tile && BUILDINGS[tool]?.on?.includes(kind)) classes.push('patch-hint');
   if (fresh.includes(index)) classes.push('just-built');
@@ -775,7 +778,7 @@ function renderTile(element, index) {
     element.style.zIndex = '';
   }
 
-  const kind = state.land[index];
+  const wet = isWater(index);
   const waiting = tile && !isBuilt(state, tile);
   const size = homeSize(state, index);
   // Under construction: a faint plan of the building, with the finished part drawn over it.
@@ -784,7 +787,7 @@ function renderTile(element, index) {
   const count = isHome(tile) && !waiting ? `<b>${people}</b>` : '';
   let nextHtml;
   if (view === 'iso') {
-    const ground = kind ? landIso(kind) : tile ? '' : meadowIso(index);
+    const ground = wet ? waterIso(index) : kind ? landIso(kind) : tile ? '' : meadowIso(index);
     const art = tile ? isoPicture(tile.type, links, size) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
     const ghostArt = allowed ? isoPicture(tool, links, 4) : null;
@@ -793,7 +796,6 @@ function renderTile(element, index) {
       : '';
     nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${count}${ghost}`;
   } else {
-    const wet = isWater(index);
     if (wet) classes.push('water');
     element.className = classes.join(' ');
     const ground = wet && !tile ? waterPicture(index) : kind ? land(kind) : tile ? '' : meadow(index);
