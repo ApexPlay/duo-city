@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, MODES, MONTHS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS,
-  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand,
-  milestones, monthsLeft, neighbors, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
+  START_MONEY, START_YEAR, UPGRADES, UPGRADE_COST, act, advanceMonth, canAfford, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand,
+  milestones, monthsLeft, neighbors, newGame, problemWith, progress, residents, result, stats, supply, whenFinished, working,
 } from '../src/game.js';
 
 const ROAD_ROW = ROWS / 2;
@@ -476,4 +476,72 @@ test('a mine that is still being built supplies nothing', () => {
   assert.equal(supply(state, 0).supplied, 0);
   for (let month = 0; month < BUILDINGS.mine.months; month++) state = advanceMonth(state);
   assert.equal(supply(state, 0).supplied, 1);
+});
+
+const UPGRADED = [
+  ['windmill', 'megaturbine'], ['waterwheel', 'hydroplant'], ['mine', 'deepmine'], ['farm', 'greenhouse'],
+];
+
+test('windmills, water wheels, mines and farms can be upgraded once, by their owner', () => {
+  assert.deepEqual(Object.entries(UPGRADES), UPGRADED);
+  for (const [from, to] of UPGRADED) {
+    const spot = at(3, 0);
+    const before = withTiles(newGame('duo'), [[3, 0, from]]);
+    let state = must(act(before, 'upgrade', spot));
+    assert.equal(state.money[0], START_MONEY - UPGRADE_COST);
+    assert.equal(state.buildsLeft, BUILDS_PER_TURN - 1);
+    assert.match(problemWith(state, 'upgrade', spot), /until this is finished/);
+    // The old building keeps working until the new one is ready.
+    for (let month = 0; month < BUILDINGS[to].months; month++) {
+      assert.equal(working(state, state.tiles[spot]), from);
+      assert.equal(stats(state, 0).jobs, BUILDINGS[from].jobs);
+      state = advanceMonth(state);
+    }
+    assert.equal(working(state, state.tiles[spot]), to);
+    assert.equal(stats(state, 0).jobs, BUILDINGS[to].jobs);
+    assert.ok(BUILDINGS[to].jobs > BUILDINGS[from].jobs && BUILDINGS[to].pay > BUILDINGS[from].pay);
+    assert.match(problemWith({ ...state, current: 0, buildsLeft: 1, money: [999, 999] }, 'upgrade', spot), /already upgraded/);
+    assert.match(problemWith({ ...before, current: 1 }, 'upgrade', spot), /other player/);
+    assert.match(problemWith({ ...before, money: [UPGRADE_COST - 1, 0] }, 'upgrade', spot), /costs \$100/);
+  }
+});
+
+test('nothing else can be upgraded, and upgraded buildings are not built from scratch', () => {
+  const state = withTiles(newGame('solo'), [[3, 0, 'house'], [3, 1, 'factory']]);
+  for (const spot of [at(3, 0), at(3, 1), at(3, 2), at(ROAD_ROW, 0), at(0, RIVER_COL)]) {
+    assert.match(problemWith(state, 'upgrade', spot), /Only a windmill/);
+  }
+  for (const [, to] of UPGRADED) assert.match(problemWith(state, to, at(3, 2)), /Pick something/);
+  const started = must(act(state, 'windmill', at(3, 2)));
+  assert.match(problemWith(started, 'upgrade', at(3, 2)), /until this is finished/);
+});
+
+test('upgraded mills add more people to homes, up to a limit', () => {
+  const people = (...others) => residents(withTiles(newGame('duo'), [[2, 5, 'house', 0], ...others]), at(2, 5));
+  assert.equal(people([2, 3, 'megaturbine', 1]), 6);
+  assert.equal(people([2, 3, 'megaturbine'], [3, 4, 'windmill'], [3, 3, 'windmill']), 7);
+  assert.equal(people([2, 3, 'megaturbine'], [3, 4, 'megaturbine'], [3, 3, 'megaturbine']), 8);
+  assert.equal(people([1, 5, 'hydroplant', 1]), 7);
+  assert.equal(people([0, 5, 'hydroplant', 1]), 4);
+});
+
+test('a deep mine counts as 2 mines, and a greenhouse farm as 2 farms', () => {
+  const base = withLand(newGame('duo'), [[0, 0, 'coal'], [0, 2, 'iron']]);
+  const factories = [[3, 8, 'factory'], [3, 9, 'factory']];
+  const supplied = (coal, iron) => supply(withTiles(base, [[0, 0, coal], [0, 2, iron], ...factories]), 0);
+  assert.deepEqual(supplied('deepmine', 'mine'), { coal: 2, iron: 1, supplied: 1 });
+  assert.deepEqual(supplied('deepmine', 'deepmine'), { coal: 2, iron: 2, supplied: 2 });
+  const income = (farm, mill) => grinding(withTiles(newGame('duo'), [[0, 0, farm, 1], [3, 0, mill]]), 0).income;
+  for (const mill of ['windmill', 'megaturbine', 'waterwheel', 'hydroplant']) {
+    assert.equal(income('farm', mill), GRIND_PAY);
+    assert.equal(income('greenhouse', mill), 2 * GRIND_PAY);
+  }
+});
+
+test('clearing during an upgrade removes the building, and the patch stays', () => {
+  const spot = at(3, 0);
+  let state = withTiles(withLand(newGame('solo'), [[3, 0, 'crops']]), [[3, 0, 'farm']]);
+  state = must(act(must(act(state, 'upgrade', spot)), 'clear', spot));
+  assert.equal(state.tiles[spot], null);
+  assert.equal(problemWith(state, 'farm', spot), null);
 });
