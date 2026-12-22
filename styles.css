@@ -355,7 +355,7 @@ button:disabled { cursor: default; opacity: .5; }
   box-shadow: inset 0 0 0 1.5px rgb(186 72 34 / .42);
 }
 
-/* Resident count badge on houses */
+/* Resident count badge on homes */
 .tile b {
   position: absolute;
   right: 2px;
@@ -1086,10 +1086,10 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .d-shops { background: #e09822; }
 .d-factories { background: #5a7fa6; }
 
-/* Balanced grid for 9 tools (Road, House, Shop, Factory, Park, School, Farm, Mine, Clear) */
-.tools { grid-template-columns: repeat(5, 1fr); }
+/* Balanced grid for 11 tools (Road, House, Apartment, Shop, Factory, Park, School, Windmill, Farm, Mine, Clear) */
+.tools { grid-template-columns: repeat(4, 1fr); }
 @media (min-width: 56rem) {
-  .tools { grid-template-columns: repeat(5, 1fr); gap: .32rem; }
+  .tools { grid-template-columns: repeat(4, 1fr); gap: .32rem; }
   .tool svg { width: 2rem; height: 2rem; }
   .tool span, .tool small { font-size: .72rem; }
 }
