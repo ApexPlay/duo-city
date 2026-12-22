@@ -22,9 +22,11 @@ export const MODES = {
 };
 
 // months: how long it takes to build. Until then a building does nothing.
+// people: how many live in a home before parks, schools and factories change it.
 export const BUILDINGS = {
   road: { name: 'Road', cost: 10, months: 0, help: 'Connects new land. Shared by everyone.' },
-  house: { name: 'House', cost: 50, months: 3, help: 'Home for 4. Likes parks, dislikes factories.' },
+  house: { name: 'House', cost: 50, months: 3, people: 4, help: 'Home for 4. Likes parks, dislikes factories.' },
+  apartment: { name: 'Apartment', cost: 140, months: 6, people: 8, help: 'Big home for 8. Likes parks, dislikes factories.' },
   shop: { name: 'Shop', cost: 80, months: 4, jobs: 3, pay: 7, help: '3 jobs that pay $7 a year each.' },
   factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
   park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people.' },
@@ -32,6 +34,7 @@ export const BUILDINGS = {
   windmill: { name: 'Windmill', cost: 70, months: 3, jobs: 1, pay: 6, help: '1 job ($6/yr). Clean power! Homes nearby gain 1 person.' },
   farm: { name: 'Farm', cost: 60, months: 3, jobs: 4, pay: 6, on: ['crops'], help: 'Goes on crops. 4 jobs that pay $6 a year each.' },
   mine: { name: 'Mine', cost: 70, months: 5, jobs: 4, pay: 5, on: ['coal', 'iron'], help: 'Goes on coal or iron. 4 jobs that pay $5 a year each. A coal mine and an iron mine together earn a factory $60 a year extra.' },
+  bank: { name: 'Bank', cost: 250, months: 5, jobs: 4, pay: 5, help: '4 jobs that pay $5 a year each. Homes nearby stay the same.' },
 };
 export const CLEAR_COST = 10;
 export const RIVER_COL = 6;
@@ -54,7 +57,6 @@ export const PATCH_SPACING = 3;
 // Extra yearly money for a factory that gets coal from one mine and iron from another.
 export const SUPPLY_BONUS = 60;
 
-const HOME_BASE = 4;
 const HOME_SWING = 2;
 const SCHOOL_BOOST = 1;
 const WINDMILL_BOOST = 1;
@@ -166,18 +168,22 @@ function countNearby(state, index, type) {
   return count;
 }
 
-// How many people a home here has room for, also while it is still being built.
+export const isHome = (tile) => Boolean(tile && BUILDINGS[tile.type].people);
+
+// How many people the home here has room for, also while it is still being built.
 export function homeSize(state, index) {
+  const tile = state.tiles[index];
+  if (!isHome(tile)) return 0;
   const parks = Math.min(MAX_EFFECTS, countNearby(state, index, 'park'));
   const factories = Math.min(MAX_EFFECTS, countNearby(state, index, 'factory'));
   const schools = Math.min(MAX_EFFECTS, countNearby(state, index, 'school'));
   const windmills = Math.min(MAX_EFFECTS, countNearby(state, index, 'windmill'));
-  return Math.max(0, HOME_BASE + HOME_SWING * (parks - factories) + schools * SCHOOL_BOOST + windmills * WINDMILL_BOOST);
+  return Math.max(0, BUILDINGS[tile.type].people + HOME_SWING * (parks - factories) + schools * SCHOOL_BOOST + windmills * WINDMILL_BOOST);
 }
 
 export function residents(state, index) {
   const tile = state.tiles[index];
-  return tile?.type === 'house' && isBuilt(state, tile) ? homeSize(state, index) : 0;
+  return isHome(tile) && isBuilt(state, tile) ? homeSize(state, index) : 0;
 }
 
 // Working coal and iron mines on the whole map, and how many of this player's factories get both.

@@ -86,6 +86,20 @@ test('parks and factories change nearby homes, up to a limit, whoever owns them'
   assert.equal(people([3, 1, 'factory'], [3, 2, 'factory'], [2, 3, 'factory']), 0);
 });
 
+test('an apartment houses more people than a house, but costs more and takes longer', () => {
+  const { house, apartment } = BUILDINGS;
+  assert.ok(apartment.people > house.people);
+  assert.ok(apartment.cost > house.cost);
+  assert.ok(apartment.months > house.months);
+
+  const home = [3, 3, 'apartment', 0];
+  const people = (...others) => residents(withTiles(newGame('duo'), [home, ...others]), at(3, 3));
+  assert.equal(people(), 8);
+  assert.equal(people([3, 5, 'park', 1]), 10);
+  assert.equal(people([3, 4, 'factory', 1]), 6);
+  assert.equal(stats(withTiles(newGame('duo'), [home]), 0).people, 8);
+});
+
 test('people pay tax and fill the better paid jobs first', () => {
   const state = withTiles(newGame('solo'), [[3, 0, 'house'], [3, 8, 'shop'], [3, 9, 'factory']]);
   assert.deepEqual(stats(state, 0), {
@@ -110,6 +124,16 @@ test('schools add jobs and boost nearby homes up to a limit', () => {
   assert.deepEqual(stats(s, 0), {
     people: 12, jobs: 11, workers: 11, income: 12 * 2 + 3 * 7 + 6 * 5 + 2 * 4, score: 12 * 10 + 11 * 5,
   });
+});
+
+test('a bank costs $250, has 4 jobs that pay $5, and leaves nearby homes alone', () => {
+  assert.equal(BUILDINGS.bank.cost, 250);
+  const home = [3, 3, 'house'];
+  const without = withTiles(newGame('duo'), [home]);
+  const withBank = withTiles(newGame('duo'), [home, [3, 4, 'bank']]);
+  assert.equal(residents(withBank, at(3, 3)), residents(without, at(3, 3)));
+  assert.equal(stats(withBank, 0).jobs, 4);
+  assert.equal(stats(withBank, 0).income, stats(without, 0).income + 4 * 5);
 });
 
 test('demand meter reflects jobs vs people balance', () => {
@@ -232,9 +256,9 @@ test('both cities are paid every month, whoever is building', () => {
 
 test('buildings take months to finish, and a shop is quicker than a factory', () => {
   assert.ok(BUILDINGS.shop.months < BUILDINGS.factory.months);
-  for (const type of ['house', 'shop', 'factory', 'park', 'school']) {
+  for (const type of ['house', 'apartment', 'shop', 'factory', 'park', 'school', 'bank']) {
     const spot = at(ROAD_ROW - 1, 0);
-    let state = must(act(newGame('solo'), type, spot));
+    let state = must(act({ ...newGame('solo'), money: [BUILDINGS[type].cost] }, type, spot));
     for (let month = 0; month < BUILDINGS[type].months; month++) {
       assert.equal(isBuilt(state, state.tiles[spot]), false);
       assert.equal(progress(state, state.tiles[spot]), month / BUILDINGS[type].months);
