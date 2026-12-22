@@ -2,8 +2,8 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, MODES, MONTHS, MOUNTAINS, PLANTS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES,
-  act, advanceMonth, buyUpgrade, canAfford, costOf, demand, grinding, harmsGreenery, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeProblem, whenFinished, wither,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES,
+  act, advanceMonth, buyUpgrade, canAfford, costOf, demand, grinding, harmsGreenery, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeProblem, whenFinished, wither, working,
 } from './game.js';
 import {
   ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterIso, waterPicture,
@@ -15,11 +15,14 @@ const $ = (id) => document.getElementById(id);
 const CITY_NAMES = ['Blue City', 'Red City'];
 const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
-const TOOLS = [...Object.keys(BUILDINGS), 'clear'];
-const TOOL_KEYS = [...'1234567890-=', 'Backspace']; // In the order of the number row.
+// Upgraded buildings have no button of their own: the Level Up tool makes them.
+const TOOLS = [...Object.keys(BUILDINGS).filter((id) => !BUILDINGS[id].from), 'clear', 'levelup'];
+const TOOL_KEYS = [...'1234567890-=', 'Backspace', 'u']; // The number row in order, then U for Level Up.
+const TOOL_NAMES = { clear: 'Clear', levelup: 'Level Up' };
+const KEYCAPS = { Backspace: '⌫', u: 'U' };
 const TOOL_TABS = [
   { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank'] },
-  { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel'] },
+  { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel', 'levelup'] },
   { id: 'civic', label: 'Civic', tools: ['park', 'school', 'clear'] },
   { id: 'upgrades', label: 'Upgrades', tools: [] }, // Shows the skill tree instead.
 ];
@@ -102,13 +105,13 @@ const tabButtons = TOOL_TABS.map((tab) => {
 });
 
 const toolButtons = TOOLS.map((id, i) => {
-  const { name } = BUILDINGS[id] ?? { name: 'Clear' };
+  const name = TOOL_NAMES[id] ?? BUILDINGS[id].name;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tool';
   button.dataset.tool = id;
-  button.title = `${helpFor(id)} (key ${TOOL_KEYS[i]})`;
-  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${TOOL_KEYS[i] === 'Backspace' ? '⌫' : TOOL_KEYS[i]}</kbd>${picture(id)}<span>${name}</span><small>${id === 'clear' ? `$${CLEAR_COST} or $${MOUNTAINS.cost}` : `$${costOf(id)}`}</small>`;
+  button.title = `${helpFor(id)} (key ${TOOL_KEYS[i] === 'u' ? 'U' : TOOL_KEYS[i]})`;
+  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${KEYCAPS[TOOL_KEYS[i]] ?? TOOL_KEYS[i]}</kbd>${picture(id)}<span>${name}</span><small>${id === 'clear' ? `$${CLEAR_COST} or $${MOUNTAINS.cost}` : `$${costOf(id)}`}</small>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
   return button;
@@ -164,9 +167,17 @@ function showMenu() {
   $('menu').hidden = false;
 }
 
+function nameOf(type) {
+  return BUILDINGS[type].name.toLowerCase();
+}
+
 function helpFor(id) {
   if (id === 'clear') {
     return `Removes one of your own buildings for $${CLEAR_COST}, or a mountain for $${MOUNTAINS.cost}. A mountain doesn't use up a build, but can't be undone.`;
+  }
+  if (id === 'levelup') {
+    const list = Object.entries(NEXT_LEVEL).map(([from, to]) => `${nameOf(from)} to ${nameOf(to)}`);
+    return `Levels up one of your finished buildings: ${list.join(', ')}. The old one keeps working until the new one is ready.`;
   }
   const { help, months } = BUILDINGS[id];
   return months ? `${help} Takes ${months} months to build.` : help;
@@ -203,7 +214,8 @@ function updateRangeHighlight() {
     el.querySelector('.delta-badge')?.remove();
   });
   if (!state || state.over || hovered == null) return;
-  if (!reach(tool, hovered).length) return;
+  const type = tool === 'levelup' ? NEXT_LEVEL[state.tiles[hovered]?.type] : tool;
+  if (!reach(type, hovered).length) return;
   const preview = act(state, tool, hovered);
   if (!preview.ok) return;
   // The badges show what happens once everything is ready.
@@ -211,7 +223,7 @@ function updateRangeHighlight() {
   const withIt = whenFinished(preview.state);
 
   const cls = tool === 'factory' ? 'range-bad' : 'range-good';
-  for (const idx of reach(tool, hovered)) {
+  for (const idx of reach(type, hovered)) {
     tiles[idx].classList.add(cls);
     if (!isHome(state.tiles[idx])) continue;
     const diff = homeSize(withIt, idx) - homeSize(without, idx);
@@ -249,7 +261,7 @@ function build(index) {
       if (move.found) showPop(index, `+$${move.found.worth}`);
     } else {
       message = tile && !isBuilt(state, tile)
-        ? `Building ${withArticle(BUILDINGS[tool].name.toLowerCase())}. It will be ready in ${readyMonth(tile)}.`
+        ? `${tile.from ? 'Leveling up to' : 'Building'} ${withArticle(nameOf(tile.type))}. It will be ready in ${readyMonth(tile)}.`
         : `Done${describeChange(before, after)}.`;
     }
     if (tool === 'factory' && harmsGreenery(earlier, index)) message += ' Parks, trees and flowers next to it will slowly wither.';
@@ -259,7 +271,7 @@ function build(index) {
     fresh = [];
     bounced = [];
     const existing = state.tiles[index];
-    message = existing && tool !== 'clear' ? inspectTile(index) : move.reason;
+    message = existing && !['clear', 'levelup'].includes(tool) ? inspectTile(index) : move.reason;
     if (state.mountains[index] && tool !== 'clear') message += ' It is under Civic.';
   }
   render();
@@ -284,6 +296,7 @@ function inspectTile(index) {
   const tile = state.tiles[index];
   if (!tile) return 'Empty land.';
   const b = BUILDINGS[tile.type];
+  if (!isBuilt(state, tile) && tile.from) return `${BUILDINGS[tile.from].name}: becoming ${withArticle(nameOf(tile.type))}, ready in ${readyMonth(tile)}. It keeps working until then.`;
   if (!isBuilt(state, tile)) return `${b.name}: being built, ready in ${readyMonth(tile)}.`;
   if (isHome(tile)) {
     const people = residents(state, index);
@@ -299,7 +312,9 @@ function inspectTile(index) {
       ? 'Park: withering, because a factory is next to it. Soon it will not help homes.'
       : 'Park: withered, so it does not help homes. It grows back if the factory next to it is cleared.';
   }
-  return `${b.name}: ${b.help}`;
+  const next = NEXT_LEVEL[tile.type];
+  const canUpgrade = next && tile.owner === state.current && !state.over;
+  return `${b.name}: ${b.help}${canUpgrade ? ` Level it up to ${withArticle(nameOf(next))} for $${LEVEL_UP_COST}.` : ''}`;
 }
 
 // Homes that were there already and got bigger or smaller.
@@ -866,7 +881,10 @@ function renderTile(element, index) {
 
   const mountain = Boolean(state.mountains[index]);
   const wet = isWater(index);
-  const waiting = tile && !isBuilt(state, tile);
+  const atWork = working(state, tile);
+  const waiting = tile && !atWork;
+  const shown = atWork ?? tile?.type; // While it levels up, the old building is still there.
+  const offered = tool === 'levelup' ? NEXT_LEVEL[tile?.type] : tool;
   const size = homeSize(state, index);
   // Under construction: a faint plan of the building, with the finished part drawn over it.
   const site = (plan, rising) => `<span class="site"><span class="plan">${plan}</span><span class="rising">${
@@ -877,9 +895,9 @@ function renderTile(element, index) {
   let nextHtml;
   if (view === 'iso') {
     const ground = wet ? waterIso(index) : mountain ? mountainIso() : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
-    const art = tile ? isoPicture(tile.type, links, size) : { ground: '', sprite: '' };
+    const art = tile ? isoPicture(shown, links, size) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
-    const ghostArt = allowed ? isoPicture(tool, links, 4) : null;
+    const ghostArt = allowed ? isoPicture(offered, links, 4) : null;
     const ghost = allowed
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
@@ -888,10 +906,10 @@ function renderTile(element, index) {
     if (wet) classes.push('water');
     element.className = classes.join(' ');
     const ground = wet && !tile ? waterPicture(index) : mountain ? mountainPicture() : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : meadow(index);
-    const art = tile ? (wet && tile.type === 'road' ? bridgePicture(links) : picture(tile.type, links, size)) : '';
+    const art = tile ? (wet && tile.type === 'road' ? bridgePicture(links) : picture(shown, links, size)) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = allowed
-      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgePicture(links) : picture(tool, links, 4)}</span>`
+      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgePicture(links) : picture(offered, links, 4)}</span>`
       : '';
     nextHtml = ground + picked + (edged ? parkEdge() : '') + count + ghost;
   }
@@ -902,16 +920,21 @@ function renderTile(element, index) {
   }
 
   const labelTile = tile
-    ? (isWater(index) && tile.type === 'road' ? 'Bridge' : BUILDINGS[tile.type].name)
+    ? (isWater(index) && tile.type === 'road' ? 'Bridge' : BUILDINGS[shown].name)
     : (isWater(index) ? 'River water' : mountain ? 'Mountain' : kind ? LAND[kind].name : plant ? PLANTS[plant].name : 'Empty land');
   let label = labelTile;
   if (tile && kind) label += ` on ${LAND[kind].name.toLowerCase()}`;
   if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
+  else if (tile && !isBuilt(state, tile)) label += `, becoming ${withArticle(nameOf(tile.type))}, ready in ${readyMonth(tile)}`;
   else if (isHome(tile)) label += `, ${people} people`;
   const withered = wither(state, index);
   if (withered > 0) label += withered < 1 ? ', withering' : ', withered';
   if (tile?.owner != null && state.mode === 'duo') label += `, ${CITY_NAMES[tile.owner]}`;
-  if (allowed) label += mountain ? `, can demolish for $${MOUNTAINS.cost}` : tool === 'clear' ? ', can clear' : ', can build';
+  if (allowed) {
+    if (mountain) label += `, can demolish for $${MOUNTAINS.cost}`;
+    else if (tool === 'clear') label += ', can clear';
+    else label += tool === 'levelup' ? `, can level up to ${nameOf(offered)}` : ', can build';
+  }
   element.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}: ${label}`);
 }
 
@@ -969,7 +992,7 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  const picked = TOOLS[TOOL_KEYS.indexOf(event.key)];
+  const picked = TOOLS[TOOL_KEYS.indexOf(event.key.length === 1 ? event.key.toLowerCase() : event.key)];
   if (picked) pickTool(picked);
 });
 setInterval(tick, TICK_MS);

@@ -88,6 +88,7 @@ There is nothing to install. Node 22 or newer is enough.
 - **Land comes from a seed.** `newGame(mode, seed)` lays out the patches, the mountains (with the ore
   inside them), and the plants, so the same seed always gives the same map. `src/main.js` picks a random seed. Without one the land is bare, which keeps tests simple.
 - **Buildings take time.** A building does nothing until `isBuilt` says so. Roads are instant.
+  While a building levels up, the old one keeps working, so ask `working` which type counts right now.
 - **Rule changes need tests** in `tests/game.test.js`. If you change costs, pay, or starting
   money, check that neither player gets an edge from going first or second.
 - **Everyone can play.** Everything works by touch, mouse, and keyboard, on a phone and on a
