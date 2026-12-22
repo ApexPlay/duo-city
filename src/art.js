@@ -469,7 +469,7 @@ function greenhouse() {
     <rect x="14.8" y="30.8" width="24" height="1.8" rx=".6" fill="var(--city)"/>`;
 }
 
-function upgradeIcon() {
+function levelUpIcon() {
   return `
     <circle cx="20" cy="20" r="14" fill="#fff3cd" stroke="#c99a1e" stroke-width="2"/>
     <path fill="#3d8b47" stroke="#fff" stroke-width="1.2" stroke-linejoin="round" d="M20 9.5 29 19h-5v4.5h-8V19h-5z"/>
@@ -500,7 +500,7 @@ const PICTURES = {
   hydroplant,
   deepmine,
   greenhouse,
-  upgrade: upgradeIcon,
+  levelup: levelUpIcon,
   clear: clearIcon,
 };
 

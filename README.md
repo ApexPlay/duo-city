@@ -21,7 +21,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
   $6 a year each, and adds 2 people to every home that touches one of its sides, no matter who owns it.
 - Windmills and water wheels grind wheat: each one earns $5 a year extra for every farm on the map.
   With 2 players the cities share the wheat, whoever built the farm.
-- Upgrade your finished windmills, water wheels, mines, and farms for $100 and one build each. The old building keeps
+- Level up your finished windmills, water wheels, mines, and farms for $100 and one build each. The old building keeps
   working until the new one is ready:
 
   | From | To | Months | Jobs | Also |
@@ -50,7 +50,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - **2 players:** share the screen for 12 years. Blue City builds from January to June and
   Red City from July to December. The most points wins.
 
-Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and the number row from `1` to `0`, `-`, `=`, and `Backspace` picks a tool, as does `U` for Upgrade. Use the **Town / Work / Civic** tabs to switch tool groups, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
+Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and the number row from `1` to `0`, `-`, `=`, and `Backspace` picks a tool, as does `U` for Level Up. Use the **Town / Work / Civic** tabs to switch tool groups, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
 
 ## Work on it
 

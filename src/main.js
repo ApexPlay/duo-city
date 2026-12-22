@@ -2,7 +2,7 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, COLS, LAND, MODES, MONTHS, PLANTS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST,
+  BUILDINGS, BUILDS_PER_TURN, COLS, LAND, MODES, MONTHS, PLANTS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, NEXT_LEVEL, LEVEL_UP_COST,
   act, advanceMonth, canAfford, costOf, demand, grinding, harmsGreenery, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, whenFinished, wither, working,
 } from './game.js';
 import {
@@ -15,14 +15,14 @@ const $ = (id) => document.getElementById(id);
 const CITY_NAMES = ['Blue City', 'Red City'];
 const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
-// Upgraded buildings have no button of their own: the Upgrade tool makes them.
-const TOOLS = [...Object.keys(BUILDINGS).filter((id) => !BUILDINGS[id].from), 'clear', 'upgrade'];
-const TOOL_KEYS = [...'1234567890-=', 'Backspace', 'u']; // The number row in order, then U for Upgrade.
-const TOOL_NAMES = { clear: 'Clear', upgrade: 'Upgrade' };
+// Upgraded buildings have no button of their own: the Level Up tool makes them.
+const TOOLS = [...Object.keys(BUILDINGS).filter((id) => !BUILDINGS[id].from), 'clear', 'levelup'];
+const TOOL_KEYS = [...'1234567890-=', 'Backspace', 'u']; // The number row in order, then U for Level Up.
+const TOOL_NAMES = { clear: 'Clear', levelup: 'Level Up' };
 const KEYCAPS = { Backspace: '⌫', u: 'U' };
 const TOOL_TABS = [
   { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank'] },
-  { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel', 'upgrade'] },
+  { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel', 'levelup'] },
   { id: 'civic', label: 'Civic', tools: ['park', 'school', 'clear'] },
 ];
 const TAB_OF = Object.fromEntries(TOOL_TABS.flatMap((t) => t.tools.map((id) => [id, t.id])));
@@ -157,9 +157,9 @@ function nameOf(type) {
 
 function helpFor(id) {
   if (id === 'clear') return 'Removes one of your own buildings.';
-  if (id === 'upgrade') {
-    const list = Object.entries(UPGRADES).map(([from, to]) => `${nameOf(from)} to ${nameOf(to)}`);
-    return `Tap one of your own to make it better: ${list.join(', ')}. The old one keeps working until the new one is ready.`;
+  if (id === 'levelup') {
+    const list = Object.entries(NEXT_LEVEL).map(([from, to]) => `${nameOf(from)} to ${nameOf(to)}`);
+    return `Levels up one of your finished buildings: ${list.join(', ')}. The old one keeps working until the new one is ready.`;
   }
   const { help, months } = BUILDINGS[id];
   return months ? `${help} Takes ${months} months to build.` : help;
@@ -194,7 +194,7 @@ function updateRangeHighlight() {
     el.querySelector('.delta-badge')?.remove();
   });
   if (!state || state.over || hovered == null) return;
-  const type = tool === 'upgrade' ? UPGRADES[state.tiles[hovered]?.type] : tool;
+  const type = tool === 'levelup' ? NEXT_LEVEL[state.tiles[hovered]?.type] : tool;
   if (!reach(type, hovered).length) return;
   const preview = act(state, tool, hovered);
   if (!preview.ok) return;
@@ -228,7 +228,7 @@ function build(index) {
     bounced = changedHomes(earlier, state);
     const tile = state.tiles[index];
     message = tile && !isBuilt(state, tile)
-      ? `${tile.from ? 'Upgrading to' : 'Building'} ${withArticle(nameOf(tile.type))}. It will be ready in ${readyMonth(tile)}.`
+      ? `${tile.from ? 'Leveling up to' : 'Building'} ${withArticle(nameOf(tile.type))}. It will be ready in ${readyMonth(tile)}.`
       : `Done${describeChange(before, after)}.`;
     if (tool === 'factory' && harmsGreenery(earlier, index)) message += ' Parks, trees and flowers next to it will slowly wither.';
     if (tool === 'park' && tile.withers !== undefined) message += ' The factory next to it will make it wither.';
@@ -237,7 +237,7 @@ function build(index) {
     fresh = [];
     bounced = [];
     const existing = state.tiles[index];
-    message = existing && !['clear', 'upgrade'].includes(tool) ? inspectTile(index) : move.reason;
+    message = existing && !['clear', 'levelup'].includes(tool) ? inspectTile(index) : move.reason;
   }
   render();
 }
@@ -262,9 +262,9 @@ function inspectTile(index) {
       ? 'Park: withering, because a factory is next to it. Soon it will not help homes.'
       : 'Park: withered, so it does not help homes. It grows back if the factory next to it is cleared.';
   }
-  const next = UPGRADES[tile.type];
+  const next = NEXT_LEVEL[tile.type];
   const canUpgrade = next && tile.owner === state.current && !state.over;
-  return `${b.name}: ${b.help}${canUpgrade ? ` Upgrade it to ${withArticle(nameOf(next))} for $${UPGRADE_COST}.` : ''}`;
+  return `${b.name}: ${b.help}${canUpgrade ? ` Level it up to ${withArticle(nameOf(next))} for $${LEVEL_UP_COST}.` : ''}`;
 }
 
 // Homes that were there already and got bigger or smaller.
@@ -811,8 +811,8 @@ function renderTile(element, index) {
   const wet = isWater(index);
   const atWork = working(state, tile);
   const waiting = tile && !atWork;
-  const shown = atWork ?? tile?.type; // During an upgrade the old building is still there.
-  const offered = tool === 'upgrade' ? UPGRADES[tile?.type] : tool;
+  const shown = atWork ?? tile?.type; // While it levels up, the old building is still there.
+  const offered = tool === 'levelup' ? NEXT_LEVEL[tile?.type] : tool;
   const size = homeSize(state, index);
   // Under construction: a faint plan of the building, with the finished part drawn over it.
   const site = (plan, rising) => `<span class="site"><span class="plan">${plan}</span><span class="rising">${
@@ -858,7 +858,7 @@ function renderTile(element, index) {
   const withered = wither(state, index);
   if (withered > 0) label += withered < 1 ? ', withering' : ', withered';
   if (tile?.owner != null && state.mode === 'duo') label += `, ${CITY_NAMES[tile.owner]}`;
-  if (allowed) label += { clear: ', can clear', upgrade: `, can upgrade to ${nameOf(offered)}` }[tool] ?? ', can build';
+  if (allowed) label += { clear: ', can clear', levelup: `, can level up to ${nameOf(offered)}` }[tool] ?? ', can build';
   element.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}: ${label}`);
 }
 

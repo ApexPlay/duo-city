@@ -24,9 +24,9 @@ export const MODES = {
 // months: how long it takes to build. Until then a building does nothing.
 // people: how many live in a home before parks, schools and factories change it.
 // boost: how many people a mill adds to homes in reach.
-// from: this is the upgraded version of that building, and can only be made by upgrading one.
+// from: this is the upgraded version of that building, and can only be made with Level Up.
 // output: how many farms or mines an upgraded one counts as.
-export const UPGRADE_COST = 100;
+export const LEVEL_UP_COST = 100;
 export const BUILDINGS = {
   road: { name: 'Road', cost: 10, months: 0, help: 'Connects new land. Shared by everyone.' },
   house: { name: 'House', cost: 50, months: 3, people: 4, help: 'Home for 4. Likes parks, dislikes factories.' },
@@ -40,13 +40,13 @@ export const BUILDINGS = {
   mine: { name: 'Mine', cost: 70, months: 5, jobs: 4, pay: 5, on: ['coal', 'iron'], help: 'Goes on coal or iron. 4 jobs that pay $5 a year each. A coal mine and an iron mine together earn a factory $60 a year extra.' },
   bank: { name: 'Bank', cost: 250, months: 5, jobs: 4, pay: 5, help: '4 jobs that pay $5 a year each. Homes nearby stay the same.' },
   waterwheel: { name: 'Water Wheel', cost: 80, months: 4, jobs: 2, pay: 6, boost: 2, riverside: true, help: 'Goes beside the river. Hydro power! 2 jobs that pay $6 a year each. Homes right next to it gain 2 people. Grinds wheat: $5 a year extra for each farm.' },
-  megaturbine: { name: 'Mega Turbine', from: 'windmill', cost: UPGRADE_COST, months: 4, jobs: 2, pay: 8, boost: 2, help: '2 jobs that pay $8 a year each. Homes nearby gain 2 people. Grinds wheat: $5 a year extra for each farm.' },
-  hydroplant: { name: 'Hydro Plant', from: 'waterwheel', cost: UPGRADE_COST, months: 5, jobs: 4, pay: 7, boost: 3, help: '4 jobs that pay $7 a year each. Homes right next to it gain 3 people. Grinds wheat: $5 a year extra for each farm.' },
-  deepmine: { name: 'Deep Mine', from: 'mine', cost: UPGRADE_COST, months: 5, jobs: 7, pay: 6, output: 2, help: '7 jobs that pay $6 a year each. Digs up as much as 2 mines.' },
-  greenhouse: { name: 'Greenhouse Farm', from: 'farm', cost: UPGRADE_COST, months: 4, jobs: 7, pay: 7, output: 2, help: '7 jobs that pay $7 a year each. Grows as much wheat as 2 farms.' },
+  megaturbine: { name: 'Mega Turbine', from: 'windmill', cost: LEVEL_UP_COST, months: 4, jobs: 2, pay: 8, boost: 2, help: '2 jobs that pay $8 a year each. Homes nearby gain 2 people. Grinds wheat: $5 a year extra for each farm.' },
+  hydroplant: { name: 'Hydro Plant', from: 'waterwheel', cost: LEVEL_UP_COST, months: 5, jobs: 4, pay: 7, boost: 3, help: '4 jobs that pay $7 a year each. Homes right next to it gain 3 people. Grinds wheat: $5 a year extra for each farm.' },
+  deepmine: { name: 'Deep Mine', from: 'mine', cost: LEVEL_UP_COST, months: 5, jobs: 7, pay: 6, output: 2, help: '7 jobs that pay $6 a year each. Digs up as much as 2 mines.' },
+  greenhouse: { name: 'Greenhouse Farm', from: 'farm', cost: LEVEL_UP_COST, months: 4, jobs: 7, pay: 7, output: 2, help: '7 jobs that pay $7 a year each. Grows as much wheat as 2 farms.' },
 };
-// What each building turns into when it is upgraded.
-export const UPGRADES = Object.fromEntries(
+// What each building turns into when it levels up. The skill tree is a separate thing.
+export const NEXT_LEVEL = Object.fromEntries(
   Object.entries(BUILDINGS).filter(([, { from }]) => from).map(([type, { from }]) => [from, type]),
 );
 // An upgraded building still counts as the kind it was.
@@ -200,7 +200,7 @@ export function isBuilt(state, tile) {
 }
 
 // The type of building at work on this tile now, or null while a new one goes up.
-// During an upgrade the old building keeps working.
+// While it levels up, the old building keeps working.
 export function working(state, tile) {
   if (!tile) return null;
   return isBuilt(state, tile) ? tile.type : tile.from ?? null;
@@ -368,7 +368,7 @@ export function stats(state, player) {
   return { people, jobs, workers, income, score: people * 10 + workers * 5 };
 }
 
-const TOOL_COSTS = { clear: CLEAR_COST, upgrade: UPGRADE_COST };
+const TOOL_COSTS = { clear: CLEAR_COST, levelup: LEVEL_UP_COST };
 export const costOf = (tool) => TOOL_COSTS[tool] ?? BUILDINGS[tool].cost;
 
 export function canAfford(state, tool) {
@@ -408,12 +408,12 @@ export function problemWith(state, tool, index) {
     return null;
   }
 
-  if (tool === 'upgrade') {
-    if (!UPGRADES[kindOf(tile?.type)]) return 'Only a windmill, water wheel, mine or farm can be upgraded.';
+  if (tool === 'levelup') {
+    if (!NEXT_LEVEL[kindOf(tile?.type)]) return 'Only a windmill, water wheel, mine or farm can level up.';
     if (tile.owner !== state.current) return 'That belongs to the other player.';
     if (!isBuilt(state, tile)) return 'Wait until this is finished.';
-    if (BUILDINGS[tile.type].from) return 'This is already upgraded.';
-    if (!canAfford(state, tool)) return `Upgrading costs $${UPGRADE_COST}.`;
+    if (BUILDINGS[tile.type].from) return 'This is already at the top level.';
+    if (!canAfford(state, tool)) return `Leveling up costs $${LEVEL_UP_COST}.`;
     return null;
   }
 
@@ -446,7 +446,7 @@ export function milestones(state, player) {
   if (has('school')) found.push({ id: 'school', text: 'Town News: First school welcomed students!' });
   if (has('windmill')) found.push({ id: 'windmill', text: 'Town News: Clean windmill power is online!' });
   if (has('waterwheel')) found.push({ id: 'waterwheel', text: 'Town News: Hydro power from the river is online!' });
-  if (open.some((type) => BUILDINGS[type].from)) found.push({ id: 'upgrade', text: 'Town News: The first upgrade is finished!' });
+  if (open.some((type) => BUILDINGS[type].from)) found.push({ id: 'levelup', text: 'Town News: The first building has leveled up!' });
   if (grinding(state, player).income) found.push({ id: 'wheat', text: 'Town News: The first wheat is ground into flour!' });
   if (state.tiles.some((t, i) => t?.type === 'road' && isWater(i) && i !== Math.floor(ROWS / 2) * COLS + RIVER_COL)) {
     found.push({ id: 'bridge', text: 'Town News: A new bridge crosses the river!' });
@@ -460,8 +460,8 @@ export function act(state, tool, index, monthPart = 0) {
   if (reason) return { ok: false, reason };
   const clearing = tool === 'clear';
   const tiles = state.tiles.slice();
-  const from = tool === 'upgrade' ? state.tiles[index].type : null;
-  const type = from ? UPGRADES[from] : tool;
+  const from = tool === 'levelup' ? state.tiles[index].type : null;
+  const type = from ? NEXT_LEVEL[from] : tool;
   tiles[index] = clearing ? null : { type, owner: tool === 'road' ? null : state.current };
   if (from) tiles[index].from = from;
   const months = BUILDINGS[type]?.months;

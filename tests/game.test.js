@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, MODES, MONTHS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS,
-  START_MONEY, START_YEAR, UPGRADES, UPGRADE_COST, act, advanceMonth, canAfford, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand,
+  START_MONEY, START_YEAR, NEXT_LEVEL, LEVEL_UP_COST, act, advanceMonth, canAfford, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand,
   PLANTS, WITHER_MONTHS, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, whenFinished, wither, working,
 } from '../src/game.js';
 
@@ -581,15 +581,15 @@ const UPGRADED = [
   ['windmill', 'megaturbine'], ['waterwheel', 'hydroplant'], ['mine', 'deepmine'], ['farm', 'greenhouse'],
 ];
 
-test('windmills, water wheels, mines and farms can be upgraded once, by their owner', () => {
-  assert.deepEqual(Object.entries(UPGRADES), UPGRADED);
+test('windmills, water wheels, mines and farms can level up once, by their owner', () => {
+  assert.deepEqual(Object.entries(NEXT_LEVEL), UPGRADED);
   for (const [from, to] of UPGRADED) {
     const spot = at(3, 0);
     const before = withTiles(newGame('duo'), [[3, 0, from]]);
-    let state = must(act(before, 'upgrade', spot));
-    assert.equal(state.money[0], START_MONEY - UPGRADE_COST);
+    let state = must(act(before, 'levelup', spot));
+    assert.equal(state.money[0], START_MONEY - LEVEL_UP_COST);
     assert.equal(state.buildsLeft, BUILDS_PER_TURN - 1);
-    assert.match(problemWith(state, 'upgrade', spot), /until this is finished/);
+    assert.match(problemWith(state, 'levelup', spot), /until this is finished/);
     // The old building keeps working until the new one is ready.
     for (let month = 0; month < BUILDINGS[to].months; month++) {
       assert.equal(working(state, state.tiles[spot]), from);
@@ -599,20 +599,20 @@ test('windmills, water wheels, mines and farms can be upgraded once, by their ow
     assert.equal(working(state, state.tiles[spot]), to);
     assert.equal(stats(state, 0).jobs, BUILDINGS[to].jobs);
     assert.ok(BUILDINGS[to].jobs > BUILDINGS[from].jobs && BUILDINGS[to].pay > BUILDINGS[from].pay);
-    assert.match(problemWith({ ...state, current: 0, buildsLeft: 1, money: [999, 999] }, 'upgrade', spot), /already upgraded/);
-    assert.match(problemWith({ ...before, current: 1 }, 'upgrade', spot), /other player/);
-    assert.match(problemWith({ ...before, money: [UPGRADE_COST - 1, 0] }, 'upgrade', spot), /costs \$100/);
+    assert.match(problemWith({ ...state, current: 0, buildsLeft: 1, money: [999, 999] }, 'levelup', spot), /top level/);
+    assert.match(problemWith({ ...before, current: 1 }, 'levelup', spot), /other player/);
+    assert.match(problemWith({ ...before, money: [LEVEL_UP_COST - 1, 0] }, 'levelup', spot), /costs \$100/);
   }
 });
 
-test('nothing else can be upgraded, and upgraded buildings are not built from scratch', () => {
+test('nothing else can level up, and upgraded buildings are not built from scratch', () => {
   const state = withTiles(newGame('solo'), [[3, 0, 'house'], [3, 1, 'factory']]);
   for (const spot of [at(3, 0), at(3, 1), at(3, 2), at(ROAD_ROW, 0), at(0, RIVER_COL)]) {
-    assert.match(problemWith(state, 'upgrade', spot), /Only a windmill/);
+    assert.match(problemWith(state, 'levelup', spot), /Only a windmill/);
   }
   for (const [, to] of UPGRADED) assert.match(problemWith(state, to, at(3, 2)), /Pick something/);
   const started = must(act(state, 'windmill', at(3, 2)));
-  assert.match(problemWith(started, 'upgrade', at(3, 2)), /until this is finished/);
+  assert.match(problemWith(started, 'levelup', at(3, 2)), /until this is finished/);
 });
 
 test('upgraded mills add more people to homes, up to a limit', () => {
@@ -637,10 +637,10 @@ test('a deep mine counts as 2 mines, and a greenhouse farm as 2 farms', () => {
   }
 });
 
-test('clearing during an upgrade removes the building, and the patch stays', () => {
+test('clearing while it levels up removes the building, and the patch stays', () => {
   const spot = at(3, 0);
   let state = withTiles(withLand(newGame('solo'), [[3, 0, 'crops']]), [[3, 0, 'farm']]);
-  state = must(act(must(act(state, 'upgrade', spot)), 'clear', spot));
+  state = must(act(must(act(state, 'levelup', spot)), 'clear', spot));
   assert.equal(state.tiles[spot], null);
   assert.equal(problemWith(state, 'farm', spot), null);
 });
