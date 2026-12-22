@@ -9,7 +9,6 @@ import {
   ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
-import { territorySvg } from './territory.js';
 import { createPeople } from './people.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
 
@@ -835,7 +834,6 @@ function render() {
   renderPlayers();
   renderDemand();
   tiles.forEach(renderTile);
-  renderTerritory();
   renderBars();
   renderProgress();
   renderCars();
@@ -1291,15 +1289,6 @@ function renderTile(element, index) {
     labelled[index] = ariaLabel;
     element.setAttribute('aria-label', ariaLabel);
   }
-}
-
-// Each city's border. It depends only on who owns what, so it is drawn again only when that changes.
-let territoryKey = null;
-function renderTerritory() {
-  const key = `${view}|${state.tiles.map((tile) => tile?.owner ?? '-').join('')}`;
-  if (key === territoryKey) return;
-  territoryKey = key;
-  $('territory').innerHTML = territorySvg(state.tiles, MODES[state.mode].players, view === 'iso');
 }
 
 // The bars have a layer of their own, so the tiles in front never cover them.

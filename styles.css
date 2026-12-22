@@ -745,9 +745,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   pointer-events: none;
 }
 .cars-layer { z-index: 4; }
-/* Each city's border: a bold colored line with posts, drawn from its buildings by src/territory.js. */
-.territory-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
-.territory-svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .cloud-layer {
   z-index: 5;
   background: radial-gradient(ellipse 26% 18% at 20% 30%, rgb(255 255 255 / .12), transparent 70%);
