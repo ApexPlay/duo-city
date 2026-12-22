@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, CLEAR_COST, BUILDS_PER_TURN, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS,
-  START_MONEY, START_YEAR, act, advanceMonth, canAfford, endTurn, monthsLeft, neighbors, newGame, problemWith,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS,
+  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, monthsLeft, neighbors, newGame, problemWith,
   residents, result, stats,
 } from '../src/game.js';
 
@@ -91,6 +91,38 @@ test('people pay tax and fill the better paid jobs first', () => {
   assert.deepEqual(stats(state, 0), {
     people: 4, jobs: 9, workers: 4, income: 4 * 2 + 3 * 7 + 1 * 5, score: 4 * 10 + 4 * 5,
   });
+});
+
+test('schools add jobs and boost nearby homes up to a limit', () => {
+  const home = [3, 3, 'house', 0];
+  assert.equal(residents(withTiles(newGame('duo'), [home, [3, 5, 'school', 1]]), at(3, 3)), 5);
+  assert.equal(
+    residents(withTiles(newGame('duo'), [home, [3, 1, 'school'], [3, 2, 'school'], [2, 3, 'school']]), at(3, 3)),
+    6,
+  );
+  // Park (+2) + School (+1) stack cleanly.
+  assert.equal(
+    residents(withTiles(newGame('duo'), [home, [3, 4, 'park'], [3, 5, 'school']]), at(3, 3)),
+    7,
+  );
+  const s = withTiles(newGame('solo'), [[3, 0, 'house'], [3, 1, 'house'], [3, 2, 'house'], [3, 8, 'shop'], [3, 9, 'factory'], [2, 9, 'school']]);
+  // 3 houses (12 people) fill 3 shop ($7) + 6 factory ($5) + 2 school ($4) = 11 jobs.
+  assert.deepEqual(stats(s, 0), {
+    people: 12, jobs: 11, workers: 11, income: 12 * 2 + 3 * 7 + 6 * 5 + 2 * 4, score: 12 * 10 + 11 * 5,
+  });
+});
+
+test('demand meter reflects jobs vs people balance', () => {
+  const fresh = demand(newGame('solo'), 0);
+  assert.ok(fresh.homes > fresh.shops && fresh.homes > fresh.factories);
+
+  const jobHeavy = withTiles(newGame('solo'), [[3, 0, 'factory'], [3, 1, 'shop']]);
+  const d1 = demand(jobHeavy, 0);
+  assert.ok(d1.homes > d1.shops);
+
+  const peopleHeavy = withTiles(newGame('solo'), [[3, 0, 'house'], [3, 1, 'house'], [3, 2, 'house']]);
+  const d2 = demand(peopleHeavy, 0);
+  assert.ok(d2.shops > d2.homes && d2.factories > d2.homes);
 });
 
 test('ending a turn passes play in 2 player games', () => {
