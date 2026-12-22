@@ -19,198 +19,12 @@ function timberCross(x, y, w, h) {
   return `<path fill="none" stroke="#6b492b" stroke-width=".9" d="M${x} ${y}h${w}M${x} ${y + h}h${w}M${x} ${y}v${h}M${x + w} ${y}v${h}M${x} ${y}l${w} ${h}M${x + w} ${y}l-${w} ${h}"/>`;
 }
 
-function houseCottage() {
-  // Humble half-timbered cottage (0-2 people).
-  return `
-    <ellipse cx="21.5" cy="35" rx="13" ry="3.4" fill="#1e231e" opacity=".2"/>
-    ${fence(6, 30.5, 4)}${fence(28, 30.5, 4)}
-    <rect x="9.5" y="21" width="21" height="12.5" rx="1" fill="url(#wall-wash)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <rect x="20" y="21" width="10.5" height="12.5" fill="#ddd0b2"/>
-    <path stroke="#6b492b" stroke-width=".9" d="M9.5 24.5h21M15 21v12.5M25 21v12.5"/>
-    <rect x="9.5" y="31" width="21" height="2.5" fill="#a89e8c" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="24" y="12.5" width="3.8" height="6.5" rx=".5" fill="#9c7a62" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M6.8 22.5 20 11l13.2 11.5a1 1 0 0 1-.6 1.8H7.4a1 1 0 0 1-.6-1.8z"/>
-    <path fill="#000" opacity=".16" d="M20 11 33.2 22.5a1 1 0 0 1-.6 1.8H20z"/>
-    <path fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7" d="M13 17h14M10 20h20M8 22.6h24"/>
-    <path class="snow-cap" fill="#f7fbff" stroke="#bfd3dc" stroke-width=".4" d="M7.4 22.2 20 11.4l12.6 10.8c-.8.8-2.2.7-3.3.1-1.3-.7-2.7.4-4.1.3-1.4-.1-2.9-1-4.2-.4-1.4.6-3-.5-4.4.1-1.2.5-2.7.9-4.2.2-1.1-.5-2.2-.8-3.4-.3-.6.3-1.2.3-1.6 0z"/>
-    <path fill="#7b5230" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M17.2 33.5V26a2.8 2.8 0 0 1 5.6 0v7.5z"/>
-    <circle cx="21.4" cy="29.6" r=".65" fill="#f2c94c"/>
-    <rect x="11.2" y="25.2" width="4" height="4" rx=".5" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path stroke="#fdfaf0" stroke-width=".55" d="M13.2 25.2v4M11.2 27.2h4"/>
-    <rect x="24.8" y="25.2" width="4" height="4" rx=".5" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path stroke="#fdfaf0" stroke-width=".55" d="M26.8 25.2v4M24.8 27.2h4"/>`;
-}
 
-function houseFamily() {
-  // Warm storybook half-timbered family cottage (4 people, default).
-  return `
-    <ellipse cx="21.5" cy="35.8" rx="16" ry="3.8" fill="#1e231e" opacity=".2"/>
-    <path fill="#c9be9e" stroke="${INK}" stroke-width="0.6" stroke-linejoin="round" d="M15.5 33.2h9v4.2h-9z"/>
-    ${fence(3.5, 31.2, 5)}${fence(30.5, 31.2, 5)}
-    <rect x="8.2" y="19" width="23.6" height="15" rx="1" fill="url(#wall-wash)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <rect x="20" y="19" width="11.8" height="15" fill="#e5d7ba"/>
-    ${timberCross(8.2, 19, 6.8, 12)}${timberCross(25, 19, 6.8, 12)}
-    <rect x="8.2" y="31.3" width="23.6" height="2.7" fill="#a89e8c" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="24.5" y="7.5" width="4.5" height="8.5" rx=".5" fill="#b85d4b" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="23.6" y="6.8" width="6.3" height="2" rx=".5" fill="#9a4a3a" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <g class="chimney-puff">
-      <circle cx="26.8" cy="4.8" r="1.5" fill="#fff" opacity=".75"/>
-      <circle cx="29.1" cy="3.1" r="1.1" fill="#fff" opacity=".52"/>
-    </g>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M4.6 20.5 20 7.5l15.4 13a1.2 1.2 0 0 1-.8 2.2H5.4a1.2 1.2 0 0 1-.8-2.2z"/>
-    <path fill="#000" opacity=".17" d="M20 7.5 35.4 20.5a1.2 1.2 0 0 1-.8 2.2H20z"/>
-    <path fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".75" d="M13.5 13h13M9.8 16.2h20.4M6.8 19.4h26.4M5.4 21.6h29.2"/>
-    <path fill="none" stroke="#fff" stroke-opacity=".3" stroke-width=".9" stroke-linecap="round" d="M7 19.4 20 8.8"/>
-    <path class="snow-cap" fill="#f7fbff" stroke="#bfd3dc" stroke-width=".4" d="M5.2 20.2 20 7.8l14.8 12.4c-.9.9-2.4.7-3.6.1-1.5-.8-3 .4-4.7.2-1.7-.2-3.2-1-4.8-.3-1.6.7-3.3-.6-5 .1-1.5.6-3.1.8-4.8.1-1.3-.5-2.7-.8-4.1-.2-.9.4-1.7.5-2.6 0z"/>
-    <path fill="#7b5230" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M16.8 34V25.6a3.2 3.2 0 0 1 6.4 0V34z"/>
-    <rect x="18.2" y="26.5" width="3.6" height="2.4" rx=".4" fill="#ffe6a0"/>
-    <circle cx="21.7" cy="30.2" r=".75" fill="#f2c94c"/>
-    <rect x="10.2" y="23.2" width="4.8" height="4.8" rx=".6" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path stroke="#fdfaf0" stroke-width=".6" d="M12.6 23.2v4.8M10.2 25.6h4.8"/>
-    <rect x="25" y="23.2" width="4.8" height="4.8" rx=".6" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path stroke="#fdfaf0" stroke-width=".6" d="M27.4 23.2v4.8M25 25.6h4.8"/>
-    <rect x="9.8" y="28" width="5.6" height="1.9" rx=".5" fill="#7c5432" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="11.2" cy="28.1" r=".85" fill="#eb7c8e"/>
-    <circle cx="13.8" cy="28.1" r=".85" fill="#f2cf5c"/>
-    <circle cx="7.4" cy="32.6" r="2.7" fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="32.6" cy="32.6" r="2.5" fill="var(--leaf-dark, #3b763b)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>`;
-}
 
-function houseTownhouse() {
-  // Tall storybook half-timbered townhouse (6 people, 1 park boost).
-  return `
-    <ellipse cx="21.5" cy="36" rx="16" ry="3.8" fill="#1e231e" opacity=".2"/>
-    <rect x="6.8" y="13" width="26.4" height="21.5" rx="1" fill="url(#wall-wash)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <rect x="20" y="13" width="13.2" height="21.5" fill="#e5d7ba"/>
-    <path stroke="#6b492b" stroke-width=".95" d="M6.8 22.8h26.4M14.5 13v21.5M25.5 13v21.5M6.8 17.5l7.7 5.3M33.2 17.5l-7.7 5.3"/>
-    <rect x="6.8" y="31.8" width="26.4" height="2.7" fill="#a89e8c" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M4.2 14 20 4.2 35.8 14a1.1 1.1 0 0 1-.7 2.1H4.9a1.1 1.1 0 0 1-.7-2.1z"/>
-    <path fill="#000" opacity=".17" d="M20 4.2 35.8 14a1.1 1.1 0 0 1-.7 2.1H20z"/>
-    <path fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".75" d="M13 8.6h14M8.5 11.4h23M5.4 14.3h29.2"/>
-    <path class="snow-cap" fill="#f7fbff" stroke="#bfd3dc" stroke-width=".4" d="M4.8 13.8 20 4.6l15.2 9.2c-1 .8-2.5.6-3.7.1-1.6-.7-3.1.4-4.8.2-1.7-.2-3.3-.9-4.9-.3-1.7.6-3.4-.5-5.1.1-1.5.5-3.2.7-4.9.1-1.4-.4-2.8-.7-4.3-.2-.9.3-1.8.4-2.7 0z"/>
-    <rect x="9.4" y="16.5" width="4.4" height="4.4" rx=".5" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="17.8" y="16.5" width="4.4" height="4.4" rx=".5" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="26.2" y="16.5" width="4.4" height="4.4" rx=".5" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="9.4" y="25.8" width="4.4" height="4.4" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="26.2" y="25.8" width="4.4" height="4.4" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="#7b5230" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M16.8 34.5V26a3.2 3.2 0 0 1 6.4 0v8.5z"/>
-    <circle cx="21.5" cy="30.5" r=".7" fill="#f2c94c"/>
-    <rect x="15.2" y="24" width="9.6" height="2" rx=".7" fill="var(--city)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="6.2" cy="32.8" r="2.7" fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="33.8" cy="32.8" r="2.7" fill="var(--leaf-dark, #3b763b)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>`;
-}
 
-function houseVilla() {
-  // Grand European twin-gable manor (8 people, max park boost).
-  return `
-    <ellipse cx="21.5" cy="36.4" rx="17.2" ry="3.8" fill="#1e231e" opacity=".2"/>
-    <rect x="4.8" y="15" width="30.4" height="20" rx="1.2" fill="url(#wall-wash)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <rect x="20" y="15" width="15.2" height="20" fill="#e5d7ba"/>
-    <path stroke="#6b492b" stroke-width=".9" d="M4.8 23.8h30.4M13.5 15v20M26.5 15v20"/>
-    <rect x="4.8" y="32.2" width="30.4" height="2.8" fill="#a89e8c" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M10 10.5h20V16H10z"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M2.6 16.2 12 7l9.4 9.2zM18.6 16.2 28 7l9.4 9.2z"/>
-    <path fill="#000" opacity=".17" d="M28 7l9.4 9.2H28zM20 10.5h10V16H20z"/>
-    <path fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7" d="M6 13.5h12M22 13.5h12"/>
-    <rect x="16" y="4.5" width="8" height="6.2" rx=".7" fill="url(#wall-wash)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M14.2 5.5 20 1.6l5.8 3.9z"/>
-    <path class="snow-cap" fill="#f7fbff" d="M14.8 5.2 20 2l5.2 3.2c-1.7.7-3.4.2-5.2.3-1.8.1-3.5.4-5.2-.3zM3.8 15.6 12 7.4l4.5 4.5-3.2 1.2-9.5 2.5zm19.7-3.7L28 7.4l8.2 8.2-9.5-2.5z"/>
-    <circle cx="20" cy="7.6" r="1.8" fill="#ffe699" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="7.8" y="18" width="4.8" height="4.4" rx=".5" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="17.6" y="18" width="4.8" height="4.4" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="27.4" y="18" width="4.8" height="4.4" rx=".5" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="7.8" y="26.2" width="4.8" height="4.6" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="27.4" y="26.2" width="4.8" height="4.6" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="#7b5230" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M16.2 35V26.4a3.8 3.8 0 0 1 7.6 0V35z"/>
-    <path stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M20 26.2V35"/>
-    <circle cx="18.9" cy="30.8" r=".65" fill="#f2c94c"/>
-    <circle cx="21.1" cy="30.8" r=".65" fill="#f2c94c"/>
-    <circle cx="5.2" cy="33.4" r="2.7" fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="34.8" cy="33.4" r="2.7" fill="var(--leaf-dark, #3b763b)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>`;
-}
 
-function apartment() {
-  // Multi-story European brick-and-cream apartment block with mansard roof.
-  return `
-    <ellipse cx="21.5" cy="36.4" rx="16.5" ry="3.6" fill="#1e231e" opacity=".2"/>
-    <rect x="5.2" y="33" width="29.6" height="3" rx=".8" fill="#bfb49b" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="7" y="7" width="26" height="27.5" rx=".9" fill="#efe2c4" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <rect x="20" y="7" width="13" height="27.5" fill="#ddcbae"/>
-    <rect x="7" y="31.5" width="26" height="3" fill="#a89e8c" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M5.4 7.5 8 2.6h24l2.6 4.9z"/>
-    <path fill="#000" opacity=".17" d="M20 2.6h12l2.6 4.9H20z"/>
-    <path fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".7" d="M6.8 5.2h26.4"/>
-    <rect class="snow-cap" x="6" y="2.1" width="28" height="1.8" rx=".8" fill="#f7fbff"/>
-    <rect x="11" y="3.8" width="2.6" height="2.4" rx=".4" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="18.7" y="3.8" width="2.6" height="2.4" rx=".4" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="26.4" y="3.8" width="2.6" height="2.4" rx=".4" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path stroke="#8f7a5f" stroke-width=".7" d="M7 13.5h26M7 20h26M7 26.5h26"/>
-    ${[9.2, 15, 20.8, 26.6].map((wx) => `
-      <rect x="${wx}" y="8.8" width="3.8" height="3.6" rx=".4" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-      <rect x="${wx}" y="15.2" width="3.8" height="3.6" rx=".4" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-      <rect x="${wx}" y="21.6" width="3.8" height="3.6" rx=".4" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>`).join('')}
-    <path fill="#7b5230" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M16.6 34.5V28a3.4 3.4 0 0 1 6.8 0v6.5z"/>
-    <rect x="9.2" y="28" width="4.6" height="3.6" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="26.2" y="28" width="4.6" height="3.6" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="6.2" cy="33.2" r="2.4" fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="33.8" cy="33.2" r="2.4" fill="var(--leaf-dark, #3b763b)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>`;
-}
 
-function shop() {
-  // Storybook bakery & corner shop with shingled gable, half-timbering, crates, and striped awning.
-  return `
-    <ellipse cx="21.5" cy="36" rx="16.8" ry="3.6" fill="#1e231e" opacity=".2"/>
-    <rect x="3.5" y="32" width="33" height="4" rx="1" fill="#d8ccb0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="5.8" y="10" width="28.4" height="24" rx="1" fill="url(#wall-wash)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <rect x="21" y="10" width="13.2" height="24" fill="#e5d7ba"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M4.2 10.5 11 4.5h18l6.8 6z"/>
-    <path fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".75" d="M7.5 7.6h25"/>
-    <rect class="snow-cap" x="5.2" y="4" width="29.6" height="2.2" rx="1" fill="#f7fbff"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M3.2 13.5h33.6v6a4.2 4.2 0 0 1-8.4 0 4.2 4.2 0 0 1-8.4 0 4.2 4.2 0 0 1-8.4 0 4.2 4.2 0 0 1-8.4 0z"/>
-    <path fill="#fdfaf0" d="M11.6 13.5h4.2v6a2.1 2.1 0 0 1-4.2 0zM20 13.5h4.2v6a2.1 2.1 0 0 1-4.2 0zM28.4 13.5h4.2v6a2.1 2.1 0 0 1-4.2 0z"/>
-    <rect x="8.2" y="23.5" width="13.4" height="7.8" rx=".7" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="12.2" cy="29.2" r="1.5" fill="#e88a3e"/>
-    <circle cx="15.5" cy="29.2" r="1.4" fill="#f2cf5c"/>
-    <circle cx="18.6" cy="29.3" r="1.3" fill="#c95b45"/>
-    <path fill="#7b5230" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M24.2 34V24a3.2 3.2 0 0 1 6.4 0v10z"/>
-    <rect x="25.5" y="25.2" width="3.8" height="3.2" rx=".4" fill="#ffe6a0"/>
-    <circle cx="29.3" cy="30" r=".65" fill="#f2c94c"/>
-    <path stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M2 20.5h3.2M3.6 20.5v.8"/>
-    <rect x="2.2" y="21.3" width="4.2" height="3.4" rx=".5" fill="var(--city)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="4.3" cy="23" r=".9" fill="#ffe6a0"/>
-    <rect x="3.4" y="31.5" width="4.2" height="3.4" rx=".6" fill="#b88652" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path stroke="${INK}" stroke-width="0.68" stroke-linejoin="round" d="M3.4 33.2h4.2"/>
-    <ellipse cx="33.5" cy="33" rx="2.4" ry="2.8" fill="#9c6a3d" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="none" stroke="#5b4634" stroke-width=".5" d="M31.3 32h4.4M31.3 34h4.4"/>
-    <circle cx="5.5" cy="30.6" r="1.8" fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>`;
-}
 
-function factory() {
-  // Warm stone-and-brick European workshop with sawtooth roof, arch windows, and friendly steam.
-  return `
-    <ellipse cx="21.5" cy="36" rx="17.2" ry="3.6" fill="#1e231e" opacity=".2"/>
-    <rect x="3.5" y="32" width="33" height="3.6" rx=".8" fill="#a89e8c" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <g class="steam">
-      <circle cx="30" cy="4.6" r="2.6" fill="#fff" opacity=".86"/>
-      <circle cx="33.6" cy="3" r="2" fill="#fff" opacity=".7"/>
-      <circle cx="27.6" cy="6.8" r="1.8" fill="#fff" opacity=".78"/>
-    </g>
-    <rect x="25.2" y="6.8" width="6.8" height="16.5" rx=".6" fill="#9c5a44" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <rect x="29" y="6.8" width="3" height="16.5" fill="#7c4331"/>
-    <rect x="24.6" y="6.8" width="8" height="3.2" rx=".4" fill="var(--city)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="25.2" y="13" width="6.8" height="1.8" fill="#e5d7ba"/>
-    <path fill="#b8a58e" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M4.6 34V19.5l8.2-6.5v6.5l8.2-6.5v6.5h14.4V34z"/>
-    <path fill="#9d8b75" d="M21 19.5h14.4V34H21z"/>
-    <path stroke="#7d6d5a" stroke-width=".55" d="M4.6 25h16.4M4.6 29h16.4"/>
-    <path class="snow-cap" fill="#f7fbff" d="M5 19.3 12.8 13.2v1.8l-7 5.4zm8.2 0 7.8-6.1v1.8l-7 5.4zm8 0h14v1.6h-14z"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M4.6 31h30.8v3.2H4.6z"/>
-    <path fill="#6f9aa8" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M7.2 19.8l4.6-3.6v3.6zM15.4 19.8l4.6-3.6v3.6z"/>
-    <path fill="#ffe188" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M7.6 28.6V24.8a2.3 2.3 0 0 1 4.6 0v3.8zM14.4 28.6V24.8a2.3 2.3 0 0 1 4.6 0v3.8z"/>
-    <path fill="#5c4b3c" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M22.8 34V25.5a4.5 4.5 0 0 1 9 0V34z"/>
-    <path stroke="#8f7d68" stroke-width=".8" d="M23.6 28h7.4M23.6 30.8h7.4"/>
-    <circle cx="27.3" cy="21" r="2.2" fill="#d99b1e" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="27.3" cy="21" r=".7" fill="${INK}"/>`;
-}
 
 function park() {
   // Lush storybook village park with stone-rimmed pond, wooden benches, flowers, and inked trees.
@@ -246,30 +60,6 @@ function park() {
     <path fill="var(--city)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M4.5 34.2h8v2a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1z"/>`;
 }
 
-function school() {
-  // Storybook bell-tower schoolhouse with stone base, arched door, clock face, and flagpole.
-  return `
-    <ellipse cx="21.5" cy="36" rx="17" ry="3.6" fill="#1e231e" opacity=".2"/>
-    <rect x="3.8" y="32" width="32.4" height="3.5" rx=".8" fill="#bfb49b" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    ${fence(3, 30.2, 4)}${fence(32, 30.2, 4)}
-    <rect x="15.2" y="4.8" width="9.6" height="10.2" rx=".7" fill="url(#wall-wash)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M13.2 7 20 1.8l6.8 5.2a.9.9 0 0 1-.6 1.6H13.8a.9.9 0 0 1-.6-1.6z"/>
-    <path class="snow-cap" fill="#f7fbff" d="M14 6.8 20 2.3l6 4.5c-1.8.6-3.9.2-6 .3-2.1.1-4.2.4-6-.3z"/>
-    <circle cx="20" cy="11.2" r="2.3" fill="#ffe9a6" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round" d="M20 11.2V9.7M20 11.2l1.1.7"/>
-    <rect x="5.2" y="17" width="29.6" height="16.5" rx="1" fill="#eddabf" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <rect x="20" y="17" width="14.8" height="16.5" fill="#dcc6a6"/>
-    <rect x="5.2" y="31" width="29.6" height="2.5" fill="#a89e8c" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M3.2 18 20 10.8l16.8 7.2a.9.9 0 0 1-.4 1.8H3.6a.9.9 0 0 1-.4-1.8z"/>
-    <path fill="#000" opacity=".16" d="M20 10.8l16.8 7.2a.9.9 0 0 1-.4 1.8H20z"/>
-    <path fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7" d="M10 15.2h20M5.8 18.2h28.4"/>
-    <path class="snow-cap" fill="#f7fbff" d="M4 17.8 20 11.2l16 6.6c-1.4.8-3.4.3-5.2.2-1.8-.1-3.5-.7-5.4-.1-1.9.6-3.7-.3-5.4-.1-1.8.2-3.5.6-5.4 0-1.9-.6-3.7.4-5.4-.1-1.7-.4-3.6.5-5.2.1z"/>
-    <path fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M7.8 27.6v-3.2a2.2 2.2 0 0 1 4.4 0v3.2zM27.8 27.6v-3.2a2.2 2.2 0 0 1 4.4 0v3.2z"/>
-    <path fill="#7b5230" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M16.4 33.5V25a3.6 3.6 0 0 1 7.2 0v8.5z"/>
-    <rect x="18" y="25.5" width="4" height="3" rx=".5" fill="#ffe6a0"/>
-    <path stroke="#5d6470" stroke-width="1" stroke-linecap="round" d="M33.8 10v23.5"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M33.8 10.5l4.2 1.8-4.2 1.8z"/>`;
-}
 
 function windmill() {
   // Traditional stone European windmill with golden wheat rows, fence, and lattice sails.
@@ -369,29 +159,6 @@ function mine() {
     <circle cx="33" cy="32.7" r="1.4" fill="#4b4740" stroke="${INK}" stroke-width="0.6" stroke-linejoin="round"/>`;
 }
 
-function bank() {
-  // Stone guildhall/bank with arched columns and a gold coin emblem.
-  return `
-    <ellipse cx="21.5" cy="35.8" rx="17" ry="3.6" fill="#1e231e" opacity=".2"/>
-    <rect x="3" y="32.6" width="34" height="3" rx=".9" fill="#c7bea8" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="5" y="30.4" width="30" height="2.6" rx=".7" fill="#ded5bf" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="6.5" y="16" width="27" height="14.6" fill="#efe6cf" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <rect x="20" y="16" width="13.5" height="14.6" fill="#dfd5bc"/>
-    <path stroke="#c0b49b" stroke-width=".45" d="M6.5 20.5h27M6.5 25.5h27"/>
-    <rect x="17" y="21" width="6" height="9.6" rx=".8" fill="#7d4f2d" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path stroke="#4f321c" stroke-width=".7" d="M20 21v9.6"/>
-    <rect x="11.6" y="20.5" width="3.4" height="6" rx=".5" fill="var(--win, #9bd5eb)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="25" y="20.5" width="3.4" height="6" rx=".5" fill="var(--win, #9bd5eb)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path stroke="#fbf6e9" stroke-width="2.6" d="M8.8 17.5v13M31.2 17.5v13"/>
-    <path stroke="#fbf6e9" stroke-width="1.7" d="M16 17.5v13M24 17.5v13"/>
-    <path stroke="${INK}" opacity=".55" stroke-width=".55" d="M10.1 17.5v13M16.8 17.5v13M24.8 17.5v13M32.5 17.5v13"/>
-    <rect x="4.5" y="15" width="31" height="3" rx=".7" fill="#d3c9b2" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M3.4 14 20 4l16.6 10a.9.9 0 0 1-.5 1.6H3.9a.9.9 0 0 1-.5-1.6z"/>
-    <path fill="#000" opacity=".15" d="M20 4l16.6 10a.9.9 0 0 1-.5 1.6H20z"/>
-    <path class="snow-cap" fill="#f7fbff" d="M4 13.7 20 4.2l16 9.5c-1.6.7-3.2.1-4.8-.6L20 6.6 8.8 13.1c-1.6.7-3.2 1.3-4.8.6z"/>
-    <circle cx="20" cy="11.4" r="3.2" fill="#f5c948" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="20" cy="11.4" r="1.5" fill="none" stroke="#9e6d08" stroke-width=".7"/>`;
-}
 
 // Three long blades around 0,0. CSS spins them.
 const rotor = `<g class="rotor" fill="#fff" stroke="#a9b7c3" stroke-width=".5">${[0, 120, 240]
@@ -506,31 +273,7 @@ function levelUpIcon() {
     <rect x="16" y="25.5" width="8" height="3.6" rx=".9" fill="#3d8b47" stroke="#fff" stroke-width="1"/>`;
 }
 
-function library() {
-  // Storybook library: columned stone hall with a city-colored roof, round window, and a stack of books.
-  return `
-    <ellipse cx="21.5" cy="36" rx="17" ry="3.6" fill="#1e231e" opacity=".2"/>
-    <rect x="4" y="32" width="32" height="3.5" rx=".8" fill="#bfb49b" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="6" y="15" width="28" height="17" rx="1" fill="#f1e6cc" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M3 15.5 20 5l17 10.5z"/>
-    <circle cx="20" cy="11.4" r="2.2" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" d="M9.5 17.5v13.5M15 17.5v13.5M25 17.5v13.5M30.5 17.5v13.5"/>
-    <path fill="#7b5230" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M17.6 32v-7.4a2.4 2.4 0 0 1 4.8 0V32z"/>
-    <rect x="11" y="29.6" width="5" height="1.6" fill="#c0504d" stroke="${INK}" stroke-width="0.6" stroke-linejoin="round"/>
-    <rect x="11.6" y="28.2" width="4.2" height="1.4" fill="#4f8fb8" stroke="${INK}" stroke-width="0.6" stroke-linejoin="round"/>`;
-}
 
-function clinic() {
-  // Storybook clinic: friendly white building with a city-colored roof and a red cross.
-  return `
-    <ellipse cx="21.5" cy="36" rx="17" ry="3.6" fill="#1e231e" opacity=".2"/>
-    <rect x="5" y="14" width="30" height="20.5" rx="1.2" fill="#f7f3ea" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M3 15 20 6l17 9z"/>
-    <circle cx="20" cy="22" r="5" fill="#fff" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="#d9433a" d="M18.8 18.6h2.4v2.2h2.2v2.4h-2.2v2.2h-2.4v-2.2h-2.2v-2.4h2.2z"/>
-    <path fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M8.5 25h5v4h-5zM26.5 25h5v4h-5z"/>
-    <path fill="#7b5230" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M17.6 34.5v-5.4a2.4 2.4 0 0 1 4.8 0v5.4z"/>`;
-}
 
 function clearIcon() {
   return `
@@ -538,6 +281,235 @@ function clearIcon() {
     <path fill="none" stroke="#b3472b" stroke-width="4" stroke-linecap="round" d="M14 14l12 12M26 14 14 26"/>
     <circle cx="10.5" cy="30" r="1.8" fill="#d9cab8"/>
     <circle cx="29.5" cy="10" r="1.6" fill="#d9cab8"/>`;
+}
+
+// ---- Modern oblique buildings -------------------------------------------------------------------
+// Each building is a chunky miniature seen from the front and a little from above: a front wall, a
+// darker side wall on the right (OD across, OL up) and a roof plane in the owner's colour on top.
+const OD = 6.5;
+const OL = 4.2;
+const GLASS = 'var(--win, #94c9d9)';
+const r1 = (n) => Math.round(n * 100) / 100;
+const poly = (pts, fill, w = 1.2) => `<path fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" d="M${pts.map(([px, py]) => `${r1(px)} ${r1(py)}`).join('L')}z"/>`;
+const rc = (x, y, w, h, fill, sw = 1.2) => poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], fill, sw);
+const tint = (pts, fill, op) => `<path fill="${fill}" opacity="${op}" d="M${pts.map(([px, py]) => `${r1(px)} ${r1(py)}`).join('L')}z"/>`;
+const win = (x, y, w, h, lit = false) => `${rc(x - 0.5, y + h, w + 1, 1, '#f3eee3', 0.7)}${rc(x, y, w, h, lit ? '#ffe6a0' : GLASS, 1)}`
+  + `<path fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".6" d="M${x + w / 2} ${y}V${y + h}M${x} ${y + h / 2}H${x + w}"/>${tint([[x, y], [x + w * 0.5, y], [x, y + h * 0.6]], '#fff', 0.35)}`;
+// A window on the right-hand wall, between u0 and u1 across its depth.
+const sideWin = (xr, u0, u1, y, h) => {
+  const s = OL / OD;
+  return poly([[xr + u0, y - u0 * s], [xr + u1, y - u1 * s], [xr + u1, y + h - u1 * s], [xr + u0, y + h - u0 * s]], GLASS, 0.9)
+    + tint([[xr + u0, y - u0 * s], [xr + u1, y - u1 * s], [xr + u1, y + h - u1 * s], [xr + u0, y + h - u0 * s]], '#14202c', 0.22);
+};
+const door = (x, y, w, h, fill = '#6e4a2f') => `${rc(x, y, w, h, fill, 1.1)}<circle cx="${r1(x + w - 1)}" cy="${r1(y + h * 0.55)}" r=".55" fill="#f2c94c"/>`;
+const bush = (x, y, r, c = 'var(--leaf-mid, #539547)') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${INK}" stroke-width="1.1"/><circle cx="${r1(x - r * 0.3)}" cy="${r1(y - r * 0.3)}" r="${r1(r * 0.35)}" fill="#fff" opacity=".25"/>`;
+const lamp = (x, y) => `<path stroke="${INK}" stroke-width="1.3" stroke-linecap="round" d="M${x} ${y + 7}V${y}"/><circle cx="${x}" cy="${y - 0.5}" r="1.3" fill="#ffe6a0" stroke="${INK}" stroke-width=".8"/>`;
+const chimney = (x, y, w, h) => `${rc(x, y, w, h, '#b5604a', 1.1)}${rc(x - 0.6, y - 1.1, w + 1.2, 1.5, '#8e4a39', 1)}<path stroke="#000" stroke-opacity=".18" stroke-width=".6" d="M${x} ${y + h * 0.4}h${w}M${x} ${y + h * 0.75}h${w}"/>`;
+const puff = (x, y) => `<g class="chimney-puff"><circle cx="${x}" cy="${y}" r="1.5" fill="#fff" opacity=".78"/><circle cx="${x + 2.2}" cy="${y - 1.8}" r="1.1" fill="#fff" opacity=".55"/></g>`;
+
+// The box itself: shadow, side wall, front wall, then a flat roof plane or a pitched roof.
+function blk({ x, w, top, bot, wall, side, roof = 'flat', h = 7, brick = false }) {
+  const xr = x + w;
+  const sideFace = [[xr, top], [xr + OD, top - OL], [xr + OD, bot - OL], [xr, bot]];
+  let s = `<path fill="rgba(30,35,30,.24)" d="M${x + 2} ${bot}H${xr}L${xr + OD} ${bot - OL}L${xr + OD + 5.5} ${bot - OL + 3.4}L${x + 8} ${bot + 3.4}z"/>`;
+  s += poly(sideFace, side) + `<path fill="url(#side-shade)" d="M${xr} ${top}L${xr + OD} ${top - OL}V${bot - OL}L${xr} ${bot}z"/>`;
+  s += tint([[xr, bot - 2.2], [xr + OD, bot - OL - 2.2], [xr + OD, bot - OL], [xr, bot]], '#1e231e', 0.28);
+  if (roof === 'pitch') s += poly([[xr, top], [xr + OD, top - OL], [xr + OD / 2, top - OL / 2 - h]], side, 1.2) + tint([[xr, top], [xr + OD, top - OL], [xr + OD / 2, top - OL / 2 - h]], '#1e1a24', 0.2);
+  s += rc(x, top, w, bot - top, wall, 1.2) + `<path fill="url(#wall-wash)" opacity=".42" d="M${x} ${top}h${w}V${bot}H${x}z"/>`;
+  if (brick) {
+    let lines = '';
+    for (let yy = top + 2.4; yy < bot - 2; yy += 2.4) lines += `M${x} ${r1(yy)}h${w}`;
+    s += `<path fill="none" stroke="#5a2a1c" stroke-opacity=".22" stroke-width=".55" d="${lines}"/>`;
+  }
+  s += tint([[x, bot - 2.2], [xr, bot - 2.2], [xr, bot], [x, bot]], '#1e231e', 0.26);
+  s += poly([[x, top], [xr, top], [xr, bot], [x, bot]], 'none', 1.5);
+  if (roof === 'pitch') {
+    const e = 1.4;
+    const apex = top - OL / 2 - h;
+    const quad = [[x - e, top + 1.2], [xr + e, top + 1.2], [xr + OD / 2 + 0.6, apex], [x + OD / 2 - 0.6, apex]];
+    s += poly(quad, 'var(--city)', 1.5);
+    let rows = '';
+    for (let i = 1; i < 4; i++) {
+      const t = i / 4;
+      const yy = top + 1.2 + (apex - top - 1.2) * t;
+      rows += `M${r1(x - e + (OD / 2 + e - 0.6) * t)} ${r1(yy)}H${r1(xr + e + (OD / 2 - e + 0.6) * t)}`;
+    }
+    s += `<path fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7" d="${rows}"/>`;
+    s += `<path fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".9" stroke-linecap="round" d="M${r1(x + 0.5)} ${r1(top + 0.2)}L${r1(x + OD / 2)} ${r1(apex + 0.6)}"/>`;
+    s += `<path fill="none" stroke="#000" stroke-opacity=".28" stroke-width="1.1" d="M${x - e} ${top + 1.2}H${xr + e}"/>`;
+  } else {
+    s += rc(x - 0.6, top, w + 1.2, 2, '#f1ece0', 1.1) + poly([[xr + 0.6, top], [xr + OD + 0.6, top - OL], [xr + OD + 0.6, top - OL + 2], [xr + 0.6, top + 2]], '#cfc8b8', 1.1);
+    const plane = [[x - 0.6, top], [xr + 0.6, top], [xr + OD + 0.6, top - OL], [x + OD - 0.6, top - OL]];
+    s += poly(plane, 'var(--city)', 1.4);
+    s += tint([[x + 1.4, top - 0.9], [xr - 0.6, top - 0.9], [xr + OD - 1, top - OL + 0.9], [x + OD + 0.6, top - OL + 0.9]], '#000', 0.12);
+  }
+  return s;
+}
+
+function houseCottage() {
+  return `${blk({ x: 8, w: 17, top: 23, bot: 33.5, wall: '#eddcb8', side: '#c2ae88', roof: 'pitch', h: 7 })}
+    ${chimney(19, 12, 3.2, 5.6)}${puff(20.6, 9.6)}
+    ${door(11, 26.4, 4.6, 7.1)}${win(18.6, 26.2, 4.4, 4.2, true)}${sideWin(25, 1.6, 4.8, 27, 3.4)}
+    ${bush(6.4, 32, 2.3)}`;
+}
+
+function houseFamily() {
+  return `${blk({ x: 6, w: 21, top: 21, bot: 34, wall: '#f0dfae', side: '#c7b17b', roof: 'pitch', h: 8 })}
+    ${chimney(20.5, 9.4, 3.4, 6.4)}${puff(22.2, 7)}
+    ${win(8.6, 24.4, 4.6, 4.6)}${door(14.6, 26.2, 4.8, 7.8)}${win(21, 24.4, 4.6, 4.6, true)}${sideWin(27, 1.6, 4.8, 25, 4.4)}
+    ${bush(35.6, 33.2, 2.2, 'var(--leaf-dark, #3b763b)')}`;
+}
+
+function houseTownhouse() {
+  return `${blk({ x: 8, w: 19, top: 15, bot: 34.5, wall: '#cf8266', side: '#a05a45', roof: 'pitch', h: 6.5, brick: true })}
+    ${chimney(22, 4.8, 3.2, 6.4)}${puff(23.6, 2.6)}
+    ${win(10.2, 18.6, 4.2, 4.6, true)}${win(15.4, 18.6, 4.2, 4.6)}${win(20.6, 18.6, 4.2, 4.6)}
+    ${win(10.2, 27, 4.2, 4.6)}${door(15.4, 26.6, 4.6, 7.9, '#40596b')}${win(20.8, 27, 4.2, 4.6, true)}
+    ${sideWin(27, 1.6, 4.8, 19.6, 4.4)}${sideWin(27, 1.6, 4.8, 28, 4)}
+    ${rc(14.4, 25.2, 6.6, 1.5, '#f1ece0', 0.9)}${lamp(4.6, 27.4)}`;
+}
+
+function houseVilla() {
+  return `${blk({ x: 4, w: 26, top: 17, bot: 35, wall: '#f3ebdc', side: '#cdc2ae', roof: 'pitch', h: 8 })}
+    ${rc(13.4, 9.6, 6.4, 5, '#f3ebdc', 1.1)}${win(14.9, 10.6, 3.4, 3.2, true)}${poly([[12.4, 9.8], [16.6, 6], [20.8, 9.8]], 'var(--city)', 1.2)}
+    ${chimney(25, 5.8, 3.2, 6.4)}${puff(26.6, 3.6)}
+    ${win(6.6, 20.4, 4.4, 4.4)}${win(14.6, 20.4, 4.4, 4.4, true)}${win(22.6, 20.4, 4.4, 4.4)}
+    ${win(6.6, 28.4, 4.4, 4.6)}${win(22.6, 28.4, 4.4, 4.6)}${door(14.2, 27.4, 5, 7.6, '#3f5d6e')}
+    ${rc(12.8, 26.4, 7.8, 1.7, '#f1ece0', 0.9)}${rc(13.2, 28, 1.1, 7, '#fbf8ef', 0.7)}${rc(19.1, 28, 1.1, 7, '#fbf8ef', 0.7)}
+    ${sideWin(30, 1.6, 4.8, 21, 4.4)}${sideWin(30, 1.6, 4.8, 29, 4.2)}
+    ${bush(3.6, 34, 2.4)}${bush(37.4, 33, 2.2, 'var(--leaf-dark, #3b763b)')}`;
+}
+
+function apartment() {
+  const rows = [9.6, 15.9, 22.2];
+  const cols = [9.4, 16.2, 23];
+  const out = [blk({ x: 7, w: 22, top: 7, bot: 34.5, wall: '#e6d6bc', side: '#b9a98c' })];
+  rows.forEach((wy, ri) => cols.forEach((wx, ci) => {
+    out.push(win(wx, wy, 3.8, 4, (ri + ci) % 3 === 0));
+    if ((ri === 1 && ci !== 1) || (ri === 2 && ci === 1)) out.push(rc(wx - 1, wy + 4.2, 5.8, 1.5, '#8d939b', 0.9), `<path fill="none" stroke="${INK}" stroke-width=".7" d="M${wx - 1} ${wy + 4.2}v-1.3M${wx + 4.8} ${wy + 4.2}v-1.3"/>`);
+  }));
+  rows.forEach((wy) => out.push(sideWin(29, 1.4, 5, wy, 4)));
+  out.push(
+    rc(7, 27.8, 22, 6.7, '#b8664d', 1.2), '<path fill="none" stroke="#5a2a1c" stroke-opacity=".25" stroke-width=".55" d="M7 30h22M7 32.2h22"/>',
+    win(8.8, 28.8, 4.4, 4, true), door(15.6, 28.4, 5, 6.1, '#40596b'), win(22.8, 28.8, 4.4, 4),
+    rc(14.4, 26.6, 7.4, 1.6, '#c9644d', 1), sideWin(29, 1.4, 5, 29, 4),
+    // rooftop water tank on legs, and a little AC box
+    `<path stroke="${INK}" stroke-width="1" d="M19.6 3.3V6M25.6 3.3V6M22.4 3V5.8"/>`,
+    rc(19, -1.6, 7.2, 5, '#c28b5a', 1.1), `<ellipse cx="22.6" cy="-1.6" rx="3.6" ry="1.2" fill="#d9a674" stroke="${INK}" stroke-width="1"/>`,
+    '<path stroke="#6b4426" stroke-opacity=".6" stroke-width=".6" d="M19 .1h7.2M19 1.8h7.2"/>',
+    rc(11, 3.2, 4, 2.2, '#c8ccd2', 0.9), `<circle cx="12.4" cy="4.3" r=".7" fill="none" stroke="${INK}" stroke-width=".5"/>`,
+    bush(5, 33.6, 2.2),
+  );
+  return out.join('');
+}
+
+function shop() {
+  const stripes = [0, 1, 2, 3, 4, 5].map((i) => poly([[4.4 + i * 4.1, 22.2], [8.5 + i * 4.1, 22.2], [8.9 + i * 4.1, 26], [4.8 + i * 4.1, 26]].map(([a, b]) => [a - 0.4, b]), i % 2 ? '#fbf6ea' : '#c9503f', 0.9)).join('');
+  return `${blk({ x: 4, w: 25, top: 10, bot: 34, wall: '#efd9a2', side: '#bda26d' })}
+    ${win(7, 12.8, 4.4, 4.4)}${win(14.4, 12.8, 4.4, 4.4, true)}${win(21.8, 12.8, 4.4, 4.4)}${sideWin(29, 1.4, 5, 13, 4.4)}
+    ${rc(6, 18.4, 21, 3.4, '#fbf6ea', 1.1)}<path fill="none" stroke="var(--city)" stroke-width="1.8" stroke-linecap="round" d="M8.4 20.1h8M19 20.1h5.4"/>
+    ${rc(5.4, 26.4, 18, 7.6, GLASS, 1.2)}<path fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".7" d="M11.4 26.4V34M17.4 26.4V34"/>${tint([[5.4, 26.4], [10, 26.4], [5.4, 32]], '#fff', 0.35)}
+    ${door(23.6, 26.6, 4.2, 7.4, '#4a6b7d')}
+    ${stripes}
+    ${sideWin(29, 1.4, 5, 28, 4.4)}
+    ${rc(31.2, 31.4, 3, 2.6, '#a4623f', 1)}${bush(32.7, 30.8, 1.5)}`;
+}
+
+function factory() {
+  const x = 3, w = 26, s = 26 / 3, top = 20, bot = 34, xr = x + w;
+  const out = [blk({ x, w, top, bot, wall: '#c3baa6', side: '#968e7c' })];
+  out.push(poly([[x, top], [xr, top], [xr + OD, top - OL], [x + OD, top - OL]], '#8f897c', 1.2));
+  for (let i = 0; i < 3; i++) {
+    const a = [x + i * s, top];
+    const b = [x + (i + 1) * s, top - 6.4];
+    const c = [x + (i + 1) * s, top];
+    const sh = ([px, py]) => [px + OD, py - OL];
+    out.push(poly([b, c, sh(c), sh(b)], GLASS, 1.1), tint([b, c, sh(c), sh(b)], '#14202c', 0.16));
+    out.push(poly([a, b, sh(b), sh(a)], 'var(--city)', 1.3));
+    out.push(poly([a, b, c], '#cfc7b4', 1.3));
+  }
+  out.push(
+    `<path fill="none" stroke="#000" stroke-opacity=".16" stroke-width=".6" d="${[8.3, 12.6, 16.9, 21.2, 25.5].map((vx) => `M${vx} ${top + 2.6}V${bot - 2.5}`).join('')}"/>`,
+    rc(6, 23.4, 4, 3, GLASS, 1), rc(12, 23.4, 4, 3, GLASS, 1),
+    rc(18, 25.2, 8.6, 8.8, '#8d99a3', 1.2), '<path fill="none" stroke="#000" stroke-opacity=".25" stroke-width=".6" d="M18 27.4h8.6M18 29.6h8.6M18 31.8h8.6"/>',
+    chimney(4.2, 3.4, 3.8, 17), chimney(9.4, 8, 3.2, 11), puff(6.2, 0.4),
+    '<path fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".7" d="M4.4 12h3.4"/>',
+    rc(32.6, 31, 3, 3, '#b98750', 1), rc(30.2, 31.6, 2.6, 2.4, '#a4733f', 1),
+  );
+  return out.join('');
+}
+
+function school() {
+  const cols = [5.2, 10, 14.8, 19.6, 24.4];
+  const out = [blk({ x: 4, w: 25, top: 16, bot: 34, wall: '#e8c88e', side: '#b99a62' })];
+  // clock tower with its own small roof plane
+  out.push(
+    poly([[23, 7], [26, 5.2], [26, 14.2], [23, 16]], '#b99a62', 1.2), rc(13, 7, 10, 9, '#e8c88e', 1.3),
+    poly([[12.2, 7], [23.8, 7], [26.8, 5.2], [15.2, 5.2]], 'var(--city)', 1.3),
+    `<circle cx="18" cy="11.4" r="3.1" fill="#fffaf0" stroke="${INK}" stroke-width="1.1"/><path fill="none" stroke="${INK}" stroke-width=".9" stroke-linecap="round" d="M18 11.4V9.2M18 11.4l1.6 1"/>`,
+    `<path stroke="#5d6470" stroke-width="1" stroke-linecap="round" d="M20.6 5.6V-1"/><path fill="var(--city)" stroke="${INK}" stroke-width="1" stroke-linejoin="round" d="M20.6 -1l5 1.5-5 1.5z"/>`,
+  );
+  cols.forEach((wx, i) => { out.push(win(wx, 19.6, 3.4, 4.4)); if (i !== 2) out.push(win(wx, 27, 3.4, 4.6, i % 2 === 0)); });
+  out.push(sideWin(29, 1.4, 5, 20, 4.4), sideWin(29, 1.4, 5, 27.4, 4.4), door(13.4, 26.4, 6.4, 7.6, '#4a6b7d'), '<path stroke="#fff" stroke-opacity=".7" stroke-width=".6" d="M16.6 26.4V34"/>');
+  out.push(rc(11.6, 33.4, 10, 1.8, '#d7d1c3', 1), bush(36, 33.2, 2.1));
+  return out.join('');
+}
+
+function colonnade(x0, x1, top, bot, n) {
+  let s = '';
+  const gap = (x1 - x0 - 2.8) / (n - 1);
+  for (let i = 0; i < n; i++) s += rc(x0 + i * gap, top, 2.8, bot - top, '#fbf8ef', 0.9) + `<path stroke="#000" stroke-opacity=".16" stroke-width=".6" d="M${r1(x0 + i * gap + 1.9)} ${top}V${bot}"/>`;
+  return s;
+}
+
+function library() {
+  const x = 5, w = 25, xr = 30, top = 18, bot = 34;
+  const out = [`<path fill="rgba(30,35,30,.24)" d="M${x + 2} ${bot}H${xr}L${xr + OD} ${bot - OL}L${xr + OD + 5.5} ${bot - OL + 3.4}L${x + 8} ${bot + 3.4}z"/>`];
+  out.push(poly([[xr, top], [xr + OD, top - OL], [xr + OD, bot - OL], [xr, bot]], '#bcb39c'), `<path fill="url(#side-shade)" d="M${xr} ${top}L${xr + OD} ${top - OL}V${bot - OL}L${xr} ${bot}z"/>`);
+  out.push(sideWin(xr, 1.4, 5, 21, 6), sideWin(xr, 1.4, 5, 29, 3.4));
+  // roof plane on the right slope of the pediment
+  out.push(poly([[x + w / 2, 9], [xr + 1, top], [xr + OD + 1, top - OL], [x + w / 2 + OD, 9 - OL]], 'var(--city)', 1.4), tint([[xr - 4, top - 4.5], [xr + 1, top], [xr + OD + 1, top - OL], [xr + OD - 3, top - OL - 4.5]], '#14202c', 0.18));
+  out.push(rc(x, top, w, bot - top, '#ece5d3', 1.4), `<path fill="url(#wall-wash)" opacity=".4" d="M${x} ${top}h${w}V${bot}H${x}z"/>`);
+  out.push(poly([[x - 1.2, top], [xr + 1.2, top], [x + w / 2, 8.4]], '#f1ebdc', 1.4), `<circle cx="${x + w / 2}" cy="14.2" r="2.1" fill="${GLASS}" stroke="${INK}" stroke-width="1"/>`);
+  out.push(rc(x - 1.2, top - 0.6, w + 2.4, 2.2, '#d9d1bd', 1.1));
+  out.push(rc(x + 1.4, top + 1.6, w - 2.8, bot - top - 3.6, '#c9bd9f', 0.9));
+  out.push(door(15.2, 26, 5.4, 6.4, '#40596b'), win(8.6, 22, 3.4, 5), win(24, 22, 3.4, 5, true));
+  out.push(colonnade(6.4, 28.8, top + 1.6, bot - 1.6, 4));
+  out.push(rc(x - 1, bot - 2.2, w + 2, 1.2, '#dad4c6', 1), rc(x - 2, bot - 1, w + 4, 1.2, '#cfc9ba', 1));
+  out.push(bush(3, 33.6, 2.1));
+  return out.join('');
+}
+
+function clinic() {
+  const out = [blk({ x: 5, w: 25, top: 13, bot: 34, wall: '#f4f2ea', side: '#c4c4bb' })];
+  out.push(
+    rc(14.2, 15.2, 7.2, 7.2, '#fff', 1.2), `<path fill="#d6453d" stroke="${INK}" stroke-width=".8" stroke-linejoin="round" d="M16.7 16.2h2.2v2.2h2.2v2.2h-2.2v2.2h-2.2v-2.2h-2.2v-2.2h2.2z" transform="translate(0 -.6)"/>`,
+    win(7.4, 16, 4.4, 4.6), win(23.8, 16, 4.4, 4.6, true), sideWin(30, 1.4, 5, 16, 4.6),
+    win(7.4, 26, 4.4, 4.6), win(23.8, 26, 4.4, 4.6), sideWin(30, 1.4, 5, 26.6, 4.6),
+    rc(13.6, 25.8, 8.4, 8.2, GLASS, 1.2), '<path fill="none" stroke="#fff" stroke-opacity=".85" stroke-width=".7" d="M17.8 25.8V34"/>',
+    rc(11.8, 23.4, 12, 2, '#3f9d62', 1.1), rc(5, 31.2, 25, 2.8, '#7fb6a0', 0.01),
+    // rooftop AC unit
+    rc(21.6, 4.6, 5, 2.4, '#c8ccd2', 1), `<circle cx="24.1" cy="5.8" r=".8" fill="none" stroke="${INK}" stroke-width=".5"/>`,
+    bush(3.4, 33, 2.2),
+  );
+  return out.join('');
+}
+
+function bank() {
+  const x = 5, w = 25, xr = 30, top = 15, bot = 34;
+  const out = [blk({ x, w, top, bot, wall: '#e6dfcd', side: '#b5ac96' })];
+  out.push(
+    // gold dome on a drum, over the roof plane
+    rc(13.6, 8.8, 8.8, 3.6, '#e6dfcd', 1.2), `<path fill="#e3b94a" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round" d="M12.8 9a5.2 5.2 0 0 1 10.4 0z" transform="translate(0 0)"/>`,
+    `<path fill="#fff" opacity=".4" d="M14.6 7.6a3.6 3.6 0 0 1 2.6-2.4 5.4 5.4 0 0 0-2 2.4z"/><path stroke="${INK}" stroke-width="1" stroke-linecap="round" d="M18 3.8V1.4"/>`,
+    rc(x + 1.6, top + 2.2, w - 3.2, bot - top - 4.2, '#d1c7ac', 0.9), colonnade(6.6, 28.6, top + 2.2, bot - 2, 4),
+    `<circle cx="17.5" cy="19.2" r="2.7" fill="#f2c94c" stroke="${INK}" stroke-width="1.1"/><path fill="none" stroke="#8a5f08" stroke-width=".9" stroke-linecap="round" d="M18.6 18.2c-.8-.9-2.2-.5-2.2.4 0 1 2.2.6 2.2 1.6 0 .9-1.5 1.1-2.3.2M17.5 17.4v.8M17.5 20.6v.8"/>`,
+    door(14.6, 25.6, 5.8, 8.2, '#7a5a2a'), '<path stroke="#e6c35a" stroke-width=".8" d="M17.5 25.6V34"/>',
+    win(8.2, 25.4, 3.2, 5, true), win(23.6, 25.4, 3.2, 5, true), sideWin(xr, 1.4, 5, 19, 6), sideWin(xr, 1.4, 5, 27, 4),
+    rc(x - 1, bot - 2.2, w + 2, 1.2, '#dad4c6', 1), rc(x - 2, bot - 1, w + 4, 1.2, '#cfc9ba', 1),
+    lamp(2.8, 26),
+  );
+  return out.join('');
 }
 
 const PICTURES = {
@@ -648,61 +620,10 @@ function road(links) {
 const ROOF = /<path fill="var\(--city\)"[^>]*?\sd="([^"]+)"[^>]*\/>/g;
 const washed = new Map();
 
-// 2.5D box buildings. Each entry is the left edge, right edge, top and bottom of the front wall on
-// the 40 by 40 grid, then the right slope of the roof as [ridge x, ridge y, eave x, eave y]. The
-// front is squeezed a little so a wide, clearly darker side wall and a darker roof facet fit on its
-// right, inside the same cell, with a slanted shadow to the bottom right and a dark strip at the foot.
-const WALLS = {
-  house0: [9.5, 30.5, 21, 33.5, 20, 11, 33.2, 22.5], house1: [8.2, 31.8, 19, 34, 20, 7.5, 35.4, 20.5],
-  house2: [6.8, 33.2, 13, 34.5, 20, 4.2, 35.8, 14], house3: [4.8, 35.2, 15, 35, 28, 7, 37.4, 16.2],
-  apartment: [7, 33, 7, 34.5, 32, 2.6, 34.6, 7.5], shop: [5.8, 34.2, 10, 34, 29, 4.5, 35.8, 10.5],
-  factory: [4.6, 35.4, 19.5, 34], school: [5.2, 34.8, 17, 33.5, 20, 10.8, 36.8, 18],
-  library: [6, 34, 15, 32, 20, 5, 37, 15.5], clinic: [5, 35, 14, 34.5, 20, 6, 37, 15],
-  bank: [6.5, 33.5, 16, 30.6, 20, 4, 36.6, 14],
-};
-// One small lopsided prop per building: a side bush, a tilted awning, a barrel and so on.
-const BUSH = (x, y, r, c = 'var(--leaf-mid, #539547)') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${INK}" stroke-width="1.15"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.35}" fill="#fff" opacity=".22"/>`;
-const AWNING = (x, y, w) => `<path fill="#c9644d" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M${x} ${y + 1.6}L${x + w} ${y}l.6 2.4h-${w + 0.6}z"/>`;
-const BARREL = (x, y) => `<rect x="${x}" y="${y}" width="3.2" height="3.8" rx="1" fill="#9c6a3d" stroke="${INK}" stroke-width="1.15"/>`;
-const LAMP = (x, y) => `<path stroke="${INK}" stroke-width="1.3" stroke-linecap="round" d="M${x} ${y + 6}V${y}"/><circle cx="${x}" cy="${y - 0.4}" r="1.1" fill="#ffe6a0" stroke="${INK}" stroke-width=".8"/>`;
-const PROPS = {
-  house0: BUSH(7.6, 32.6, 2.3), house1: BUSH(36.6, 33.6, 2.1, 'var(--leaf-dark, #3b763b)'),
-  house2: LAMP(4.2, 28), house3: BUSH(3.4, 34, 2.3), apartment: AWNING(15.4, 26.4, 9.2),
-  shop: BARREL(36.2, 30.6), factory: BARREL(1.8, 31), school: BUSH(37.2, 33.6, 2),
-  library: BUSH(3.2, 33.8, 2.2), clinic: AWNING(15.6, 22.4, 8.8), bank: LAMP(37.2, 25),
-};
-const GROUND_SHADOW = /<ellipse cx="21\.5"[^>]*fill="#1e231e" opacity="\.2"\/>/;
-
-function box(key, shapes) {
-  const wall = WALLS[key];
-  if (!wall) return shapes;
-  const [xl, xr, top, bot, rx, ry, ex, ey] = wall;
-  const d = 7;
-  const lift = 3.2;
-  // Squeeze the whole front towards the left so the right edge of the building moves in by d.
-  const right = Math.max(xr, ex ?? 0);
-  const x0 = 40 - right;
-  const k = (right - x0 - d) / (right - x0);
-  const fx = (x) => +(x0 + (x - x0) * k).toFixed(2);
-  const wr = fx(xr);
-  const shadow = `<path fill="rgba(30,35,30,.24)" d="M${fx(xl) + 1} ${bot}H${wr}L${wr + d} ${bot - lift}L${wr + d + 5} ${bot - lift + 3.4}L${fx(xl) + 6} ${bot + 3.4}z"/>`;
-  const wallSide = `M${wr} ${top}L${wr + d} ${top - lift}V${bot - lift}L${wr} ${bot}z`;
-  const side = `<path fill="#b9ad93" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="${wallSide}"/>`
-    + `<path fill="url(#side-shade)" d="${wallSide}"/><path fill="#2a2420" opacity=".14" d="${wallSide}"/>`;
-  let roofSide = '';
-  if (ex !== undefined) {
-    const facet = `M${fx(rx)} ${ry}L${fx(ex)} ${ey}L${fx(ex) + d} ${ey - lift}L${fx(rx) + d} ${ry - lift}z`;
-    roofSide = `<path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="${facet}"/><path fill="#141a26" opacity=".34" d="${facet}"/>`;
-  }
-  const foot = `<rect x="${fx(xl)}" y="${bot - 1.4}" width="${wr - fx(xl)}" height="1.4" fill="#1e231e" opacity=".3"/>`;
-  const front = `<g transform="translate(${+(x0 * (1 - k)).toFixed(3)} 0) scale(${+k.toFixed(4)} 1)">${shapes.replace(GROUND_SHADOW, '')}</g>`;
-  return `${shadow}${side}${roofSide}${front}${foot}${PROPS[key] ?? ''}`;
-}
-
 function cached(key, make) {
   let art = washed.get(key);
   if (art === undefined) {
-    art = box(key, make().replace(ROOF, (roof, d) => `${roof}<path fill="url(#roof-wash)" d="${d}"/>`));
+    art = make().replace(ROOF, (roof, d) => `${roof}<path fill="url(#roof-wash)" d="${d}"/>`);
     washed.set(key, art);
   }
   return art;
