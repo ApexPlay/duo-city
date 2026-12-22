@@ -1042,7 +1042,7 @@ function renderDemand() {
       <span class="demand-label">${label}</span>
       <span class="demand-track" aria-hidden="true"><i class="demand-mark" style="left:50%"></i><i class="demand-mark" style="left:85%"></i><i class="demand-fill ${cls}" style="width:${value}%"></i></span>
     </div>`).join('') + `
-    <button type="button" class="demand-help" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">What do the bars mean?</button>
+    <button type="button" class="demand-help" title="What do the bars mean?" aria-label="What do the bars mean?" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">?</button>
     <p id="demand-legend" class="demand-legend" ${demandHelpOpen ? '' : 'hidden'}>${DEMAND_HELP}</p>`;
   $('demand').setAttribute('aria-label', `City demand: Homes ${homes}%, Shops ${shops}%, Factories ${factories}%`);
   if (refocus) $('demand').querySelector('.demand-help').focus();
