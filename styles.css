@@ -777,7 +777,9 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .map-wrap { container-type: inline-size; }
 .person { --person: max(6px, 1.5cqw); }
 [data-view="iso"] .person { --person: max(5.5px, 1.2cqw); }
-.leg { transform-box: fill-box; transform-origin: 50% 0; }
+.leg, .bob { transform-box: fill-box; transform-origin: 50% 0; }
+.walking .bob { animation: bob 440ms ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.7px); } }
 .walking .leg { animation: walk 440ms ease-in-out infinite alternate; }
 .walking .leg + .leg { animation-direction: alternate-reverse; }
 @keyframes walk {
@@ -2007,3 +2009,65 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .game .months .now { color: #fff; }
 .game .tip { border-color: var(--line-dark); box-shadow: 0 3px 10px rgb(0 0 0 / .35); }
 .game .map-toggle[aria-pressed="true"] { color: #fff; }
+
+/* ===== Storybook cars: boxy 1905-1920s silhouettes, drawn with gradients and two pseudo-elements ===== */
+.car {
+  --ink: #2a2b2e;
+  --lead: 100%; --glass: #8fb4ae;
+  --roof: color-mix(in srgb, var(--car-color, #c0674a) 62%, #fffaf0);
+  border: 1.5px solid var(--ink);
+  box-shadow: 2px 2px 2px rgb(30 35 30 / .24);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--car-color, #c0674a) 88%, #fff), var(--car-color, #c0674a) 55%, color-mix(in srgb, var(--car-color, #c0674a) 82%, #000));
+  box-sizing: border-box;
+}
+/* Cabin: lighter roof face with a teal/cream windshield at the leading end. */
+.car:not(.semi)::before {
+  content: '';
+  position: absolute;
+  inset: 16% 18% 16% 22%;
+  border-radius: 28%;
+  background: linear-gradient(90deg, var(--roof) 0 62%, var(--glass) 62% 100%);
+  box-shadow: 0 0 0 1px rgb(42 43 46 / .6);
+}
+.car:not(.semi).cab-left::before { background: linear-gradient(270deg, var(--roof) 0 62%, var(--glass) 62% 100%); inset: 16% 22% 16% 18%; }
+.car:not(.semi).car-v.cab-bottom::before { background: linear-gradient(180deg, var(--roof) 0 62%, var(--glass) 62% 100%); inset: 22% 16% 18% 16%; }
+.car:not(.semi).car-v.cab-top::before { background: linear-gradient(0deg, var(--roof) 0 62%, var(--glass) 62% 100%); inset: 18% 16% 22% 16%; }
+/* Small dark tyres peeking out of the wheel arches, front and back. */
+.car:not(.semi)::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 1.7px 1.3px at 22% 0, var(--ink) 98%, transparent) ,
+    radial-gradient(ellipse 1.7px 1.3px at 78% 0, var(--ink) 98%, transparent),
+    radial-gradient(ellipse 1.7px 1.3px at 22% 100%, var(--ink) 98%, transparent),
+    radial-gradient(ellipse 1.7px 1.3px at 78% 100%, var(--ink) 98%, transparent);
+}
+.car.car-v:not(.semi)::after {
+  inset: 0 -2px;
+  background:
+    radial-gradient(ellipse 1.3px 1.7px at 0 22%, var(--ink) 98%, transparent),
+    radial-gradient(ellipse 1.3px 1.7px at 0 78%, var(--ink) 98%, transparent),
+    radial-gradient(ellipse 1.3px 1.7px at 100% 22%, var(--ink) 98%, transparent),
+    radial-gradient(ellipse 1.3px 1.7px at 100% 78%, var(--ink) 98%, transparent);
+}
+/* Semi-trucks and delivery trailers keep their cab design and get the same ink and shadow. */
+.car.semi { background: #e6e0cf; }
+.car.semi::after { border-color: var(--ink); }
+/* Gentle suspension bounce of the cabin (the car's own drive animation is set inline, so animate the cabin). */
+@keyframes car-bounce { 0%, 100% { translate: 0 0; } 50% { translate: 0 -.7px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .car:not(.semi)::before { animation: car-bounce .42s ease-in-out infinite; }
+}
+/* Night: warm headlights at the leading end plus a glow ahead of the car. */
+[data-theme="night"] .car {
+  box-shadow: 2px 2px 2px rgb(30 35 30 / .24), 0 0 5px 1px rgb(255 214 120 / .55);
+}
+[data-theme="night"] .car:not(.semi).cab-right::after { background: radial-gradient(circle at 100% 22%, #fff1b0 0 1px, rgb(255 214 120 / .0) 3px), radial-gradient(circle at 100% 78%, #fff1b0 0 1px, rgb(255 214 120 / 0) 3px); inset: 0; }
+[data-theme="night"] .car:not(.semi).cab-left::after { background: radial-gradient(circle at 0 22%, #fff1b0 0 1px, rgb(255 214 120 / 0) 3px), radial-gradient(circle at 0 78%, #fff1b0 0 1px, rgb(255 214 120 / 0) 3px); inset: 0; }
+[data-theme="night"] .car:not(.semi).cab-bottom::after { background: radial-gradient(circle at 22% 100%, #fff1b0 0 1px, rgb(255 214 120 / 0) 3px), radial-gradient(circle at 78% 100%, #fff1b0 0 1px, rgb(255 214 120 / 0) 3px); inset: 0; }
+[data-theme="night"] .car:not(.semi).cab-top::after { background: radial-gradient(circle at 22% 0, #fff1b0 0 1px, rgb(255 214 120 / 0) 3px), radial-gradient(circle at 78% 0, #fff1b0 0 1px, rgb(255 214 120 / 0) 3px); inset: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .walking .bob, .car::before { animation: none; }
+}

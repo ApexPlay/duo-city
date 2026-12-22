@@ -9,24 +9,46 @@ const MAX_PEOPLE = 60; // Keeps big cities smooth on phones.
 const SIGHT_CHANCE = 0.5;
 const WALK_SPEED = 0.55; // Tiles a second.
 const CROSS_SPEED = 0.95;
-const SHIRTS = ['#d9532f', '#2e6bd9', '#e8b325', '#3d9970', '#8e5bb5', '#e07a9a', '#f2f0e6'];
+// Muted storybook outfits: coat, scarf, hat. The coat and hat are picked from the person's key.
+const COATS = ['#c0674a', '#8da586', '#6b7f9e', '#e6d9b8', '#b8893f', '#7d5a6b'];
+const SCARVES = ['#8da586', '#e6d9b8', '#c0674a', '#6b7f9e'];
+const HATS = ['#2f3d5c', '#5a3b2e', '#3f4a3a', '#2f3d5c'];
 const SKINS = ['#f3cfae', '#d9a273', '#a86f45', '#6f4629'];
-const HAIR = ['#3a2a1e', '#7a4a26', '#d9b25f', '#1f1d1c', '#9a9a96'];
+const INK = '#2a2b2e';
 
 const between = (low, high) => low + Math.random() * (high - low);
 const oneOf = (list) => list[Math.floor(Math.random() * list.length)];
 
-function drawPerson() {
+// A small stable number from a key, so the same person always looks the same.
+function hash(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+// Chunky pawn: round head, wide coat, stubby legs, ink outline of constant 1px, small oval shadow.
+function drawPerson(key) {
+  const h = hash(key);
+  const pick = (list, shift) => list[(h >>> shift) % list.length];
+  const coat = pick(COATS, 0);
+  const apron = coat === '#e6d9b8' ? '' : (h >>> 9) % 4 === 0 ? '<path d="M4.6 12.4h4.8l.5 5.2H4.1z" fill="#f1e8d0" stroke="#2a2b2e" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>' : '';
+  const hat = (h >>> 12) % 3 === 0
+    ? `<path d="M3 4.6a4 3.6 0 0 1 8 0z" fill="${pick(HATS, 15)}" stroke="${INK}" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
+    : `<path d="M3.1 4.7a3.9 3.9 0 0 1 7.8 0c-1.6-1-4.6-1.4-7.8 0z" fill="${pick(['#3a2a1e', '#7a4a26', '#d9b25f', '#1f1d1c'], 18)}"/>`;
   const element = document.createElement('span');
   element.className = 'person inside';
-  element.style.setProperty('--shirt', oneOf(SHIRTS));
-  element.innerHTML = `<svg viewBox="0 0 12 24">
-    <ellipse cx="6" cy="23" rx="4.6" ry="1.2" fill="#1f281c" opacity=".28"/>
-    <path class="leg" stroke="#38445c" stroke-width="2.3" stroke-linecap="round" d="M4.9 15.5v6.3"/>
-    <path class="leg" stroke="#2c364b" stroke-width="2.3" stroke-linecap="round" d="M7.1 15.5v6.3"/>
-    <rect x="2.7" y="8.2" width="6.6" height="8.6" rx="2.6" fill="var(--shirt)" stroke="#273022" stroke-opacity=".45" stroke-width=".6"/>
-    <circle cx="6" cy="4.8" r="3.5" fill="${oneOf(SKINS)}"/>
-    <path fill="${oneOf(HAIR)}" d="M2.3 5.2a3.7 3.9 0 0 1 7.2-1.5C7.5 4.3 5.6 3.9 4.2 3.7 4 4.6 3.3 5.2 2.3 5.2z"/>
+  element.innerHTML = `<svg viewBox="0 0 14 22">
+    <ellipse cx="7" cy="21" rx="5" ry="1.4" fill="rgba(30,35,30,.25)"/>
+    <g class="bob">
+      <path class="leg" stroke="${INK}" stroke-width="3" stroke-linecap="round" d="M5.2 17.6v2.2"/>
+      <path class="leg" stroke="#4a4540" stroke-width="3" stroke-linecap="round" d="M8.8 17.6v2.2"/>
+      <path d="M4.3 9.6h5.4c1.7 0 2.6 1.6 2.9 4l.4 4.2H1l.4-4.2c.3-2.400 1.200-4 2.900-4z" fill="${coat}" stroke="${INK}" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+      ${apron}
+      <path d="M3.9 9.2c1.800 1.100 4.400 1.100 6.200 0v1.800c-1.800 1-4.400 1-6.200 0z" fill="${pick(SCARVES, 5)}" stroke="${INK}" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+      <circle cx="7" cy="5.2" r="4" fill="${pick(SKINS, 21)}" stroke="${INK}" stroke-width="1" vector-effect="non-scaling-stroke"/>
+      ${hat}
+      <circle cx="8.700" cy="5.800" r=".55" fill="${INK}"/>
+    </g>
   </svg>`;
   return element;
 }
@@ -176,7 +198,7 @@ export function createPeople(layer, roadIsClear) {
     }
     for (const [key, { home, work }] of wanted) {
       if (walkers.has(key)) continue;
-      const element = drawPerson();
+      const element = drawPerson(key);
       layer.append(element);
       walkers.set(key, {
         home, work, element, at: 'home', wait: between(0.3, 7), needs: [], points: [], step: 0, position: null,
