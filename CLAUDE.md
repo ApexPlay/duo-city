@@ -1,7 +1,7 @@
-# Duo City
+# Metrocity
 
 A small city building web game for 1 or 2 players on one screen, inspired by classic
-city builders. It is a static site meant for `https://apexplay.github.io/duo-city/`.
+city builders. It is a static site meant for `https://apexplay.github.io/metrocity/`.
 
 ## Work in a git worktree
 
@@ -36,7 +36,7 @@ the user which step failed and why.
    unless they asked to see this change first. If `main` has moved since step 1, go back to
    step 1. Use a merge commit, not a squash. Never push straight to `main`.
 8. **Check the live game.** Merging puts the change live. Wait a few minutes, then make sure it
-   is at https://apexplay.github.io/duo-city/ and the game still starts. If the change broke
+   is at https://apexplay.github.io/metrocity/ and the game still starts. If the change broke
    the game, revert it with a new pull request right away.
 9. **Clean up.** From the main checkout:
 
@@ -87,7 +87,7 @@ There is nothing to install. Node 22 or newer is enough.
 - **Both modes always work.** Test every change in 1 player and 2 player games.
 - **Keep it simple.** Plain HTML, CSS, and JavaScript with no build step. Ask the user before
   adding a dependency.
-- **Use relative paths.** The game is served from `/duo-city/`, so `/src/...` would break.
+- **Use relative paths.** The game is served from `/metrocity/`, so `/src/...` would break.
 - **Land comes from a seed.** `newGame(mode, seed)` lays out the patches, the mountains (with the ore
   inside them), and the plants, so the same seed always gives the same map. `src/main.js` picks a random seed. Without one the land is bare, which keeps tests simple.
 - **Buildings take time.** A building does nothing until `isBuilt` says so. Roads are instant.

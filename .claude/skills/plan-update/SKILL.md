@@ -1,6 +1,6 @@
 ---
 name: plan-update
-description: Plan an update to the Duo City game before any code is written. Use for /plan-update followed by an idea, such as "/plan-update Bigger City", or when the user asks to plan a new feature or rule change.
+description: Plan an update to the Metrocity game before any code is written. Use for /plan-update followed by an idea, such as "/plan-update Bigger City", or when the user asks to plan a new feature or rule change.
 argument-hint: <idea for the update>
 ---
 

@@ -29,4 +29,4 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404).end('Not found');
   }
-}).listen(port, '127.0.0.1', () => console.log(`Duo City is at http://localhost:${port}`));
+}).listen(port, '127.0.0.1', () => console.log(`Metrocity is at http://localhost:${port}`));

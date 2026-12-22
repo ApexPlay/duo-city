@@ -1,6 +1,6 @@
 ---
 name: screenshot
-description: Build a populated two-player Duo City town in headless Edge and take PNG screenshots (2.5D, Flat, night, scenery) at desktop 1366x768 and phone 390x844. Use to check any visible change (art, HUD, map, layout).
+description: Build a populated two-player Metrocity town in headless Edge and take PNG screenshots (2.5D, Flat, night, scenery) at desktop 1366x768 and phone 390x844. Use to check any visible change (art, HUD, map, layout).
 ---
 
 From the root of the checkout or worktree, in the background:

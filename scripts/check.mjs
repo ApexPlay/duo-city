@@ -26,7 +26,7 @@ for (const file of shipped) {
   const outside = text.replaceAll('http://www.w3.org/2000/svg', '').match(/(?:https?:)?\/\/[\w-]+\.[\w.-]+/);
   if (outside) problems.push(`${file} points to another site: ${outside[0]}`);
 
-  // The game is served from /duo-city/, so a path from the site root would break.
+  // The game is served from /metrocity/, so a path from the site root would break.
   const links = [...text.matchAll(/(?:\b(?:src|href)="|\bfrom '|\bimport\('|\burl\(["']?)([^"')]+)/g)];
   for (const [, link] of links) {
     if (/^(#|data:)/.test(link)) continue;

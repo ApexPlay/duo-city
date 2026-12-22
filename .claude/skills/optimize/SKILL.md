@@ -1,6 +1,6 @@
 ---
 name: optimize
-description: Scan the Duo City repo for ways to make the game more efficient and its checks and tests better. Use for /optimize, or when the user asks what could be faster, simpler, or better tested.
+description: Scan the Metrocity repo for ways to make the game more efficient and its checks and tests better. Use for /optimize, or when the user asks what could be faster, simpler, or better tested.
 argument-hint: "[area, such as speed, tests, or code]"
 ---
 

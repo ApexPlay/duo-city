@@ -1,4 +1,4 @@
-// The rules of Duo City. Pure functions only: no DOM, no timers, no randomness.
+// The rules of Metrocity. Pure functions only: no DOM, no timers, no randomness.
 // Every action returns { ok, state } or { ok: false, reason } and never changes
 // the state it was given, which is what makes undo and testing simple.
 

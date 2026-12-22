@@ -1,4 +1,4 @@
-// Screenshots of Duo City from this checkout in headless Edge. See SKILL.md.
+// Screenshots of Metrocity from this checkout in headless Edge. See SKILL.md.
 // usage (from the checkout root): node --experimental-websocket .claude/skills/screenshot/shot.mjs <out-folder>
 import { existsSync, mkdirSync, unlinkSync, writeFileSync, rmdirSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';

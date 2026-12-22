@@ -1,4 +1,4 @@
-# Duo City
+# Metrocity
 
 A small, family-friendly city building game for the browser. Grow a town on your own, or
 share one map with a friend and see whose city gets bigger.
