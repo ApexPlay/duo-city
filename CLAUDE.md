@@ -31,10 +31,12 @@ the user which step failed and why.
    and a 2 player game to the end, at phone and laptop size, with no errors in the console.
 5. **Commit and push.** `git status` shows nothing left over, and the branch is on GitHub.
 6. **Open a pull request into `main`.** Say what players will notice and what you tested.
-7. **Hand it over.** Send the user the link and stop here. The user merges, because merging to
-   `main` puts the change live. Never merge it yourself or push to `main`.
-8. **After the merge, check the live game.** Wait a few minutes, then make sure the change is
-   at https://apexplay.github.io/duo-city/ and tell the user it is live.
+7. **Merge it yourself.** The user has approved this for finished work, so don't wait for them,
+   unless they asked to see this change first. If `main` has moved since step 1, go back to
+   step 1. Use a merge commit, not a squash. Never push straight to `main`.
+8. **Check the live game.** Merging puts the change live. Wait a few minutes, then make sure it
+   is at https://apexplay.github.io/duo-city/ and the game still starts. If the change broke
+   the game, revert it with a new pull request right away.
 9. **Clean up.** From the main checkout:
 
    ```sh
@@ -43,9 +45,8 @@ the user which step failed and why.
    git branch -d <short-name>
    ```
 
-   If `git worktree remove` refuses, there is unsaved work. Look at it, and do not force it.
-   `git branch -d` also refuses after a squash merge. Use `-D` only when GitHub shows the pull
-   request as merged and it holds every commit on your branch.
+   If one of the last two refuses, there is unsaved or unmerged work. Look at it, and do not force it.
+10. **Report.** Tell the user what changed, with links to the live game and the pull request.
 
 ## Commands
 
