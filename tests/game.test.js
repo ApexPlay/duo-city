@@ -86,6 +86,20 @@ test('parks and factories change nearby homes, up to a limit, whoever owns them'
   assert.equal(people([3, 1, 'factory'], [3, 2, 'factory'], [2, 3, 'factory']), 0);
 });
 
+test('an apartment houses more people than a house, but costs more and takes longer', () => {
+  const { house, apartment } = BUILDINGS;
+  assert.ok(apartment.people > house.people);
+  assert.ok(apartment.cost > house.cost);
+  assert.ok(apartment.months > house.months);
+
+  const home = [3, 3, 'apartment', 0];
+  const people = (...others) => residents(withTiles(newGame('duo'), [home, ...others]), at(3, 3));
+  assert.equal(people(), 8);
+  assert.equal(people([3, 5, 'park', 1]), 10);
+  assert.equal(people([3, 4, 'factory', 1]), 6);
+  assert.equal(stats(withTiles(newGame('duo'), [home]), 0).people, 8);
+});
+
 test('people pay tax and fill the better paid jobs first', () => {
   const state = withTiles(newGame('solo'), [[3, 0, 'house'], [3, 8, 'shop'], [3, 9, 'factory']]);
   assert.deepEqual(stats(state, 0), {
@@ -242,7 +256,7 @@ test('both cities are paid every month, whoever is building', () => {
 
 test('buildings take months to finish, and a shop is quicker than a factory', () => {
   assert.ok(BUILDINGS.shop.months < BUILDINGS.factory.months);
-  for (const type of ['house', 'shop', 'factory', 'park', 'school', 'bank']) {
+  for (const type of ['house', 'apartment', 'shop', 'factory', 'park', 'school', 'bank']) {
     const spot = at(ROAD_ROW - 1, 0);
     let state = must(act({ ...newGame('solo'), money: [BUILDINGS[type].cost] }, type, spot));
     for (let month = 0; month < BUILDINGS[type].months; month++) {

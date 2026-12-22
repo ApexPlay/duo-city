@@ -3,7 +3,7 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, LAND, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS,
-  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, isWater, milestones, monthsLeft, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
+  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
 } from './game.js';
 import {
   ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, picture, waterPicture,
@@ -16,7 +16,7 @@ const CITY_NAMES = ['Blue City', 'Red City'];
 const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
 const TOOLS = [...Object.keys(BUILDINGS), 'clear'];
-const TOOL_KEYS = '1234567890-='; // The number row, from left to right.
+const TOOL_KEYS = [...'1234567890-=']; // In the order of the number row.
 const CAR_COLORS = ['#2e6bd9', '#d9532f', '#e8b325', '#f2f0e6', '#3d9970'];
 const SEMI_CHANCE = 0.15; // The rest of the traffic is cars.
 
@@ -159,7 +159,7 @@ function updateRangeHighlight() {
       const idx = r * COLS + c;
       if (idx === hovered) continue;
       tiles[idx].classList.add(cls);
-      if (state.tiles[idx]?.type === 'house') {
+      if (isHome(state.tiles[idx])) {
         const diff = homeSize(withIt, idx) - homeSize(without, idx);
         if (diff !== 0) {
           const badge = document.createElement('span');
@@ -185,7 +185,7 @@ function build(index) {
     bounced = changedHomes(earlier, state);
     const tile = state.tiles[index];
     message = tile && !isBuilt(state, tile)
-      ? `Building a ${BUILDINGS[tool].name.toLowerCase()}. It will be ready in ${readyMonth(tile)}.`
+      ? `Building ${withArticle(BUILDINGS[tool].name.toLowerCase())}. It will be ready in ${readyMonth(tile)}.`
       : `Done${describeChange(before, after)}.`;
     playBuild(tool);
   } else {
@@ -200,10 +200,12 @@ function build(index) {
 function changedHomes(before, after) {
   return tiles.map((_, index) => index).filter((index) => {
     const tile = before.tiles[index];
-    return tile?.type === 'house' && isBuilt(before, tile) && after.tiles[index]
+    return isHome(tile) && isBuilt(before, tile) && after.tiles[index]
       && residents(after, index) !== residents(before, index);
   });
 }
+
+const withArticle = (noun) => `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`;
 
 const readyMonth = (tile) => MONTHS[tile.ready % MONTHS.length];
 
@@ -247,7 +249,7 @@ function showPayoutPop(player, paid) {
   if (paid <= 0) return;
   const targets = [];
   state.tiles.forEach((tile, idx) => {
-    if (tile?.owner === player && (tile.type === 'house' || BUILDINGS[tile.type].jobs)) {
+    if (tile?.owner === player && (isHome(tile) || BUILDINGS[tile.type].jobs)) {
       targets.push(idx);
     }
   });
@@ -693,7 +695,7 @@ function renderTile(element, index) {
   // Under construction: a faint plan of the building, with the finished part drawn over it.
   const site = (plan, rising) => `<span class="site"><span class="plan">${plan}</span><span class="rising">${
     rising}</span></span>`;
-  const count = tile?.type === 'house' && !waiting ? `<b>${people}</b>` : '';
+  const count = isHome(tile) && !waiting ? `<b>${people}</b>` : '';
   let nextHtml;
   if (view === 'iso') {
     const ground = kind ? landIso(kind) : tile ? '' : meadowIso(index);
@@ -728,7 +730,7 @@ function renderTile(element, index) {
   let label = labelTile;
   if (tile && kind) label += ` on ${LAND[kind].name.toLowerCase()}`;
   if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
-  else if (tile?.type === 'house') label += `, ${people} people`;
+  else if (isHome(tile)) label += `, ${people} people`;
   if (tile?.owner != null && state.mode === 'duo') label += `, ${CITY_NAMES[tile.owner]}`;
   if (allowed) label += tool === 'clear' ? ', can clear' : ', can build';
   element.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}: ${label}`);
