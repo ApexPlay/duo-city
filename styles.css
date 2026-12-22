@@ -734,6 +734,14 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .cloud-layer, .car { display: none; }
 }
 
+/* On phones the date and season go on their own line, so the bar fits the screen. */
+@media (max-width: 34rem) {
+  .bar { flex-wrap: wrap; gap: .4rem .6rem; }
+  .bar h1 { margin-right: auto; }
+  .year-pill, .season-pill { order: 1; }
+  .year-pill { margin-right: 0; }
+}
+
 /* Header 2.5D / Flat toggle */
 .bar .view-toggle {
   padding: .24rem .62rem;
@@ -959,4 +967,3 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
     align-self: center;
   }
 }
-
