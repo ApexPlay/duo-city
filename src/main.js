@@ -703,18 +703,18 @@ function renderCars() {
     });
   } else {
     hRuns.forEach(([row, c0, c1]) => {
-      const count = row === mainRow ? 4 : 1;
       const startC = c0 === 0 ? -0.02 : c0 + 0.25;
       const endC = c1 === COLS - 1 ? COLS + 0.02 : c1 + 0.75;
       const sPct = `${(startC / COLS) * 100}%`;
       const ePct = `${(endC / COLS) * 100}%`;
       const span = Math.max(2, endC - startC);
+      const count = row === mainRow ? Math.max(6, Math.round(span / 5.5)) : Math.max(1, Math.round(span / 10));
       for (let i = 0; i < count; i++) {
         const rev = (i + row) % 2 === 1;
-        const laneY = ((row + (rev ? 0.36 : 0.64)) / ROWS) * 100;
-        const dur = (span / COLS) * (9 + i * 2.1);
-        const delay = -(i * 2.6 + row * 0.9);
-        traffic.push({ row: row + (rev ? 0.36 : 0.64), from: rev ? endC : startC, to: rev ? startC : endC, seconds: dur });
+        const laneY = ((row + (rev ? 0.38 : 0.62)) / ROWS) * 100;
+        const dur = span * (0.9 + (i % 3) * 0.14);
+        const delay = -((i / count) * dur + row * 0.7);
+        traffic.push({ row: row + (rev ? 0.38 : 0.62), from: rev ? endC : startC, to: rev ? startC : endC, seconds: dur });
         cars.push(
           `<span ${vehicleAttrs(`row-${row}-${c0}-${i}`, 'car-h', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};top:${laneY}%;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-x ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
         );
@@ -728,7 +728,7 @@ function renderCars() {
       const span = Math.max(2, endR - startR);
       const rev = col % 2 === 1;
       const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
-      const dur = (span / ROWS) * (9 + (col % 3) * 1.8);
+      const dur = span * (0.95 + (col % 3) * 0.15);
       traffic.push({ col: col + (rev ? 0.38 : 0.62), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
       const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
       cars.push(
@@ -857,11 +857,18 @@ function renderBoats() {
     $('boats').innerHTML = '';
     return;
   }
-  const left = `${((RIVER_COL + 0.42) / COLS) * 100}%`;
-  const right = `${((RIVER_COL + 0.62) / COLS) * 100}%`;
-  $('boats').innerHTML = `
-    <span class="boat" style="left:${left};animation:boat-drift 20s linear -4s infinite">${sailboatSvg('#b84a2f')}</span>
-    <span class="boat boat-b" style="left:${right};animation:boat-drift-up 26s linear -11s infinite">${sailboatSvg('#3b638f')}</span>`;
+  const left = `${((RIVER_COL + 0.36) / COLS) * 100}%`;
+  const right = `${((RIVER_COL + 0.64) / COLS) * 100}%`;
+  const boats = [];
+  for (let i = 0; i < 6; i++) {
+    const up = i % 2 === 1;
+    const x = up ? right : left;
+    const dur = up ? 128 : 112;
+    const delay = -Math.round((i / 6) * dur);
+    const color = up ? '#3b638f' : '#b84a2f';
+    boats.push(`<span class="boat${up ? ' boat-b' : ''}" style="left:${x};animation:${up ? 'boat-drift-up' : 'boat-drift'} ${dur}s linear ${delay}s infinite">${sailboatSvg(color)}</span>`);
+  }
+  $('boats').innerHTML = boats.join('');
 }
 
 function renderWeather() {
