@@ -31,6 +31,8 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - A demand meter shows whether your town wants more homes, shops, or factories. It counts what is still being built.
 - Points are 10 for each person and 5 for each person with a job.
 - Cars drive on the roads, and now and then a semi-truck. They are just for show.
+- People walk from home to work and back. After work, some stop to admire a park, windmill, or water wheel near their
+  way home. They wait for cars before they cross. This is just for show too.
 - **1 player:** 20 years, with stars at 300, 600 and 900 points.
 - **2 players:** share the screen for 12 years. Blue City builds from January to June and
   Red City from July to December. The most points wins.

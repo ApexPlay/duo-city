@@ -707,6 +707,52 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   100% { top: var(--end); opacity: 0; }
 }
 
+/* People on the sidewalks. The layer has no z-index, so each person can go behind buildings. */
+.people-layer { position: absolute; inset: 0; pointer-events: none; }
+.person {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transition: opacity 260ms ease;
+}
+.person.inside { opacity: 0; }
+.person svg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--person, 10px);
+  height: auto;
+  transform: translate(-50%, 4%) scaleX(var(--face, 1));
+  overflow: visible;
+}
+.map { container-type: inline-size; }
+.person { --person: max(6px, 1.5cqw); }
+[data-view="iso"] .person { --person: max(5.5px, 1.2cqw); }
+.leg { transform-box: fill-box; transform-origin: 50% 0; }
+.walking .leg { animation: walk 440ms ease-in-out infinite alternate; }
+.walking .leg + .leg { animation-direction: alternate-reverse; }
+@keyframes walk {
+  from { transform: rotate(-24deg); }
+  to { transform: rotate(24deg); }
+}
+.person.admiring::after {
+  content: '\2665';
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--person) * 1.9);
+  color: #d6336c;
+  font-size: max(10px, calc(var(--person) * 1.15));
+  line-height: 1;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff;
+  animation: admire 1.3s ease-in-out infinite;
+}
+@keyframes admire {
+  0%, 100% { transform: translate(-50%, 0) scale(.85); }
+  50% { transform: translate(-50%, -20%) scale(1.1); }
+}
+
 /* Ambient SVG micro-animations */
 .steam circle {
   transform-box: fill-box;
@@ -795,7 +841,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
   }
-  .cloud-layer, .car { display: none; }
+  .cloud-layer, .car, .people-layer { display: none; }
 }
 
 /* On phones the date and season go on their own line, so the bar fits the screen. */
