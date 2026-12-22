@@ -163,7 +163,9 @@ button:disabled { cursor: default; opacity: .5; }
   border-radius: 14px;
   box-shadow: 0 2px 0 var(--line);
 }
-.bar h1 { font-size: 1.25rem; letter-spacing: -.02em; white-space: nowrap; }
+.brand { line-height: 1.1; white-space: nowrap; }
+.bar h1 { font-size: 1.25rem; letter-spacing: -.02em; }
+.bar .version { margin-top: .1rem; font-size: .75rem; }
 .year-pill {
   margin-right: auto;
   padding: .2rem .65rem;
@@ -799,7 +801,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 /* On phones the date and season go on their own line, so the bar fits the screen. */
 @media (max-width: 34rem) {
   .bar { flex-wrap: wrap; gap: .4rem .6rem; }
-  .bar h1 { margin-right: auto; }
+  .brand { margin-right: auto; }
   .year-pill, .season-pill { order: 1; }
   .year-pill { margin-right: 0; }
 }

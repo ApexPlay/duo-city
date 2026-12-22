@@ -54,6 +54,7 @@ let seenMilestones = new Set();
 let newsTimer = null;
 const drawn = []; // The HTML now inside each tile.
 
+$('game-version').textContent = $('version').textContent;
 $('menu-scene').innerHTML = menuDiorama();
 $('iso-slab').innerHTML = isoSlab(COLS, ROWS);
 
