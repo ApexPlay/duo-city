@@ -29,12 +29,19 @@ export const BUILDINGS = {
   factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
   park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people.' },
   school: { name: 'School', cost: 90, months: 5, jobs: 2, pay: 4, help: '2 jobs ($4/yr). Homes nearby gain 1 person.' },
+  windmill: { name: 'Windmill', cost: 70, months: 3, jobs: 1, pay: 6, help: '1 job ($6/yr). Clean power! Homes nearby gain 1 person.' },
 };
 export const CLEAR_COST = 10;
+export const RIVER_COL = 6;
+
+export function isWater(index) {
+  return index % COLS === RIVER_COL;
+}
 
 const HOME_BASE = 4;
 const HOME_SWING = 2;
 const SCHOOL_BOOST = 1;
+const WINDMILL_BOOST = 1;
 const MAX_EFFECTS = 2;
 const TAX_PER_PERSON = 2;
 
@@ -111,7 +118,8 @@ export function homeSize(state, index) {
   const parks = Math.min(MAX_EFFECTS, countNearby(state, index, 'park'));
   const factories = Math.min(MAX_EFFECTS, countNearby(state, index, 'factory'));
   const schools = Math.min(MAX_EFFECTS, countNearby(state, index, 'school'));
-  return Math.max(0, HOME_BASE + HOME_SWING * (parks - factories) + schools * SCHOOL_BOOST);
+  const windmills = Math.min(MAX_EFFECTS, countNearby(state, index, 'windmill'));
+  return Math.max(0, HOME_BASE + HOME_SWING * (parks - factories) + schools * SCHOOL_BOOST + windmills * WINDMILL_BOOST);
 }
 
 export function residents(state, index) {
@@ -122,25 +130,30 @@ export function residents(state, index) {
 export function stats(state, player) {
   let people = 0;
   let shopJobs = 0;
+  let windmillJobs = 0;
   let factoryJobs = 0;
   let schoolJobs = 0;
   state.tiles.forEach((tile, index) => {
     if (tile?.owner !== player || !isBuilt(state, tile)) return;
     if (tile.type === 'house') people += residents(state, index);
     if (tile.type === 'shop') shopJobs += BUILDINGS.shop.jobs;
+    if (tile.type === 'windmill') windmillJobs += BUILDINGS.windmill.jobs;
     if (tile.type === 'factory') factoryJobs += BUILDINGS.factory.jobs;
     if (tile.type === 'school') schoolJobs += BUILDINGS.school.jobs;
   });
-  const jobs = shopJobs + factoryJobs + schoolJobs;
+  const jobs = shopJobs + windmillJobs + factoryJobs + schoolJobs;
   const workers = Math.min(people, jobs);
-  // Better paid jobs fill up first: shop ($7), factory ($5), school ($4).
+  // Better paid jobs fill up first: shop ($7), windmill ($6), factory ($5), school ($4).
   const shopWorkers = Math.min(workers, shopJobs);
   const afterShops = workers - shopWorkers;
-  const factoryWorkers = Math.min(afterShops, factoryJobs);
-  const schoolWorkers = afterShops - factoryWorkers;
+  const windmillWorkers = Math.min(afterShops, windmillJobs);
+  const afterWindmills = afterShops - windmillWorkers;
+  const factoryWorkers = Math.min(afterWindmills, factoryJobs);
+  const schoolWorkers = afterWindmills - factoryWorkers;
   const income =
     people * TAX_PER_PERSON +
     shopWorkers * BUILDINGS.shop.pay +
+    windmillWorkers * BUILDINGS.windmill.pay +
     factoryWorkers * BUILDINGS.factory.pay +
     schoolWorkers * BUILDINGS.school.pay;
   return { people, jobs, workers, income, score: people * 10 + workers * 5 };
@@ -188,11 +201,28 @@ export function problemWith(state, tool, index) {
   const building = BUILDINGS[tool];
   if (!building) return 'Pick something to build first.';
   if (tile) return 'That spot is taken.';
+  if (isWater(index) && tool !== 'road') return 'Build a road here for a bridge.';
   if (!neighbors(index).some((n) => state.tiles[n]?.type === 'road')) {
     return 'Build next to a road.';
   }
   if (!canAfford(state, tool)) return `You need $${building.cost} for that.`;
   return null;
+}
+
+// Fun town-newspaper milestones unlocked by a player's city.
+export function milestones(state, player) {
+  const { people } = stats(state, player);
+  const has = (type) => state.tiles.some((t) => t?.owner === player && t.type === type && isBuilt(state, t));
+  const found = [];
+  if (people >= 10) found.push({ id: 'pop10', text: 'Town News: 10 people live in the city!' });
+  if (people >= 25) found.push({ id: 'pop25', text: 'Town News: 25 residents! The town is buzzing.' });
+  if (has('shop')) found.push({ id: 'shop', text: 'Town News: First shop opened for business!' });
+  if (has('school')) found.push({ id: 'school', text: 'Town News: First school welcomed students!' });
+  if (has('windmill')) found.push({ id: 'windmill', text: 'Town News: Clean windmill power is online!' });
+  if (state.tiles.some((t, i) => t?.type === 'road' && isWater(i) && i !== Math.floor(ROWS / 2) * COLS + RIVER_COL)) {
+    found.push({ id: 'bridge', text: 'Town News: A new bridge crosses the river!' });
+  }
+  return found;
 }
 
 // monthPart is how much of this month has gone by, from 0 to 1.

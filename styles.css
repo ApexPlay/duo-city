@@ -1075,3 +1075,40 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   border-radius: 12px;
 }
 .growth-chart svg { display: block; width: 100%; height: auto; }
+
+/* River colors adapt to the season */
+[data-season="winter"] {
+  --river-bank: #c2d7d2;
+  --river-edge: #7fc1dd;
+  --river-fill: #a7d9ee;
+}
+[data-season="autumn"] {
+  --river-bank: #96a464;
+  --river-edge: #56a5c4;
+  --river-fill: #6dbbd9;
+}
+
+/* Windmill rotor spin */
+.blades {
+  transform-box: view-box;
+  transform-origin: 20px 13px;
+  animation: spin-blades 6s linear infinite;
+}
+@keyframes spin-blades {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Town News milestone banner */
+.news {
+  grid-column: 1 / -1;
+  padding: .35rem .8rem;
+  border-radius: 10px;
+  background: #fff5cc;
+  border: 2px solid #d9b44a;
+  color: #4d3b0b;
+  font-size: .88rem;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 2px 0 #d9b44a;
+}

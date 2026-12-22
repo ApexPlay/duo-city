@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS,
-  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, homeSize, isBuilt, monthsLeft, neighbors, newGame, problemWith, progress,
-  residents, result, stats, whenFinished,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, MODES, MONTHS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS,
+  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, homeSize, isBuilt, isWater,
+  milestones, monthsLeft, neighbors, newGame, problemWith, progress, residents, result, stats, whenFinished,
 } from '../src/game.js';
 
 const ROAD_ROW = ROWS / 2;
@@ -127,6 +127,35 @@ test('demand meter reflects jobs vs people balance', () => {
   // A factory that is still being built already lowers the demand for more.
   const started = must(act(newGame('solo'), 'factory', at(3, 0)));
   assert.ok(demand(started, 0).factories < fresh.factories);
+});
+
+test('river tiles allow only roads (bridges), not buildings', () => {
+  const state = newGame('solo');
+  assert.equal(isWater(at(3, RIVER_COL)), true);
+  assert.equal(isWater(at(3, 0)), false);
+  assert.match(problemWith(state, 'house', at(3, RIVER_COL)), /bridge/);
+  assert.equal(problemWith(state, 'road', at(3, RIVER_COL)), null);
+});
+
+test('windmills provide clean power jobs and boost nearby homes', () => {
+  const s = withTiles(newGame('solo'), [[3, 3, 'house'], [3, 4, 'windmill']]);
+  assert.equal(residents(s, at(3, 3)), 5);
+  assert.deepEqual(stats(s, 0), {
+    people: 5, jobs: 1, workers: 1, income: 5 * 2 + 1 * 6, score: 5 * 10 + 1 * 5,
+  });
+});
+
+test('milestones trigger Town News headlines when unlocked', () => {
+  assert.equal(milestones(newGame('solo'), 0).length, 0);
+  const town = withTiles(newGame('solo'), [
+    [3, 0, 'house'], [3, 1, 'house'], [3, 2, 'house'],
+    [3, 3, 'shop'], [3, 4, 'school'], [3, 5, 'windmill'],
+    [3, RIVER_COL, 'road', null],
+  ]);
+  const ids = milestones(town, 0).map((m) => m.id);
+  for (const expected of ['pop10', 'shop', 'school', 'windmill', 'bridge']) {
+    assert.ok(ids.includes(expected), `expected milestone ${expected}`);
+  }
 });
 
 test('ending a turn passes play in 2 player games', () => {
