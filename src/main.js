@@ -640,7 +640,9 @@ function render() {
   const endBtn = $('end-turn');
   endBtn.textContent = state.mode === 'duo' ? 'End turn' : 'End year';
   endBtn.disabled = state.over;
-  const doneBuilding = !state.over && state.buildsLeft === 0;
+  const canStillBuild = state.buildsLeft > 0 && TOOLS.some((id) => id !== 'clear' && canAfford(state, id));
+  const doneBuilding = !state.over && !canStillBuild;
+  endBtn.classList.toggle('not-ready', !state.over && canStillBuild);
   endBtn.classList.toggle('ready-pulse', doneBuilding);
   $('game').classList.toggle('zero-builds', doneBuilding);
 }
