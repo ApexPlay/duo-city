@@ -1058,13 +1058,17 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .d-shops { background: #e09822; }
 .d-factories { background: #5a7fa6; }
 
-/* Balanced grid for 7 tools (Road, House, Shop, Factory, Park, School, Clear) */
-.tools { grid-template-columns: repeat(4, 1fr); }
+/* Balanced grid for 9 tools (Road, House, Shop, Factory, Park, School, Farm, Mine, Clear) */
+.tools { grid-template-columns: repeat(5, 1fr); }
 @media (min-width: 56rem) {
-  .tools { grid-template-columns: repeat(4, 1fr); gap: .32rem; }
+  .tools { grid-template-columns: repeat(5, 1fr); gap: .32rem; }
   .tool svg { width: 2rem; height: 2rem; }
   .tool span, .tool small { font-size: .72rem; }
 }
+
+/* Coal and iron mines, below a city's numbers */
+.mines-row { margin-top: .25rem; font-size: .82rem; color: var(--soft); }
+.mines-row strong { color: #2f6b31; }
 
 /* End-of-game score growth sparkline */
 .growth-chart {
