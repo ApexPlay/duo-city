@@ -2,11 +2,11 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
-  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, whenFinished,
+  BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, LAND, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS,
+  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
 } from './game.js';
 import {
-  ISO, isoPicture, isoPoint, isoSlab, meadow, meadowIso, menuDiorama, picture,
+  ISO, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, picture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
@@ -90,7 +90,7 @@ const monthMarks = MONTHS.map((name) => {
 });
 
 function start(mode) {
-  state = newGame(mode);
+  state = newGame(mode, Math.floor(Math.random() * 2 ** 32));
   monthMs = 0;
   history = [];
   tool = 'house';
@@ -239,7 +239,7 @@ function showPayoutPop(player, paid) {
   if (paid <= 0) return;
   const targets = [];
   state.tiles.forEach((tile, idx) => {
-    if (tile?.owner === player && ['house', 'shop', 'factory'].includes(tile.type)) {
+    if (tile?.owner === player && (tile.type === 'house' || BUILDINGS[tile.type].jobs)) {
       targets.push(idx);
     }
   });
@@ -323,10 +323,14 @@ function describeOpenings(before) {
     const names = fresh
       .filter((index) => state.tiles[index].owner === player)
       .map((index) => BUILDINGS[state.tiles[index].type].name.toLowerCase());
-    if (!names.length) return '';
+    const more = supply(state, player).supplied - supply(before, player).supplied;
+    // Mines are shared, so a city can get this bonus from what the other one opened.
+    const bonus = more > 0 ? `Coal and iron now reach ${state.mode === 'duo' ? `${CITY_NAMES[player]}'s` : 'your'} factory: +$${more * SUPPLY_BONUS} a year!` : '';
+    if (!names.length) return bonus;
     const whose = state.mode === 'duo' ? `${CITY_NAMES[player]}'s` : 'Your';
     const what = names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are`;
-    return `${whose} ${what} ready${describeChange(stats(before, player), stats(state, player))}.`;
+    const ready = `${whose} ${what} ready${describeChange(stats(before, player), stats(state, player))}.`;
+    return bonus ? `${ready} ${bonus}` : ready;
   }).filter(Boolean).join(' ');
 }
 
@@ -524,6 +528,10 @@ function renderClock() {
 function renderPlayers() {
   $('players').innerHTML = state.money.map((money, player) => {
     const { people, jobs, income, score } = stats(state, player);
+    const { coal, iron, supplied } = supply(state, player);
+    const mines = coal + iron
+      ? `<p class="mines-row">${state.mode === 'duo' ? 'Shared mines' : 'Mines'}: ${coal} coal, ${iron} iron${supplied ? ` <strong>+$${supplied * SUPPLY_BONUS}/year</strong>` : ''}</p>`
+      : '';
     const active = player === state.current && !state.over;
     const name = state.mode === 'duo' ? CITY_NAMES[player] : 'Your city';
     const tag = active ? (state.mode === 'duo' ? 'Your turn' : 'Building') : state.over ? 'Finished' : 'Waiting';
@@ -548,7 +556,7 @@ function renderPlayers() {
           <div><dt>People</dt><dd>${people}</dd></div>
           <div><dt>Jobs</dt><dd>${jobs}</dd></div>
           <div><dt>Points</dt><dd>${score}</dd></div>
-        </dl>
+        </dl>${mines}
       </section>`;
   }).join('');
 }
@@ -598,6 +606,7 @@ function renderTile(element, index) {
     element.style.zIndex = '';
   }
 
+  const kind = state.land[index];
   const waiting = tile && !isBuilt(state, tile);
   const size = homeSize(state, index);
   // Under construction: a faint plan of the building, with the finished part drawn over it.
@@ -606,7 +615,7 @@ function renderTile(element, index) {
   const count = tile?.type === 'house' && !waiting ? `<b>${people}</b>` : '';
   let nextHtml;
   if (view === 'iso') {
-    const ground = tile ? '' : meadowIso(index);
+    const ground = kind ? landIso(kind) : tile ? '' : meadowIso(index);
     const art = tile ? isoPicture(tile.type, links, size) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
     const ghostArt = allowed ? isoPicture(tool, links, 4) : null;
@@ -615,7 +624,7 @@ function renderTile(element, index) {
       : '';
     nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${count}${ghost}`;
   } else {
-    const ground = tile ? '' : meadow(index);
+    const ground = kind ? land(kind) : tile ? '' : meadow(index);
     const art = tile ? picture(tile.type, links, size) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = allowed
@@ -629,7 +638,8 @@ function renderTile(element, index) {
     element.innerHTML = nextHtml;
   }
 
-  let label = tile ? BUILDINGS[tile.type].name : 'Empty land';
+  let label = tile ? BUILDINGS[tile.type].name : kind ? LAND[kind].name : 'Empty land';
+  if (tile && kind) label += ` on ${LAND[kind].name.toLowerCase()}`;
   if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
   else if (tile?.type === 'house') label += `, ${people} people`;
   if (tile?.owner != null && state.mode === 'duo') label += `, ${CITY_NAMES[tile.owner]}`;
