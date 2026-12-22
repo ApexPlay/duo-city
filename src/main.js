@@ -3,11 +3,13 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
-  act, advanceMonth, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, whenFinished,
+  act, advanceMonth, demand, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, whenFinished,
 } from './game.js';
 import {
   ISO, isoPicture, isoPoint, isoSlab, meadow, meadowIso, menuDiorama, picture,
 } from './art.js';
+import { growthChart } from './chart.js';
+import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const CITY_NAMES = ['Blue City', 'Red City'];
@@ -44,6 +46,7 @@ let barsHtml = '';
 let message = '';
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
+let scoreHistory = [];
 const drawn = []; // The HTML now inside each tile.
 
 $('menu-scene').innerHTML = menuDiorama();
@@ -95,6 +98,7 @@ function start(mode) {
   fresh = [];
   bounced = [];
   carsKey = '';
+  scoreHistory = state.money.map(() => [0]);
   $('pops').innerHTML = '';
   message = 'Pick a building, then tap a bright spot beside the road.';
   $('menu').hidden = true;
@@ -132,7 +136,7 @@ function updateRangeHighlight() {
     el.querySelector('.delta-badge')?.remove();
   });
   if (!state || state.over || hovered == null) return;
-  if (tool !== 'park' && tool !== 'factory') return;
+  if (tool !== 'park' && tool !== 'factory' && tool !== 'school') return;
   const preview = act(state, tool, hovered);
   if (!preview.ok) return;
   // The badges show what happens once everything is ready.
@@ -141,7 +145,7 @@ function updateRangeHighlight() {
 
   const col = hovered % COLS;
   const row = Math.floor(hovered / COLS);
-  const cls = tool === 'park' ? 'range-good' : 'range-bad';
+  const cls = tool === 'factory' ? 'range-bad' : 'range-good';
   for (let r = Math.max(0, row - EFFECT_RANGE); r <= Math.min(ROWS - 1, row + EFFECT_RANGE); r++) {
     for (let c = Math.max(0, col - EFFECT_RANGE); c <= Math.min(COLS - 1, col + EFFECT_RANGE); c++) {
       const idx = r * COLS + c;
@@ -175,6 +179,7 @@ function build(index) {
     message = tile && !isBuilt(state, tile)
       ? `Building a ${BUILDINGS[tool].name.toLowerCase()}. It will be ready in ${readyMonth(tile)}.`
       : `Done${describeChange(before, after)}.`;
+    playBuild(tool);
   } else {
     fresh = [];
     bounced = [];
@@ -210,7 +215,15 @@ function undo() {
   fresh = [];
   bounced = [];
   message = 'Took that back.';
+  playUndo();
   render();
+}
+
+function toggleSound() {
+  const muted = setMuted(!isMuted());
+  const btn = $('sound-toggle');
+  btn.textContent = muted ? 'Muted' : 'SFX';
+  btn.setAttribute('aria-pressed', !muted);
 }
 
 function toggleView() {
@@ -285,7 +298,16 @@ function nextMonth() {
     ? `${CITY_NAMES[state.current]}, your turn. You have ${BUILDS_PER_TURN} new builds.`
     : `Happy ${state.year}! You have ${BUILDS_PER_TURN} new builds.`;
   if (opened) message += ` ${opened}`;
-  if (state.over) message = 'That was the last year. Everything is finished!';
+  if (state.over) {
+    message = 'That was the last year. Everything is finished!';
+    scoreHistory.forEach((arr, i) => arr.push(stats(state, i).score));
+    playWin();
+  } else {
+    if (state.mode === 'solo' || state.current === 0) {
+      scoreHistory.forEach((arr, i) => arr.push(stats(state, i).score));
+    }
+    playTurn();
+  }
   render();
   if (state.over) showResult();
 }
@@ -310,6 +332,7 @@ function describeOpenings(before) {
 
 function showResult() {
   const { scores, stars, winner } = result(state);
+  const chart = growthChart(scoreHistory, CITY_NAMES, state.mode);
   let title;
   let body;
   if (state.mode === 'solo') {
@@ -318,10 +341,10 @@ function showResult() {
     body = `
       <p class="stars" role="img" aria-label="${stars} of ${STAR_GOALS.length} stars">${
         STAR_GOALS.map((_, i) => `<span class="${i < stars ? 'won' : ''}">★</span>`).join('')}</p>
-      <p>You scored ${scores[0]} points.${next ? ` The next star is at ${next}.` : ''}</p>`;
+      <p>You scored ${scores[0]} points.${next ? ` The next star is at ${next}.` : ''}</p>${chart}`;
   } else {
     title = winner === null ? 'It is a tie!' : `${CITY_NAMES[winner]} wins!`;
-    body = `<p>${CITY_NAMES.map((name, i) => `${name}: ${scores[i]} points`).join('<br>')}</p>`;
+    body = `<p>${CITY_NAMES.map((name, i) => `${name}: ${scores[i]} points`).join('<br>')}</p>${chart}`;
   }
   ask({ title, body, ok: 'Play again', cancel: 'Look at the map', onOk: () => start(state.mode) });
 }
@@ -450,6 +473,7 @@ function render() {
   // Setting the same text again would make screen readers repeat it every month.
   if ($('message').textContent !== message) $('message').textContent = message;
   renderPlayers();
+  renderDemand();
   tiles.forEach(renderTile);
   renderBars();
   renderProgress();
@@ -460,6 +484,21 @@ function render() {
     button.disabled = state.over;
   });
   $('undo').disabled = !history.length;
+}
+
+function renderDemand() {
+  const { homes, shops, factories } = demand(state, state.current);
+  const bars = [
+    { key: 'homes', label: 'Homes', value: homes, cls: 'd-homes' },
+    { key: 'shops', label: 'Shops', value: shops, cls: 'd-shops' },
+    { key: 'factories', label: 'Factories', value: factories, cls: 'd-factories' },
+  ];
+  $('demand').innerHTML = bars.map(({ label, value, cls }) => `
+    <div class="demand-item" title="${label} demand: ${value}%">
+      <span class="demand-label">${label}</span>
+      <span class="demand-track" aria-hidden="true"><i class="demand-fill ${cls}" style="width:${value}%"></i></span>
+    </div>`).join('');
+  $('demand').setAttribute('aria-label', `City demand: Homes ${homes}%, Shops ${shops}%, Factories ${factories}%`);
 }
 
 function renderClock() {
@@ -628,6 +667,7 @@ document.querySelectorAll('[data-mode]').forEach((button) => {
 $('map').addEventListener('keydown', onMapKey);
 $('undo').addEventListener('click', undo);
 $('view-toggle').addEventListener('click', toggleView);
+$('sound-toggle').addEventListener('click', toggleSound);
 $('quit').addEventListener('click', quit);
 $('dialog-cancel').addEventListener('click', () => $('dialog').close());
 document.addEventListener('keydown', (event) => {

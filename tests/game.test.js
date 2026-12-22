@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS,
-  START_MONEY, START_YEAR, act, advanceMonth, endTurn, homeSize, isBuilt, monthsLeft, neighbors, newGame, problemWith, progress,
+  START_MONEY, START_YEAR, act, advanceMonth, demand, endTurn, homeSize, isBuilt, monthsLeft, neighbors, newGame, problemWith, progress,
   residents, result, stats, whenFinished,
 } from '../src/game.js';
 
@@ -84,6 +84,42 @@ test('people pay tax and fill the better paid jobs first', () => {
   });
 });
 
+test('schools add jobs and boost nearby homes up to a limit', () => {
+  const home = [3, 3, 'house', 0];
+  assert.equal(residents(withTiles(newGame('duo'), [home, [3, 5, 'school', 1]]), at(3, 3)), 5);
+  assert.equal(
+    residents(withTiles(newGame('duo'), [home, [3, 1, 'school'], [3, 2, 'school'], [2, 3, 'school']]), at(3, 3)),
+    6,
+  );
+  // Park (+2) + School (+1) stack cleanly.
+  assert.equal(
+    residents(withTiles(newGame('duo'), [home, [3, 4, 'park'], [3, 5, 'school']]), at(3, 3)),
+    7,
+  );
+  const s = withTiles(newGame('solo'), [[3, 0, 'house'], [3, 1, 'house'], [3, 2, 'house'], [3, 8, 'shop'], [3, 9, 'factory'], [2, 9, 'school']]);
+  // 3 houses (12 people) fill 3 shop ($7) + 6 factory ($5) + 2 school ($4) = 11 jobs.
+  assert.deepEqual(stats(s, 0), {
+    people: 12, jobs: 11, workers: 11, income: 12 * 2 + 3 * 7 + 6 * 5 + 2 * 4, score: 12 * 10 + 11 * 5,
+  });
+});
+
+test('demand meter reflects jobs vs people balance', () => {
+  const fresh = demand(newGame('solo'), 0);
+  assert.ok(fresh.homes > fresh.shops && fresh.homes > fresh.factories);
+
+  const jobHeavy = withTiles(newGame('solo'), [[3, 0, 'factory'], [3, 1, 'shop']]);
+  const d1 = demand(jobHeavy, 0);
+  assert.ok(d1.homes > d1.shops);
+
+  const peopleHeavy = withTiles(newGame('solo'), [[3, 0, 'house'], [3, 1, 'house'], [3, 2, 'house']]);
+  const d2 = demand(peopleHeavy, 0);
+  assert.ok(d2.shops > d2.homes && d2.factories > d2.homes);
+
+  // A factory that is still being built already lowers the demand for more.
+  const started = must(act(newGame('solo'), 'factory', at(3, 0)));
+  assert.ok(demand(started, 0).factories < fresh.factories);
+});
+
 test('ending a turn passes play in 2 player games', () => {
   const next = endTurn({ ...newGame('duo'), buildsLeft: 0 });
   assert.equal(next.current, 1);
@@ -158,7 +194,7 @@ test('both cities are paid every month, whoever is building', () => {
 
 test('buildings take months to finish, and a shop is quicker than a factory', () => {
   assert.ok(BUILDINGS.shop.months < BUILDINGS.factory.months);
-  for (const type of ['house', 'shop', 'factory', 'park']) {
+  for (const type of ['house', 'shop', 'factory', 'park', 'school']) {
     const spot = at(ROAD_ROW - 1, 0);
     let state = must(act(newGame('solo'), type, spot));
     for (let month = 0; month < BUILDINGS[type].months; month++) {
