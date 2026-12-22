@@ -2,10 +2,10 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, MODES, ROWS, STAR_GOALS,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, ROWS, STAR_GOALS,
   act, endTurn, newGame, problemWith, residents, result, stats,
 } from './game.js';
-import { picture } from './art.js';
+import { meadow, menuDiorama, picture } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const CITY_NAMES = ['Blue City', 'Red City'];
@@ -15,16 +15,28 @@ let state = null;
 let history = [];
 let tool = 'house';
 let focused = 0;
+let hovered = null;
+let lastBuilt = null;
 let message = '';
+
+$('menu-scene').innerHTML = menuDiorama();
 
 const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   const tile = document.createElement('button');
   tile.type = 'button';
   tile.addEventListener('click', () => build(index));
-  tile.addEventListener('focus', () => moveFocus(index));
+  tile.addEventListener('focus', () => {
+    moveFocus(index);
+    setHovered(index);
+  });
+  tile.addEventListener('pointerenter', () => setHovered(index));
+  tile.addEventListener('pointerleave', () => {
+    if (hovered === index) setHovered(null);
+  });
   $('map').append(tile);
   return tile;
 });
+$('map').addEventListener('pointerleave', () => setHovered(null));
 $('map').style.setProperty('--cols', COLS);
 
 const toolButtons = TOOLS.map((id, i) => {
@@ -45,6 +57,8 @@ function start(mode) {
   state = newGame(mode);
   history = [];
   tool = 'house';
+  hovered = null;
+  lastBuilt = null;
   message = 'Pick a building, then tap a bright spot beside the road.';
   $('menu').hidden = true;
   $('game').hidden = false;
@@ -63,6 +77,29 @@ function pickTool(id) {
   render();
 }
 
+function setHovered(index) {
+  if (hovered === index) return;
+  hovered = index;
+  updateRangeHighlight();
+}
+
+function updateRangeHighlight() {
+  tiles.forEach((el) => el.classList.remove('range-good', 'range-bad'));
+  if (!state || state.over || hovered == null) return;
+  if (tool !== 'park' && tool !== 'factory') return;
+  if (problemWith(state, tool, hovered)) return;
+
+  const col = hovered % COLS;
+  const row = Math.floor(hovered / COLS);
+  const cls = tool === 'park' ? 'range-good' : 'range-bad';
+  for (let r = Math.max(0, row - EFFECT_RANGE); r <= Math.min(ROWS - 1, row + EFFECT_RANGE); r++) {
+    for (let c = Math.max(0, col - EFFECT_RANGE); c <= Math.min(COLS - 1, col + EFFECT_RANGE); c++) {
+      const idx = r * COLS + c;
+      if (idx !== hovered) tiles[idx].classList.add(cls);
+    }
+  }
+}
+
 function build(index) {
   const move = act(state, tool, index);
   if (move.ok) {
@@ -70,8 +107,10 @@ function build(index) {
     const after = stats(move.state, state.current);
     history.push(state);
     state = move.state;
+    lastBuilt = index;
     message = describeChange(before, after);
   } else {
+    lastBuilt = null;
     message = move.reason;
   }
   render();
@@ -90,6 +129,7 @@ function describeChange(before, after) {
 function undo() {
   if (!history.length) return;
   state = history.pop();
+  lastBuilt = null;
   message = 'Took that back.';
   render();
 }
@@ -99,6 +139,8 @@ function finishTurn() {
   const { income } = stats(state, player);
   state = endTurn(state);
   history = [];
+  lastBuilt = null;
+  hovered = null;
   message = state.mode === 'duo'
     ? `${CITY_NAMES[player]} earned $${income}. ${CITY_NAMES[state.current]}, your turn.`
     : `Your city earned $${income}.`;
@@ -179,6 +221,7 @@ function render() {
   $('message').textContent = message;
   renderPlayers();
   tiles.forEach(renderTile);
+  updateRangeHighlight();
   toolButtons.forEach((button, i) => {
     button.setAttribute('aria-pressed', TOOLS[i] === tool);
     button.disabled = state.over;
@@ -193,12 +236,23 @@ function renderPlayers() {
     const { people, jobs, income, score } = stats(state, player);
     const active = player === state.current && !state.over;
     const name = state.mode === 'duo' ? CITY_NAMES[player] : 'Your city';
+    const tag = active ? (state.mode === 'duo' ? 'Your turn' : 'Building') : state.over ? 'Finished' : 'Waiting';
+    const pips = active
+      ? `<span class="pips" aria-hidden="true">${Array.from(
+          { length: BUILDS_PER_TURN },
+          (_, i) => `<i class="pip${i < state.buildsLeft ? ' full' : ''}"></i>`,
+        ).join('')}</span>`
+      : '';
     const builds = active
       ? `${state.buildsLeft} of ${BUILDS_PER_TURN} builds left`
-      : state.over ? 'Finished' : 'Waiting';
+      : state.over ? 'All done' : 'Next up';
     return `
       <section class="player" data-player="${player}" ${active ? 'data-active' : ''}>
-        <h2>${name}</h2><p class="builds">${builds}</p>
+        <div class="player-head">
+          <h2><span class="city-swatch" aria-hidden="true"></span>${name}</h2>
+          <span class="status-tag">${tag}</span>
+        </div>
+        <p class="builds-row">${pips}<span>${builds}</span></p>
         <dl>
           <div><dt>Money</dt><dd>$${money} <small>+$${income}</small></dd></div>
           <div><dt>People</dt><dd>${people}</dd></div>
@@ -217,6 +271,7 @@ function renderTile(element, index) {
   const tile = state.tiles[index];
   const col = index % COLS;
   const row = Math.floor(index / COLS);
+  const alt = (row + col) % 2 === 1;
   const allowed = !problemWith(state, tool, index);
   const people = residents(state, index);
 
@@ -227,13 +282,24 @@ function renderTile(element, index) {
     row < ROWS - 1 && isRoad(index + COLS),
     col === 0 || isRoad(index - 1),
   ];
-  element.className = `tile${allowed ? ' allowed' : ''}`;
+
+  const classes = ['tile'];
+  if (alt) classes.push('alt');
+  if (allowed) classes.push('allowed');
+  if (index === lastBuilt) classes.push('just-built');
+  element.className = classes.join(' ');
+
   if (tile?.owner == null) delete element.dataset.player;
   else element.dataset.player = tile.owner;
 
-  const picked = tile ? picture(tile.type, links) : '';
+  const ground = tile ? '' : meadow(index);
+  const picked = tile ? picture(tile.type, links, people) : '';
   const count = tile?.type === 'house' ? `<b>${people}</b>` : '';
-  if (element.innerHTML !== picked + count) element.innerHTML = picked + count;
+  const ghost = allowed
+    ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${picture(tool, links, 4)}</span>`
+    : '';
+  const nextHtml = ground + picked + count + ghost;
+  if (element.innerHTML !== nextHtml) element.innerHTML = nextHtml;
 
   let label = tile ? BUILDINGS[tile.type].name : 'Empty land';
   if (tile?.type === 'house') label += `, ${people} people`;

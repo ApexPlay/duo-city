@@ -1,30 +1,203 @@
 // Tile pictures, drawn on a 40 by 40 grid. "var(--city)" is the owner's color.
+// Every building uses soft contact shadows, warm sunlit walls, and shaded trim
+// for a cozy tabletop diorama feel.
+
+function houseCottage() {
+  // Small humble cottage (0-2 people, near factories).
+  return `
+    <ellipse cx="20" cy="33.5" rx="12" ry="3.2" fill="#2c3327" opacity=".18"/>
+    <rect x="10" y="21" width="20" height="12" rx="1.5" fill="#e9e4d5"/>
+    <rect x="20" y="21" width="10" height="12" rx="1" fill="#dcd5c3"/>
+    <rect x="11" y="31" width="18" height="2" fill="#b7ad96"/>
+    <path fill="var(--city)" d="M7.5 22 20 11.5 32.5 22a1.2 1.2 0 0 1-.8 2.1H8.3a1.2 1.2 0 0 1-.8-2.1z"/>
+    <path fill="#000" opacity=".14" d="M20 11.5 32.5 22a1.2 1.2 0 0 1-.8 2.1H20z"/>
+    <path fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1" stroke-linecap="round" d="M9.5 21 20 12.6"/>
+    <rect x="17.5" y="25.5" width="5" height="7.5" rx="1" fill="#8b6240"/>
+    <circle cx="21.2" cy="29.4" r=".7" fill="#f7d56c"/>
+    <rect x="12" y="25" width="3.8" height="3.8" rx=".8" fill="#8fb8c9" stroke="#6c5844" stroke-width=".6"/>
+    <rect x="24.2" y="25" width="3.8" height="3.8" rx=".8" fill="#8fb8c9" stroke="#6c5844" stroke-width=".6"/>
+    <rect x="24" y="13" width="3.5" height="6" rx=".6" fill="#9c8f7d"/>`;
+}
+
+function houseFamily() {
+  // Cozy family home (4 people, default).
+  return `
+    <ellipse cx="20" cy="34.5" rx="15" ry="3.8" fill="#2c3327" opacity=".2"/>
+    <path fill="#d8cbb1" d="M16 33h8v4h-8z" opacity=".7"/>
+    <rect x="13" y="33.5" width="14" height="2" rx="1" fill="#c9be9e"/>
+    <rect x="8.5" y="19" width="23" height="15" rx="1.6" fill="#fffaf0"/>
+    <rect x="20" y="19" width="11.5" height="15" rx="1.2" fill="#efe7d4"/>
+    <rect x="8.5" y="31.5" width="23" height="2.5" fill="#d5cbb6"/>
+    <rect x="24.5" y="8" width="4.2" height="8" rx=".8" fill="#9c5a44"/>
+    <rect x="23.8" y="7.5" width="5.6" height="1.8" rx=".6" fill="#7c4331"/>
+    <circle cx="26.6" cy="5.2" r="1.4" fill="#fff" opacity=".65"/>
+    <circle cx="28.8" cy="3.6" r="1" fill="#fff" opacity=".45"/>
+    <path fill="var(--city)" d="M5 20.5 20 8l15 12.5a1.3 1.3 0 0 1-.8 2.3H5.8a1.3 1.3 0 0 1-.8-2.3z"/>
+    <path fill="#000" opacity=".16" d="M20 8 35 20.5a1.3 1.3 0 0 1-.8 2.3H20z"/>
+    <path fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.1" stroke-linecap="round" d="M7.5 19.6 20 9.4"/>
+    <rect x="17" y="25" width="6" height="9" rx="1.2" fill="#825636"/>
+    <rect x="18" y="26.2" width="4" height="2.4" rx=".5" fill="#ffe6a0"/>
+    <circle cx="21.7" cy="30" r=".75" fill="#f7d56c"/>
+    <path fill="#7c5638" d="M15.8 24.4h8.4v1.4h-8.4z"/>
+    <rect x="10.6" y="23.5" width="4.8" height="4.8" rx=".9" fill="#9bd5eb" stroke="#fff" stroke-width=".9"/>
+    <path stroke="#fff" stroke-width=".7" d="M13 23.5v4.8M10.6 25.9h4.8"/>
+    <rect x="24.6" y="23.5" width="4.8" height="4.8" rx=".9" fill="#9bd5eb" stroke="#fff" stroke-width=".9"/>
+    <path stroke="#fff" stroke-width=".7" d="M27 23.5v4.8M24.6 25.9h4.8"/>
+    <rect x="10.4" y="28.3" width="5.2" height="1.6" rx=".6" fill="#5e9c49"/>
+    <circle cx="11.6" cy="28.5" r=".8" fill="#ff8f9c"/>
+    <circle cx="14.2" cy="28.5" r=".8" fill="#ffd95a"/>
+    <circle cx="7.5" cy="32.5" r="2.6" fill="#4b9950"/>
+    <circle cx="32.8" cy="32.5" r="2.4" fill="#3f8746"/>`;
+}
+
+function houseTownhouse() {
+  // Bright two-story home (6 people, 1 park boost).
+  return `
+    <ellipse cx="20" cy="35" rx="16" ry="3.8" fill="#2c3327" opacity=".2"/>
+    <rect x="7" y="13" width="26" height="21.5" rx="1.8" fill="#fff9ec"/>
+    <rect x="20" y="13" width="13" height="21.5" rx="1.3" fill="#efe6d1"/>
+    <rect x="7" y="23" width="26" height="1.6" fill="#e1d6be"/>
+    <rect x="7" y="32" width="26" height="2.5" fill="#d0c5ad"/>
+    <path fill="var(--city)" d="M4.5 14 20 4.5 35.5 14a1.2 1.2 0 0 1-.7 2.2H5.2a1.2 1.2 0 0 1-.7-2.2z"/>
+    <path fill="#000" opacity=".16" d="M20 4.5 35.5 14a1.2 1.2 0 0 1-.7 2.2H20z"/>
+    <path fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.1" stroke-linecap="round" d="M7.5 13.4 20 6"/>
+    <rect x="10.2" y="17.5" width="4.8" height="4.4" rx=".8" fill="#9bd5eb" stroke="#fff" stroke-width=".8"/>
+    <rect x="17.6" y="17.5" width="4.8" height="4.4" rx=".8" fill="#9bd5eb" stroke="#fff" stroke-width=".8"/>
+    <rect x="25" y="17.5" width="4.8" height="4.4" rx=".8" fill="#9bd5eb" stroke="#fff" stroke-width=".8"/>
+    <rect x="10.2" y="26" width="4.8" height="4.4" rx=".8" fill="#ffe7a6" stroke="#fff" stroke-width=".8"/>
+    <rect x="25" y="26" width="4.8" height="4.4" rx=".8" fill="#ffe7a6" stroke="#fff" stroke-width=".8"/>
+    <rect x="17.2" y="26.2" width="5.6" height="8.3" rx="1.1" fill="#825636"/>
+    <circle cx="21.4" cy="30.5" r=".75" fill="#f7d56c"/>
+    <rect x="15.8" y="24.5" width="8.4" height="2" rx=".9" fill="var(--city)"/>
+    <circle cx="6.2" cy="33" r="2.7" fill="#46964c"/>
+    <circle cx="7.4" cy="32.2" r=".9" fill="#ff94a8"/>
+    <circle cx="33.8" cy="33" r="2.7" fill="#3f8746"/>
+    <circle cx="32.8" cy="32.1" r=".9" fill="#ffe066"/>`;
+}
+
+function houseVilla() {
+  // Sunny grand villa / duplex (8 people, max park boost).
+  return `
+    <ellipse cx="20" cy="35.5" rx="17" ry="3.8" fill="#2c3327" opacity=".22"/>
+    <rect x="5" y="15" width="30" height="20" rx="2" fill="#fffaf2"/>
+    <rect x="20" y="15" width="15" height="20" rx="1.5" fill="#efe6d1"/>
+    <rect x="5" y="32.5" width="30" height="2.5" fill="#cfc3aa"/>
+    <path fill="var(--city)" d="M3 16 12 7l9 9z"/>
+    <path fill="var(--city)" d="M19 16 28 7l9 9z"/>
+    <path fill="#000" opacity=".16" d="M28 7l9 9h-9z"/>
+    <path fill="var(--city)" d="M10 10.5h20V16H10z"/>
+    <path fill="#000" opacity=".12" d="M20 10.5h10V16H20z"/>
+    <rect x="16" y="4.5" width="8" height="6" rx="1" fill="#fffaf2"/>
+    <path fill="var(--city)" d="M14.5 5.5 20 1.8l5.5 3.7z"/>
+    <circle cx="20" cy="7.5" r="1.7" fill="#ffe699" stroke="#fff" stroke-width=".7"/>
+    <rect x="8" y="18.2" width="5" height="4.5" rx=".9" fill="#9bd5eb" stroke="#fff" stroke-width=".8"/>
+    <rect x="17.5" y="18.2" width="5" height="4.5" rx=".9" fill="#ffe8aa" stroke="#fff" stroke-width=".8"/>
+    <rect x="27" y="18.2" width="5" height="4.5" rx=".9" fill="#9bd5eb" stroke="#fff" stroke-width=".8"/>
+    <rect x="6.5" y="23.4" width="27" height="1.4" rx=".6" fill="#d9cfb8"/>
+    <rect x="8" y="26.3" width="5" height="4.6" rx=".9" fill="#ffe8aa" stroke="#fff" stroke-width=".8"/>
+    <rect x="27" y="26.3" width="5" height="4.6" rx=".9" fill="#ffe8aa" stroke="#fff" stroke-width=".8"/>
+    <rect x="16.4" y="26.2" width="7.2" height="8.8" rx="1.4" fill="#825636"/>
+    <path stroke="#5d3b22" stroke-width=".7" d="M20 26.2V35"/>
+    <circle cx="19" cy="30.8" r=".65" fill="#f7d56c"/>
+    <circle cx="21" cy="30.8" r=".65" fill="#f7d56c"/>
+    <circle cx="14.6" cy="28" r="1" fill="#ffd95c"/>
+    <circle cx="25.4" cy="28" r="1" fill="#ffd95c"/>
+    <circle cx="5.2" cy="33.5" r="2.7" fill="#46964c"/>
+    <circle cx="6.2" cy="32.2" r=".9" fill="#ff8ea4"/>
+    <circle cx="34.8" cy="33.5" r="2.7" fill="#3b8343"/>
+    <circle cx="33.6" cy="32.2" r=".9" fill="#ffe066"/>`;
+}
+
+function shop() {
+  return `
+    <ellipse cx="20" cy="35" rx="16.5" ry="3.6" fill="#2c3327" opacity=".2"/>
+    <rect x="4" y="32" width="32" height="4" rx="1.2" fill="#dcd6c5"/>
+    <rect x="6" y="10" width="28" height="24" rx="1.6" fill="#fffaf0"/>
+    <rect x="22" y="10" width="12" height="24" rx="1.2" fill="#efe6d2"/>
+    <rect x="5" y="7.5" width="30" height="4" rx="1" fill="#d8cfc0"/>
+    <rect x="7" y="8.5" width="26" height="1.8" rx=".6" fill="#e9e2d4"/>
+    <rect x="9" y="5.5" width="6" height="2.4" rx=".6" fill="#a8b5bf"/>
+    <rect x="22" y="6" width="8" height="1.8" rx=".5" fill="#c7d0d6"/>
+    <path fill="var(--city)" d="M3.5 13h33v6a4.1 4.1 0 0 1-8.2 0 4.1 4.1 0 0 1-8.3 0 4.1 4.1 0 0 1-8.2 0 4.1 4.1 0 0 1-8.3 0z"/>
+    <path fill="#fffaf0" d="M11.8 13h4.1v6a2 2 0 0 1-4.1 0zM20 13h4.2v6a2.1 2.1 0 0 1-4.2 0zM28.3 13h4.1v6a2 2 0 0 1-4.1 0z"/>
+    <path fill="none" stroke="#000" stroke-opacity=".12" stroke-width="1" d="M3.5 13.5h33"/>
+    <rect x="8.5" y="23.5" width="13.5" height="8" rx="1" fill="#9cd5ea" stroke="#fff" stroke-width="1"/>
+    <path fill="#fff" opacity=".45" d="M10 24.5h3l-2.5 6H9z"/>
+    <circle cx="13.5" cy="29.4" r="1.5" fill="#ff9e64"/>
+    <circle cx="16.8" cy="29.4" r="1.4" fill="#ffd95a"/>
+    <circle cx="19.6" cy="29.5" r="1.2" fill="#e56b8c"/>
+    <rect x="24.5" y="23.5" width="6.8" height="10.5" rx="1" fill="#825636"/>
+    <rect x="25.6" y="24.8" width="4.6" height="3.6" rx=".6" fill="#ffe6a0"/>
+    <circle cx="29.8" cy="30" r=".7" fill="#f7d56c"/>
+    <rect x="2" y="21" width="4" height="3.2" rx=".7" fill="var(--city)"/>
+    <circle cx="5.2" cy="33" r="2.2" fill="#4f9c54"/>
+    <rect x="3.9" y="33.5" width="2.6" height="2" rx=".4" fill="#b7724d"/>`;
+}
+
+function factory() {
+  return `
+    <ellipse cx="20" cy="35" rx="17" ry="3.6" fill="#2c3327" opacity=".22"/>
+    <rect x="4" y="32" width="32" height="3.5" rx="1" fill="#b7bcc6"/>
+    <circle cx="30" cy="4.2" r="2.6" fill="#fff" opacity=".82"/>
+    <circle cx="33.6" cy="3" r="2" fill="#fff" opacity=".68"/>
+    <circle cx="27.5" cy="6.8" r="1.8" fill="#fff" opacity=".75"/>
+    <rect x="25.5" y="7" width="6.5" height="16" rx=".8" fill="#7a808d"/>
+    <rect x="29.2" y="7" width="2.8" height="16" rx=".6" fill="#646a76"/>
+    <rect x="25" y="7" width="7.5" height="3.5" rx=".5" fill="var(--city)"/>
+    <rect x="25.5" y="13" width="6.5" height="1.8" fill="#fff" opacity=".75"/>
+    <path fill="#c8cdd6" d="M5 34V19.5l8-6.5v6.5l8-6.5v6.5h14V34z"/>
+    <path fill="#b2b8c4" d="M21 19.5h14V34H21z"/>
+    <path fill="var(--city)" d="M5 31h30v3.2H5z"/>
+    <path fill="#9bd0e6" d="M7.5 19.8l4.5-3.6v3.6zM15.5 19.8l4.5-3.6v3.6z"/>
+    <rect x="8" y="23.5" width="4.8" height="5" rx="1" fill="#ffe188" stroke="#6d7380" stroke-width=".8"/>
+    <rect x="14.6" y="23.5" width="4.8" height="5" rx="1" fill="#ffe188" stroke="#6d7380" stroke-width=".8"/>
+    <rect x="22.8" y="24" width="9" height="10" rx="1" fill="#6c7280"/>
+    <path stroke="#989fae" stroke-width=".9" d="M23.6 26.5h7.4M23.6 29h7.4M23.6 31.5h7.4"/>
+    <circle cx="27.3" cy="21.5" r="2.2" fill="#e6b85c" stroke="#6d7380" stroke-width=".8"/>
+    <circle cx="27.3" cy="21.5" r=".7" fill="#6d7380"/>`;
+}
+
+function park() {
+  return `
+    <rect x="2.5" y="2.5" width="35" height="35" rx="5.5" fill="#bfe39c"/>
+    <rect x="3.5" y="3.5" width="33" height="33" rx="4.5" fill="none" stroke="var(--city)" stroke-width="1.4" stroke-opacity=".55" stroke-dasharray="4 3"/>
+    <path fill="#ede2c4" d="M3 25Q17 24 22 14T37 12v6Q27 18 22 25T3 31z"/>
+    <ellipse cx="27.5" cy="27.5" rx="6.5" ry="4.5" fill="#6dc1df"/>
+    <ellipse cx="27.5" cy="27.5" rx="5.2" ry="3.2" fill="#8ad5ed"/>
+    <path stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".7" d="M24.8 26.3c1.2-.5 2.4-.5 3.6 0"/>
+    <ellipse cx="13" cy="23.5" rx="5.5" ry="1.8" fill="#2c3327" opacity=".16"/>
+    <rect x="11.6" y="16.5" width="2.8" height="7.5" rx=".8" fill="#7a5436"/>
+    <circle cx="13" cy="12.5" r="6.8" fill="#3a8745"/>
+    <circle cx="11.5" cy="10.8" r="4.8" fill="#52a858"/>
+    <circle cx="10.3" cy="9.4" r="2.1" fill="#7bc670"/>
+    <rect x="24" y="12.5" width="2.3" height="5.5" rx=".6" fill="#7a5436"/>
+    <path fill="#2f7d49" d="M25.2 4.5 29.8 14h-9.2z"/>
+    <path fill="#459d5c" d="M25.2 4.5 28.4 11h-6.4z"/>
+    <rect x="8.5" y="29.5" width="9" height="2" rx=".7" fill="#9c6a41"/>
+    <rect x="9.5" y="31.5" width="1.3" height="2" fill="#69462a"/>
+    <rect x="15.2" y="31.5" width="1.3" height="2" fill="#69462a"/>
+    <circle cx="7" cy="19.5" r="1.2" fill="#ff9bb0"/>
+    <circle cx="18.2" cy="30.8" r="1.1" fill="#ffe066"/>
+    <circle cx="32.8" cy="19.5" r="1.2" fill="#ffa870"/>
+    <circle cx="7.5" cy="33" r="1.1" fill="#fff"/>
+    <circle cx="19.6" cy="10.8" r="1" fill="#ff9bb0"/>
+    <path fill="var(--city)" d="M4.5 34.2h8v2a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1z"/>`;
+}
+
+function clearIcon() {
+  return `
+    <circle cx="20" cy="20" r="14" fill="#f7dfd6" stroke="#c85c3f" stroke-width="2"/>
+    <path fill="none" stroke="#b3472b" stroke-width="4" stroke-linecap="round" d="M14 14l12 12M26 14 14 26"/>
+    <circle cx="10.5" cy="30" r="1.8" fill="#d9cab8"/>
+    <circle cx="29.5" cy="10" r="1.6" fill="#d9cab8"/>`;
+}
 
 const PICTURES = {
-  house: `
-    <path fill="#fffaf0" d="M9 19h22v15H9z"/>
-    <path fill="var(--city)" d="M5 20 20 7l15 13z"/>
-    <path fill="#7a5a3c" d="M17 25h6v9h-6z"/>
-    <path fill="#9fd0e6" d="M11 23h4v4h-4zM25 23h4v4h-4z"/>`,
-  shop: `
-    <path fill="#fffaf0" d="M6 13h28v21H6z"/>
-    <path fill="var(--city)" d="M4 9h32v8a4 4 0 0 1-8 0 4 4 0 0 1-8 0 4 4 0 0 1-8 0 4 4 0 0 1-8 0z"/>
-    <path fill="#9fd0e6" d="M9 24h12v7H9z"/>
-    <path fill="#7a5a3c" d="M24 24h7v10h-7z"/>`,
-  factory: `
-    <path fill="#8b8f9a" d="M26 6h6v18h-6z"/>
-    <path fill="var(--city)" d="M26 6h6v4h-6z"/>
-    <path fill="#c3c6ce" d="M5 34V21l8-6v6l8-6v6h14v13z"/>
-    <path fill="var(--city)" d="M5 31h30v3H5z"/>
-    <path fill="#ffe08a" d="M9 24h4v4H9zM17 24h4v4h-4zM25 24h4v4h-4z"/>`,
-  park: `
-    <path fill="#c9e6a8" d="M4 4h32v32H4z"/>
-    <path fill="#7a5a3c" d="M13 20h3v9h-3zM26 24h3v8h-3z"/>
-    <circle cx="14.5" cy="15" r="8" fill="#3f8a4b"/>
-    <circle cx="27.5" cy="21" r="6" fill="#58a55c"/>
-    <path fill="var(--city)" d="M6 31h12v2H6z"/>`,
-  clear: `
-    <path fill="none" stroke="#5b4a3a" stroke-width="4" stroke-linecap="round" d="M11 11l18 18M29 11 11 29"/>`,
+  house: houseFamily,
+  shop,
+  factory,
+  park,
+  clear: clearIcon,
 };
 
 const ROAD_ARMS = ['M20 20V0', 'M20 20H40', 'M20 20V40', 'M20 20H0'];
@@ -33,11 +206,85 @@ const ROAD_ARMS = ['M20 20V0', 'M20 20H40', 'M20 20V40', 'M20 20H0'];
 function road(links) {
   const arms = ROAD_ARMS.filter((_, side) => links[side]).join('') || 'M20 20h.01';
   return `
-    <path fill="none" stroke="#6d7280" stroke-width="24" stroke-linecap="round" d="${arms}"/>
-    <path fill="none" stroke="#f6e7b4" stroke-width="2" stroke-dasharray="5 5" d="${arms}"/>`;
+    <path fill="none" stroke="#ddd5c0" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#c3b9a1" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#646a78" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#737988" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#f7e7ae" stroke-width="2" stroke-linecap="round" stroke-dasharray="4.5 5.5" d="${arms}"/>`;
 }
 
-export function picture(type, links = [false, true, false, true]) {
-  const shapes = type === 'road' ? road(links) : PICTURES[type];
+export function housePicture(people = 4) {
+  if (people <= 2) return houseCottage();
+  if (people <= 4) return houseFamily();
+  if (people <= 6) return houseTownhouse();
+  return houseVilla();
+}
+
+export function picture(type, links = [false, true, false, true], people = 4) {
+  let shapes;
+  if (type === 'road') shapes = road(links);
+  else if (type === 'house') shapes = housePicture(people);
+  else shapes = PICTURES[type]();
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${shapes}</svg>`;
+}
+
+// Deterministic tiny grass details so empty land feels lively without randomness.
+export function meadow(index) {
+  const seed = (index * 37 + 13) % 19;
+  if (seed === 0 || seed === 7) {
+    const x = 8 + (index * 11) % 24;
+    const y = 10 + (index * 17) % 20;
+    return `<svg viewBox="0 0 40 40" aria-hidden="true" class="meadow-deco">
+      <circle cx="${x}" cy="${y}" r="1.4" fill="#fffdf2" opacity=".7"/>
+      <circle cx="${x}" cy="${y}" r=".6" fill="#f0c84b" opacity=".85"/>
+    </svg>`;
+  }
+  if (seed === 3 || seed === 11 || seed === 15) {
+    const x = 7 + (index * 13) % 26;
+    const y = 12 + (index * 7) % 20;
+    return `<svg viewBox="0 0 40 40" aria-hidden="true" class="meadow-deco">
+      <path fill="none" stroke="#7fb063" stroke-width="1.3" stroke-linecap="round" opacity=".55"
+        d="M${x} ${y + 3}l-1.5-3M${x + 2} ${y + 3}l.2-3.5M${x + 4} ${y + 3}l1.5-2.6"/>
+    </svg>`;
+  }
+  if (seed === 5) {
+    const x = 9 + (index * 19) % 22;
+    const y = 11 + (index * 23) % 18;
+    return `<svg viewBox="0 0 40 40" aria-hidden="true" class="meadow-deco">
+      <circle cx="${x}" cy="${y}" r="1.2" fill="#f7a8b8" opacity=".65"/>
+      <circle cx="${x + 4}" cy="${y + 2}" r="1" fill="#ffe680" opacity=".7"/>
+    </svg>`;
+  }
+  return '';
+}
+
+// Illustrated miniature scene for the menu screen using our own building art.
+export function menuDiorama() {
+  return `<svg class="hero-scene" viewBox="0 0 420 124" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#c9e8f5"/>
+        <stop offset="100%" stop-color="#e9f4e2"/>
+      </linearGradient>
+    </defs>
+    <rect width="420" height="124" rx="18" fill="url(#sky)"/>
+    <g fill="#fff" opacity=".82">
+      <ellipse cx="78" cy="28" rx="22" ry="8"/>
+      <ellipse cx="92" cy="24" rx="14" ry="8"/>
+      <ellipse cx="328" cy="30" rx="24" ry="8"/>
+      <ellipse cx="314" cy="26" rx="13" ry="7"/>
+    </g>
+    <circle cx="210" cy="30" r="14" fill="#ffe58a" opacity=".9"/>
+    <path fill="#98c47d" d="M0 86 Q105 64 210 80 T420 74 V124 H0z"/>
+    <path fill="#a9cf8d" d="M0 90 Q120 76 240 88 T420 82 V124 H0z"/>
+    <rect x="0" y="96" width="420" height="22" fill="#d9d1bc"/>
+    <rect x="0" y="99" width="420" height="16" fill="#6d7382"/>
+    <path stroke="#f7e7ae" stroke-width="2" stroke-dasharray="10 10" d="M0 107h420"/>
+    <g transform="translate(24,52) scale(1.15)" data-player="0">${houseTownhouse()}</g>
+    <g transform="translate(80,56) scale(1.05)" data-player="0">${park()}</g>
+    <g transform="translate(132,54) scale(1.1)" data-player="0">${shop()}</g>
+    <g transform="translate(242,50) scale(1.18)" data-player="1">${houseVilla()}</g>
+    <g transform="translate(298,55) scale(1.08)" data-player="1">${shop()}</g>
+    <g transform="translate(348,54) scale(1.1)" data-player="1">${factory()}</g>
+  </svg>`;
 }
