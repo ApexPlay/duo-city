@@ -84,7 +84,10 @@ $('iso-slab').innerHTML = isoSlab(COLS, ROWS);
 const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   const tile = document.createElement('button');
   tile.type = 'button';
-  tile.addEventListener('click', () => build(index));
+  tile.addEventListener('click', () => {
+    if (justDragged) return;
+    build(index);
+  });
   tile.addEventListener('focus', () => {
     moveFocus(index);
     setHovered(index);
@@ -104,6 +107,7 @@ peopleLayer.setAttribute('aria-hidden', 'true');
 $('map').append(peopleLayer);
 const people = createPeople(peopleLayer, roadIsClear);
 $('game').style.setProperty('--cols', COLS);
+$('game').style.setProperty('--rows', ROWS);
 
 const tabButtons = TOOL_TABS.map((tab) => {
   const button = document.createElement('button');
@@ -194,8 +198,10 @@ function start(mode) {
   message = 'Pick a building, then tap a bright spot beside the road.';
   $('menu').hidden = true;
   $('game').hidden = false;
-  moveFocus((ROWS / 2 - 1) * COLS);
+  moveFocus((ROWS / 2 - 1) * COLS + Math.max(0, RIVER_COL - 1));
   render();
+  setTilePx(window.innerWidth < 720 ? 36 : 42, false);
+  requestAnimationFrame(centerOnBridge);
 }
 
 function showMenu() {
@@ -1070,7 +1076,7 @@ function renderTile(element, index) {
   } else {
     if (wet) classes.push('water');
     element.className = classes.join(' ');
-    const ground = wet && !tile ? waterPicture(index) : mountain ? mountainPicture() : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : meadow(index);
+    const ground = wet && !tile ? waterPicture(index) : mountain ? mountainPicture() : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : '';
     const art = tile ? (wet && tile.type === 'road' ? bridgePicture(links) : picture(shown, links, size)) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = allowed
@@ -1138,6 +1144,93 @@ function renderProgress() {
   }
 }
 
+const ZOOM_MIN = 8;
+const ZOOM_MAX = 68;
+let tilePx = 40;
+let justDragged = false;
+
+function setTilePx(nextPx, keepCenter = true) {
+  const frame = $('map-frame');
+  const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(nextPx)));
+  let cx = 0;
+  let cy = 0;
+  if (keepCenter && tilePx > 0) {
+    cx = (frame.scrollLeft + frame.clientWidth / 2) / (COLS * tilePx);
+    cy = (frame.scrollTop + frame.clientHeight / 2) / (ROWS * tilePx);
+  }
+  tilePx = clamped;
+  $('game').style.setProperty('--tile-px', `${tilePx}px`);
+  if (keepCenter) {
+    frame.scrollLeft = cx * (COLS * tilePx) - frame.clientWidth / 2;
+    frame.scrollTop = cy * (ROWS * tilePx) - frame.clientHeight / 2;
+  }
+}
+
+function fitMap() {
+  const frame = $('map-frame');
+  const padX = 64;
+  const padY = 260;
+  const fitW = (frame.clientWidth - padX) / COLS;
+  const fitH = (frame.clientHeight - padY) / ROWS;
+  setTilePx(Math.max(ZOOM_MIN, Math.min(fitW, fitH)), false);
+  centerOnBridge();
+}
+
+function centerOnBridge() {
+  const frame = $('map-frame');
+  const wrap = frame.querySelector('.map-wrap');
+  const bx = wrap.offsetLeft + ((RIVER_COL + 0.5) / COLS) * wrap.offsetWidth;
+  const by = wrap.offsetTop + ((Math.floor(ROWS / 2) + 0.5) / ROWS) * wrap.offsetHeight;
+  frame.scrollLeft = Math.max(0, bx - frame.clientWidth / 2);
+  frame.scrollTop = Math.max(0, by - frame.clientHeight / 2);
+}
+
+(() => {
+  const frame = $('map-frame');
+  let down = false;
+  let moved = false;
+  let sx = 0;
+  let sy = 0;
+  let sl = 0;
+  let st = 0;
+  frame.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.pointerType === 'touch') return;
+    down = true;
+    moved = false;
+    sx = e.clientX;
+    sy = e.clientY;
+    sl = frame.scrollLeft;
+    st = frame.scrollTop;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!down) return;
+    const dx = e.clientX - sx;
+    const dy = e.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) > 6) {
+      moved = true;
+      frame.classList.add('dragging');
+    }
+    if (moved) {
+      frame.scrollLeft = sl - dx;
+      frame.scrollTop = st - dy;
+    }
+  });
+  window.addEventListener('pointerup', () => {
+    if (!down) return;
+    down = false;
+    frame.classList.remove('dragging');
+    if (moved) {
+      justDragged = true;
+      setTimeout(() => { justDragged = false; }, 0);
+    }
+  });
+  frame.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    setTilePx(tilePx * (e.deltaY < 0 ? 1.18 : 1 / 1.18));
+  }, { passive: false });
+})();
+
 document.querySelectorAll('[data-mode]').forEach((button) => {
   button.addEventListener('click', () => start(button.dataset.mode));
 });
@@ -1149,10 +1242,29 @@ $('view-toggle').addEventListener('click', toggleView);
 $('night-toggle').addEventListener('click', toggleNight);
 $('sound-toggle').addEventListener('click', toggleSound);
 $('upgrade-btn').addEventListener('click', doUpgrade);
+$('zoom-in').addEventListener('click', () => setTilePx(tilePx * 1.25));
+$('zoom-out').addEventListener('click', () => setTilePx(tilePx / 1.25));
+$('zoom-fit').addEventListener('click', fitMap);
+$('zoom-center').addEventListener('click', centerOnBridge);
 $('quit').addEventListener('click', quit);
 $('dialog-cancel').addEventListener('click', () => $('dialog').close());
 document.addEventListener('keydown', (event) => {
   if ($('game').hidden || $('dialog').open || state.over) return;
+  if (event.key === '+' || event.key === '=') {
+    event.preventDefault();
+    setTilePx(tilePx * 1.25);
+    return;
+  }
+  if (event.key === '-' || event.key === '_') {
+    event.preventDefault();
+    setTilePx(tilePx / 1.25);
+    return;
+  }
+  if (event.key === '0') {
+    event.preventDefault();
+    fitMap();
+    return;
+  }
   if (event.key.toLowerCase() === 'z' && !event.altKey) {
     event.preventDefault();
     undo();
