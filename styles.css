@@ -367,6 +367,40 @@ button:disabled { cursor: default; opacity: .5; }
   pointer-events: none;
 }
 
+/* A building going up: a faint plan that fills in from the ground, above a progress bar */
+.tile .site { position: absolute; inset: 0 .4rem .8rem; z-index: 1; }
+.tile .plan, .tile .rising { position: absolute; inset: 0; }
+.tile .plan { opacity: .28; filter: grayscale(1); }
+.tile .rising svg {
+  clip-path: inset(calc(100% - var(--done, 0%)) 0 0);
+  transition: clip-path 250ms linear;
+}
+.progress-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.progress {
+  position: absolute;
+  width: calc(100% / var(--cols) - 4px);
+  transform: translate(-50%, calc(-100% - 2px));
+  height: .8rem;
+  border: 1px solid var(--city-dark);
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--card);
+  color: var(--ink);
+  font-size: .62rem;
+  font-weight: 800;
+  line-height: calc(.8rem - 2px);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.progress i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--done, 0%);
+  background: color-mix(in srgb, var(--city) 45%, #fff);
+  transition: width 250ms linear;
+}
+.progress em { position: absolute; inset: 0; font-style: normal; }
+
 /* Pop animation for newly placed buildings */
 .tile.just-built svg:not(.meadow-deco) {
   animation: pop-in 240ms cubic-bezier(.22, 1.35, .42, 1);
@@ -933,6 +967,11 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   z-index: 5;
   font-size: clamp(.56rem, .9vw, .68rem);
 }
+
+/* Construction sites keep the upright sprite, with the progress bar just under it */
+[data-view="iso"] .tile .site { inset: 0; pointer-events: none; }
+[data-view="iso"] .progress-layer { z-index: 22; }
+[data-view="iso"] .progress { width: max(1.75rem, 6.5%); }
 
 /* Cars cruise along exact diagonal isometric highway vectors */
 [data-view="iso"] .cars-layer {
