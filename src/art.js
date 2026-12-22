@@ -723,7 +723,7 @@ export function landIso(kind) {
 // Two small peaks with a few pines. The same drawing stands on the flat and the 2.5D map.
 function mountain() {
   return `
-    <ellipse cx="21.5" cy="35.3" rx="18" ry="3.6" fill="#1e231e" opacity=".2"/>
+    <path fill="rgba(30,35,30,.24)" d="M5 34.8 38.5 34.2 L47 39 L40 41.5 L22 40 L9 38z"/>
     <path fill="#8f97a0" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round" d="M15 34.5 27 12.5q1.2-1.6 2.4 0L38.5 34.5z"/>
     <path fill="#747c86" d="M28.4 11.7q.6.2 1 .8L38.5 34.5H30l-3-9z"/>
     <path fill="#a4abb2" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round" d="M1.5 34.5 13.8 6.6q1.4-2 2.8 0L30 34.5z"/>
@@ -748,26 +748,46 @@ export const parkEdgeIso = () => `<svg viewBox="0 0 100 50" aria-hidden="true" c
     <polygon points="50,4.5 91,25 50,45.5 9,25" fill="none" stroke="var(--city)" stroke-width="2" stroke-dasharray="5 4"/></svg>`;
 
 // Trees and flowers, each drawn upright from the spot [x, y] where it stands on a 100 by 100 tile.
-const shade = (x, y, r) => `<ellipse cx="${x + r * .12}" cy="${y + 1}" rx="${r}" ry="${r / 3}" fill="#1e231e" opacity=".2"/>`;
+// r is { a, b, c, d }: seeded random numbers in [0, 1) that make each plant a little different.
+const SHADOW = 'rgba(30,35,30,.24)';
+// An angled cast shadow reaching to the bottom right, like the sun is at the top left.
+const cast = (x, y, w, len) => `<polygon fill="${SHADOW}" points="${x - w} ${y + 1} ${x + w * .5} ${y - 2.5} ${x + len} ${y + len * .22 + 3} ${x + len - w * .6} ${y + len * .22 + 8} ${x} ${y + 4}"/>`;
 const PETALS = ['#ff8fab', '#ffd95a', '#fff', '#b79af0', '#ff9a62'];
+const f = (n) => Math.round(n * 10) / 10;
+
+// Painted canopy: three overlapping blobs of different sizes. Inked outline first, then fills over it.
+function canopy(x, y, r) {
+  const blobs = [
+    [x + (r.a - .5) * 3, y - 23 - r.b * 2, 12 + r.c * 3.5],
+    [x - 6 - r.b * 4, y - 20 + r.d * 3, 8 + r.a * 3.5],
+    [x + 5 + r.c * 4, y - 27 + r.a * 3, 7.5 + r.d * 3.5],
+  ];
+  const circles = (extra) => blobs.map(([cx, cy, cr]) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(cr)}" ${extra}/>`).join('');
+  return `<g fill="var(--leaf-dark, #3a8745)">${circles('stroke="#2a2b2e" stroke-width="3.2" stroke-linejoin="round"')}${circles('stroke="none"')}</g>
+      <circle cx="${f(x - 2.5 - r.d * 2)}" cy="${f(y - 26 - r.a * 2)}" r="${f(8.5 + r.b * 2.5)}" fill="var(--leaf-mid, #52a858)"/>
+      <circle cx="${f(blobs[2][0] - 1)}" cy="${f(blobs[2][1] - 1.5)}" r="${f(blobs[2][2] * .55)}" fill="var(--leaf-mid, #52a858)"/>
+      <circle cx="${f(x - 5 - r.c * 2)}" cy="${f(y - 29 - r.b * 2)}" r="${f(3.6 + r.d * 1.8)}" fill="var(--leaf-light, #7bc670)"/>
+      <path class="snow-cap" fill="#f7fbff" d="M${f(x - 12)} ${f(y - 28)}a13 11 0 0 1 24 0q-6-4-12-1-6 2-12 1z"/>`;
+}
 
 const PLANT_ART = {
   trees: {
     spots: [[34, 50], [70, 66], [32, 90]],
-    draw: (x, y) => `${shade(x, y, 13)}
+    draw: (x, y, i, r) => `${cast(x, y, 6, 26)}
       <path stroke="${INK}" stroke-width="7.6" stroke-linecap="round" d="M${x} ${y - 1}v-12"/><path stroke="#7a5436" stroke-width="4.4" stroke-linecap="round" d="M${x} ${y - 1}v-12"/>
-      <circle cx="${x}" cy="${y - 23}" r="14" fill="var(--leaf-dark, #3a8745)" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
-      <circle cx="${x - 2.5}" cy="${y - 26}" r="10" fill="var(--leaf-mid, #52a858)"/>
-      <circle cx="${x - 5}" cy="${y - 29}" r="4.4" fill="var(--leaf-light, #7bc670)"/>
-      <path class="snow-cap" fill="#f7fbff" d="M${x - 12} ${y - 28}a13 11 0 0 1 24 0q-6-4-12-1-6 2-12 1z"/>`,
+      ${canopy(x, y, r)}`,
   },
   pines: {
     spots: [[66, 48], [32, 64], [70, 92]],
-    draw: (x, y) => `${shade(x, y, 11)}
+    draw: (x, y, i, r) => {
+      const w = 11.5 + r.a * 3;
+      const w2 = 8.5 + r.b * 3;
+      return `${cast(x, y, 5, 22)}
       <path stroke="${INK}" stroke-width="7" stroke-linecap="round" d="M${x} ${y - 1}v-8"/><path stroke="#7a5436" stroke-width="3.8" stroke-linecap="round" d="M${x} ${y - 1}v-8"/>
-      <path fill="var(--pine-dark, #2f7d49)" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" d="M${x} ${y - 32}l13 25h-26z"/>
-      <path fill="var(--pine-mid, #459d5c)" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" d="M${x} ${y - 41}l10 21h-20z"/>
-      <path class="snow-cap" fill="#f7fbff" d="M${x} ${y - 41}l6 12q-3 2-6 0t-6 0z"/>`,
+      <path fill="var(--pine-dark, #2f7d49)" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" d="M${f(x + (r.c - .5) * 2)} ${f(y - 32 - r.d * 3)}l${f(w)} 25h${f(-2 * w)}z"/>
+      <path fill="var(--pine-mid, #459d5c)" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" d="M${f(x + (r.d - .5) * 2)} ${f(y - 41 - r.c * 3)}l${f(w2)} 21h${f(-2 * w2)}z"/>
+      <path class="snow-cap" fill="#f7fbff" d="M${x} ${y - 41}l6 12q-3 2-6 0t-6 0z"/>`;
+    },
   },
   flowers: {
     spots: [[24, 36], [56, 30], [80, 48], [40, 60], [66, 74], [22, 84], [48, 92], [84, 90]],
@@ -779,11 +799,22 @@ const PLANT_ART = {
 };
 
 // Every other tile is mirrored, so the plants look less alike. The farthest ones are drawn first.
+// Each tree also gets its own seeded nudge, size (0.85 to 1.15 times) and canopy shape, from the tile and spot number.
 function plantShapes(kind, index, place) {
   const { spots, draw } = PLANT_ART[kind];
-  return spots.map(([x, y]) => place(index % 2 ? 100 - x : x, y))
+  const woody = kind !== 'flowers';
+  return spots.map(([x, y], n) => {
+    const [px, py] = place(index % 2 ? 100 - x : x, y);
+    if (!woody) return [px, py, n];
+    return [f(px + (rand(index, n, 1) - .5) * 9), f(py + (rand(index, n, 2) - .5) * 5), n];
+  })
     .sort((a, b) => a[1] - b[1])
-    .map(([x, y], i) => draw(x, y, i + index)).join('');
+    .map(([x, y, n], i) => {
+      if (!woody) return draw(x, y, i + index);
+      const r = { a: rand(index, n, 3), b: rand(index, n, 4), c: rand(index, n, 5), d: rand(index, n, 6) };
+      const scale = f(.85 + rand(index, n, 7) * .3);
+      return `<g transform="translate(${x} ${y}) scale(${scale}) translate(${-x} ${-y})">${draw(x, y, i + index, r)}</g>`;
+    }).join('');
 }
 
 const SWAY = new Set(['trees', 'pines']);
@@ -879,6 +910,29 @@ export function isoPoint(col, row) {
   };
 }
 
+// Small seeded random numbers in [0, 1), the same every time for the same inputs, so art never uses Math.random.
+export function rand(a, b = 0, c = 0) {
+  let h = Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 7, 0x85ebca6b) ^ Math.imul(c + 13, 0xc2b2ae35);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+// Grass blotches scattered over the top diamond of the slab.
+function grassBlotches(n, e, s, w) {
+  const fills = ['olive', 'sage', 'ochre'];
+  const spans = [];
+  for (let i = 0; i < 70; i++) {
+    const u = rand(i, 1);
+    const v = rand(i, 2);
+    const x = n.x + (e.x - n.x) * u + (w.x - n.x) * v;
+    const y = n.y + (e.y - n.y) * u + (w.y - n.y) * v;
+    const rx = 70 + rand(i, 3) * 130;
+    spans.push(`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${(rx * (.35 + rand(i, 4) * .25)).toFixed(1)}" fill="url(#blot-${fills[i % 3]})"/>`);
+  }
+  return spans.join('');
+}
+
 // Thick beveled earthy/stone diorama island base drawn beneath the isometric tiles.
 export function isoSlab(cols, rows) {
   const n = isoPoint(0, 0);
@@ -905,6 +959,10 @@ export function isoSlab(cols, rows) {
 
   return `<svg class="iso-slab-svg" viewBox="0 0 ${ISO.viewW} ${ISO.viewH}" aria-hidden="true">
     <defs>
+      <radialGradient id="blot-olive"><stop offset="0" stop-color="rgb(196,206,118)" stop-opacity=".4"/><stop offset="1" stop-color="rgb(196,206,118)" stop-opacity="0"/></radialGradient>
+      <radialGradient id="blot-sage"><stop offset="0" stop-color="rgb(132,168,132)" stop-opacity=".38"/><stop offset="1" stop-color="rgb(132,168,132)" stop-opacity="0"/></radialGradient>
+      <radialGradient id="blot-ochre"><stop offset="0" stop-color="rgb(214,172,92)" stop-opacity=".3"/><stop offset="1" stop-color="rgb(214,172,92)" stop-opacity="0"/></radialGradient>
+      <clipPath id="slab-top"><polygon points="${n.x},${n.y} ${e.x},${e.y} ${s.x},${s.y} ${w.x},${w.y}"/></clipPath>
       <filter id="diorama-shadow" x="-10%" y="-10%" width="120%" height="130%">
         <feGaussianBlur stdDeviation="8"/>
       </filter>
@@ -935,6 +993,8 @@ export function isoSlab(cols, rows) {
 
     <!-- Base grass surface fill (prevents hairline gaps between diamonds) -->
     <polygon points="${n.x},${n.y} ${e.x},${e.y} ${s.x},${s.y} ${w.x},${w.y}" fill="var(--grass)"/>
+    <!-- Soft overlapping blotches, one continuous canvas with no tile seams -->
+    <g clip-path="url(#slab-top)">${grassBlotches(n, e, s, w)}</g>
     <!-- Crisp sunlit edge bevel around top rim -->
     <polyline points="${w.x},${w.y} ${n.x},${n.y} ${e.x},${e.y}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.6"/>
     <polyline points="${w.x},${w.y} ${s.x},${s.y} ${e.x},${e.y}" fill="none" stroke="#2c3327" stroke-opacity=".14" stroke-width="1.2"/>

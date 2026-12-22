@@ -2007,3 +2007,63 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .game .months .now { color: #fff; }
 .game .tip { border-color: var(--line-dark); box-shadow: 0 3px 10px rgb(0 0 0 / .35); }
 .game .map-toggle[aria-pressed="true"] { color: #fff; }
+
+/* One continuous grass canvas. Soft overlapping blotches (light olive, muted sage, warm ochre) sit on the
+   whole map instead of on each tile, so there is no checkerboard. Tiles are see-through. */
+.map {
+  --olive: rgb(196 206 118 / .34);
+  --sage: rgb(132 168 132 / .32);
+  --ochre: rgb(214 172 92 / .24);
+  --moss: rgb(60 100 58 / .13);
+  background:
+    radial-gradient(ellipse 22% 15% at 12% 14%, var(--olive), transparent 70%),
+    radial-gradient(ellipse 18% 24% at 38% 8%, var(--sage), transparent 70%),
+    radial-gradient(ellipse 26% 14% at 70% 18%, var(--ochre), transparent 70%),
+    radial-gradient(ellipse 16% 22% at 92% 30%, var(--olive), transparent 70%),
+    radial-gradient(ellipse 24% 18% at 24% 40%, var(--ochre), transparent 70%),
+    radial-gradient(ellipse 20% 16% at 56% 44%, var(--sage), transparent 70%),
+    radial-gradient(ellipse 14% 20% at 80% 56%, var(--moss), transparent 70%),
+    radial-gradient(ellipse 26% 16% at 8% 66%, var(--sage), transparent 70%),
+    radial-gradient(ellipse 18% 22% at 40% 72%, var(--olive), transparent 70%),
+    radial-gradient(ellipse 24% 14% at 72% 80%, var(--ochre), transparent 70%),
+    radial-gradient(ellipse 20% 24% at 94% 90%, var(--sage), transparent 70%),
+    radial-gradient(ellipse 22% 14% at 30% 94%, var(--moss), transparent 70%),
+    radial-gradient(ellipse 12% 10% at 62% 62%, var(--olive), transparent 70%),
+    radial-gradient(ellipse 10% 12% at 48% 26%, var(--ochre), transparent 70%),
+    var(--grass);
+}
+[data-view="flat"] .map .tile,
+[data-view="flat"] .map .tile.alt { background: none; box-shadow: none; }
+/* Red City ground keeps its diagonal stripes, as a light wash over the canvas. */
+[data-view="flat"] .map .tile[data-player="1"],
+[data-view="flat"] .map .tile[data-player="1"].alt {
+  background: repeating-linear-gradient(45deg, transparent 0 4px, rgb(255 255 245 / .2) 4px 8px);
+}
+/* The tile grid only shows while a build tool is picked, on tiles you can build on. */
+[data-view="flat"] .map .tile.allowed,
+[data-view="flat"] .map .tile.allowed.alt {
+  background: rgb(255 255 238 / .26);
+  box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .45);
+}
+[data-view="flat"] .map .tile.allowed:hover,
+[data-view="flat"] .map .tile.allowed:focus-visible {
+  background: rgb(255 255 238 / .55);
+  box-shadow: inset 0 0 0 2px var(--city);
+}
+/* On the 2.5D map the grass is drawn once on the slab, so the diamonds are see-through too. */
+[data-view="iso"] .map .tile .hit,
+[data-view="iso"] .map .tile.alt .hit { background: none; box-shadow: none; }
+[data-view="iso"] .map .tile[data-player="1"] .hit,
+[data-view="iso"] .map .tile[data-player="1"].alt .hit {
+  background: repeating-linear-gradient(45deg, transparent 0 4px, rgb(255 255 245 / .2) 4px 8px);
+}
+[data-view="iso"] .map .tile.allowed .hit,
+[data-view="iso"] .map .tile.allowed.alt .hit {
+  background: rgb(255 255 238 / .3);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .4);
+}
+[data-view="iso"] .map .tile.allowed:hover .hit,
+[data-view="iso"] .map .tile.allowed:focus-visible .hit {
+  background: rgb(255 255 238 / .6);
+  filter: drop-shadow(0 0 2px var(--city));
+}
