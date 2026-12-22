@@ -173,8 +173,13 @@ function shop() {
     <path fill="#7b5230" stroke="${INK}" stroke-width=".75" d="M24.2 34V24a3.2 3.2 0 0 1 6.4 0v10z"/>
     <rect x="25.5" y="25.2" width="3.8" height="3.2" rx=".4" fill="#ffe6a0"/>
     <circle cx="29.3" cy="30" r=".65" fill="#f2c94c"/>
-    <rect x="2.2" y="21" width="4.2" height="3.4" rx=".5" fill="var(--city)" stroke="${INK}" stroke-width=".65"/>
+    <path stroke="${INK}" stroke-width=".65" d="M2 20.5h3.2M3.6 20.5v.8"/>
+    <rect x="2.2" y="21.3" width="4.2" height="3.4" rx=".5" fill="var(--city)" stroke="${INK}" stroke-width=".65"/>
+    <circle cx="4.3" cy="23" r=".9" fill="#ffe6a0"/>
     <rect x="3.4" y="31.5" width="4.2" height="3.4" rx=".6" fill="#b88652" stroke="${INK}" stroke-width=".6"/>
+    <path stroke="${INK}" stroke-width=".45" d="M3.4 33.2h4.2"/>
+    <ellipse cx="33.5" cy="33" rx="2.4" ry="2.8" fill="#9c6a3d" stroke="${INK}" stroke-width=".6"/>
+    <path fill="none" stroke="#5b4634" stroke-width=".5" d="M31.3 32h4.4M31.3 34h4.4"/>
     <circle cx="5.5" cy="30.6" r="1.8" fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width=".55"/>`;
 }
 
@@ -218,9 +223,11 @@ function park() {
     <path class="pond-glint pond-glint-b" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".6" d="M27.2 28.6c.9-.3 1.7-.3 2.6 0"/>
     <ellipse cx="13" cy="23.5" rx="5.6" ry="1.8" fill="#2c2418" opacity=".18"/>
     <rect x="11.6" y="16.5" width="2.8" height="7.5" rx=".6" fill="#6b492b" stroke="${INK}" stroke-width=".6"/>
-    <circle cx="13" cy="12.5" r="6.9" fill="var(--leaf-dark, #3b763b)" stroke="${INK}" stroke-width=".75"/>
-    <circle cx="11.5" cy="10.8" r="4.8" fill="var(--leaf-mid, #539547)"/>
-    <circle cx="10.3" cy="9.4" r="2.1" fill="var(--leaf-light, #7fb85c)"/>
+    <path fill="var(--leaf-dark, #3b763b)" stroke="${INK}" stroke-width=".75" stroke-linejoin="round"
+      d="M7.2 15.2a4.6 4.4 0 0 1 2.2-7.8 5.2 5 0 0 1 8.4-.2 4.3 4.2 0 0 1 1.3 8c-2 2.4-9.8 2.4-11.9 0z"/>
+    <circle cx="11.5" cy="11.2" r="4.4" fill="var(--leaf-mid, #539547)"/>
+    <circle cx="15.2" cy="12" r="3" fill="var(--leaf-mid, #539547)"/>
+    <circle cx="10.2" cy="9.4" r="2.2" fill="var(--leaf-light, #7fb85c)"/>
     <path class="snow-cap" fill="#f7fbff" d="M7.5 11.4c1.2-3.4 4.1-5.2 6.8-4.7 2.2.4 3.9 2.2 4.6 4.4-1.7-1.1-3.3-.6-5-.3-2 .4-4.1-.4-6.4.6z"/>
     <rect x="24" y="12.5" width="2.3" height="5.5" rx=".5" fill="#6b492b" stroke="${INK}" stroke-width=".55"/>
     <path fill="var(--pine-dark, #2c613d)" stroke="${INK}" stroke-width=".7" stroke-linejoin="round" d="M25.2 4.2 30 14h-9.6z"/>
@@ -263,18 +270,24 @@ function school() {
 }
 
 function windmill() {
-  // Traditional stone European windmill with wooden lattice sails.
+  // Traditional stone European windmill with golden wheat rows, fence, and lattice sails.
   return `
-    <ellipse cx="20" cy="34.8" rx="12" ry="3.2" fill="#2c2418" opacity=".2"/>
-    <path fill="#f0e6ce" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M15.8 34.2 18 12.6h4l2.2 21.6z"/>
-    <path fill="#ddd0b2" d="M20 12.6h2l2.2 21.6H20z"/>
-    <rect x="15.2" y="31.8" width="9.6" height="2.6" rx=".7" fill="var(--city)" stroke="${INK}" stroke-width=".65"/>
+    <ellipse cx="20" cy="34.8" rx="14" ry="3.4" fill="#2c2418" opacity=".2"/>
+    <path fill="#e3be58" stroke="${INK}" stroke-width=".45" d="M4.5 31.5h11v4.2h-11zM24.5 31.5h11v4.2h-11z"/>
+    <path stroke="#b68c2e" stroke-width=".6" d="M6.5 31.6v4M9.5 31.6v4M12.5 31.6v4M27 31.6v4M30 31.6v4M33 31.6v4"/>
+    ${fence(3.5, 29, 5)}${fence(30.5, 29, 5)}
+    <path fill="#f0e6ce" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M15.6 34.4 17.8 12.6h4.4l2.2 21.8z"/>
+    <path fill="#ddd0b2" d="M20 12.6h2.2l2.2 21.8H20z"/>
+    <path stroke="#bfb398" stroke-width=".45" d="M17.2 20h5.6M16.5 26.5h7"/>
+    <rect x="14.8" y="31.8" width="10.4" height="2.8" rx=".7" fill="var(--city)" stroke="${INK}" stroke-width=".65"/>
     <path fill="#7b5230" stroke="${INK}" stroke-width=".65" d="M18.4 31.8v-4a1.6 1.6 0 0 1 3.2 0v4z"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width=".8" d="M16.8 13.4a3.2 3.2 0 0 1 6.4 0z"/>
+    <circle cx="20" cy="21" r="1.4" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".55"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".8" d="M16.6 13.4a3.4 3.4 0 0 1 6.8 0z"/>
     <g class="blades">
-      <path fill="#f7eed8" stroke="${INK}" stroke-width=".65" d="M20 13 18 2.8c.6-.5 2.2-.5 2.8 0L20 13z"/>
+      <path fill="#f7eed8" stroke="${INK}" stroke-width=".65" d="M20 13 18 2.6c.6-.5 2.2-.5 2.8 0L20 13z"/>
       <path fill="#f7eed8" stroke="${INK}" stroke-width=".65" d="M20 13 29.8 17.8c.2.8-.5 2-1.2 2L20 13z"/>
       <path fill="#f7eed8" stroke="${INK}" stroke-width=".65" d="M20 13 11.4 19.8c-.8-.1-1.4-1.2-.9-2L20 13z"/>
+      <path stroke="#9c7348" stroke-width=".45" d="M18.8 6h1.6M24.2 15.8l-.8 1.2M15.4 15.8l.9 1.2"/>
     </g>
     <circle cx="20" cy="13" r="2.1" fill="var(--city)" stroke="${INK}" stroke-width=".75"/>`;
 }
@@ -521,16 +534,25 @@ const PICTURES = {
 
 export function waterPicture(index = 0) {
   const shift = (index * 7) % 10;
+  const bend = (index % 2 === 0) ? 1.8 : -1.8;
+  const lEdge = `M${4} 0C${4 + bend} 13 ${4 - bend} 27 ${4} 40`;
+  const rEdge = `M${36} 0C${36 + bend} 13 ${36 - bend} 27 ${36} 40`;
+  const lFill = `M${7} 0C${7 + bend} 13 ${7 - bend} 27 ${7} 40`;
+  const rFill = `M${33} 0C${33 + bend} 13 ${33 - bend} 27 ${33} 40`;
   return `<svg viewBox="0 0 40 40" aria-hidden="true" class="water-svg">
     <rect width="40" height="40" fill="var(--river-bank, #7d9e58)"/>
-    <rect x="4" width="32" height="40" fill="var(--river-edge, #569ab8)"/>
-    <rect x="7" width="26" height="40" fill="var(--river-fill, #70b2ce)"/>
-    <path stroke="${INK}" stroke-width=".55" opacity=".32" d="M4 0v40M36 0v40"/>
-    <circle cx="2.5" cy="${8 + shift}" r="1.2" fill="#a89e8c" opacity=".85"/>
-    <circle cx="37.4" cy="${22 - shift / 2}" r="1.4" fill="#9c9382" opacity=".85"/>
-    <circle cx="3" cy="${32 - shift / 2}" r=".9" fill="#5e7f3e" opacity=".75"/>
-    <circle cx="37" cy="${9 + shift / 2}" r="1" fill="#5e7f3e" opacity=".75"/>
-    <path class="pond-glint" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"
+    <path fill="var(--river-edge, #569ab8)" d="${lEdge}H36C${36 - bend} 27 ${36 + bend} 13 36 0Z"/>
+    <path fill="var(--river-fill, #70b2ce)" d="${lFill}H33C${33 - bend} 27 ${33 + bend} 13 33 0Z"/>
+    <path fill="none" stroke="${INK}" stroke-width=".6" opacity=".36" d="${lEdge} ${rEdge}"/>
+    <path fill="none" stroke="#fff" stroke-width=".55" opacity=".24" d="${lFill}"/>
+    <circle cx="${2.4 + (bend > 0 ? .5 : 0)}" cy="${8 + shift}" r="1.25" fill="#b4aa97" stroke="${INK}" stroke-width=".3" opacity=".9"/>
+    <circle cx="${37.5 - (bend > 0 ? .5 : 0)}" cy="${22 - shift / 2}" r="1.35" fill="#a29988" stroke="${INK}" stroke-width=".3" opacity=".9"/>
+    <path fill="none" stroke="#4f7533" stroke-width=".85" stroke-linecap="round" d="M2.2 ${28 - shift / 2}q-.8-2.4.2-4.2M3.6 ${28 - shift / 2}q.6-2-.1-3.4M37.4 ${11 + shift / 2}q-.6-2 .2-3.6"/>
+    <circle cx="3" cy="${32 - shift / 2}" r=".95" fill="#638742" opacity=".82"/>
+    <circle cx="37" cy="${12 + shift / 2}" r=".95" fill="#638742" opacity=".82"/>
+    <path fill="none" stroke="#dff1f8" stroke-width=".9" stroke-linecap="round" opacity=".35"
+      d="M15 0c.6 10-.8 20 .2 40M25 0c-.8 12 .6 24-.2 40"/>
+    <path class="pond-glint" stroke="#fff" stroke-width="1.35" stroke-linecap="round" opacity=".72"
       d="M12 ${10 + shift}c2-1.2 4-1.2 6 0M22 ${24 - shift / 2}c2-1.2 4-1.2 6 0"/>
     <path class="pond-glint pond-glint-b" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".55"
       d="M15 ${30 - shift / 2}c1.5-.8 3-.8 4.5 0"/>
@@ -539,16 +561,26 @@ export function waterPicture(index = 0) {
 
 export function bridgePicture(links = [false, true, false, true]) {
   const arms = ROAD_ARMS.filter((_, side) => links[side]).join('') || 'M20 20h.01';
+  const across = links[1] || links[3];
   return `<svg viewBox="0 0 40 40" aria-hidden="true">
     <rect width="40" height="40" fill="var(--river-bank, #7d9e58)"/>
     <rect x="4" width="32" height="40" fill="var(--river-edge, #569ab8)"/>
     <rect x="7" width="26" height="40" fill="var(--river-fill, #70b2ce)"/>
-    <path fill="none" stroke="${INK}" stroke-width="30" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#d8ccb0" stroke-width="27" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="${INK}" stroke-width=".6" opacity=".34" d="M4 0v40M36 0v40"/>
+    ${across ? '<ellipse cx="20" cy="36.2" rx="13.5" ry="3.2" fill="#1e3c4c" opacity=".32"/>' : ''}
+    <path fill="none" stroke="${INK}" stroke-width="31" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#d8ccb0" stroke-width="27.5" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#c3b497" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
     <path fill="none" stroke="#8f8674" stroke-width="20" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
     <path fill="none" stroke="#a69c88" stroke-width="17" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#8f8674" stroke-width="16" stroke-linecap="butt" stroke-dasharray="1.4 3.6" opacity=".5" d="${arms}"/>
-    <path fill="none" stroke="#ebe1c6" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4" d="${arms}"/>
+    <path fill="none" stroke="#847a68" stroke-width="16" stroke-linecap="butt" stroke-dasharray="1.4 3.6" opacity=".52" d="${arms}"/>
+    <path fill="none" stroke="#ebe1c6" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="3 4" d="${arms}"/>
+    ${across ? `<rect x="17.8" y="4.2" width="4.4" height="3.2" rx=".6" fill="#e5d9be" stroke="${INK}" stroke-width=".6"/>
+      <rect x="17.8" y="32.6" width="4.4" height="3.2" rx=".6" fill="#e5d9be" stroke="${INK}" stroke-width=".6"/>
+      <rect x="4" y="4.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width=".55"/>
+      <rect x="32.6" y="4.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width=".55"/>
+      <rect x="4" y="32.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width=".55"/>
+      <rect x="32.6" y="32.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width=".55"/>` : ''}
   </svg>`;
 }
 

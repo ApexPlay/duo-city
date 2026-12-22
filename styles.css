@@ -1438,12 +1438,46 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .weather-layer { z-index: 7; }
 
 .boat {
-  position: absolute; width: 1.5%; height: 2.6%; transform: translate(-50%, -50%);
-  border-radius: 40% 40% 60% 60%; background: #fffaf0; box-shadow: 0 1px 2px rgb(0 0 0 / .28), inset 0 -3px 0 #c94820;
+  position: absolute;
+  width: 3.1%;
+  height: 4.4%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(1px 2px 1px rgb(28 42 54 / .3));
 }
-.boat-b { box-shadow: 0 1px 2px rgb(0 0 0 / .28), inset 0 -3px 0 #2359bd; }
-@keyframes boat-drift { from { top: -4%; } to { top: 104%; } }
-@keyframes boat-drift-up { from { top: 104%; } to { top: -4%; } }
+.boat svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.boat-b { transform: translate(-50%, -50%) scaleX(-1); }
+@keyframes boat-drift { from { top: -6%; } to { top: 106%; } }
+@keyframes boat-drift-up { from { top: 106%; } to { top: -6%; } }
+
+/* Subtle watercolor paper grain and warm afternoon sun wash */
+.paper-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: .065;
+  mix-blend-mode: multiply;
+}
+.paper-grain svg { display: block; width: 100%; height: 100%; }
+[data-theme="night"] .paper-grain { opacity: .04; mix-blend-mode: overlay; }
+
+/* Consistent warm angled sun shadow for buildings on the flat board */
+:not([data-view="iso"]) .tile:not(.road):not(.water):not(.empty) > svg:last-of-type {
+  filter: drop-shadow(1.5px 2px 1px rgb(44 36 24 / .24));
+}
+
+/* Vintage European car ink rim */
+.car {
+  border: 1px solid rgb(53 42 30 / .55);
+  box-shadow: 1px 1.5px 1px rgb(44 36 24 / .32), inset 0 1.5px 0 rgb(255 248 230 / .5);
+}
+
+/* Connected village greens & courtyard blending for neighboring parks/homes */
+.tile.park-link-up { border-top-color: transparent; }
+.tile.park-link-right { border-right-color: transparent; }
+.tile.park-link-down { border-bottom-color: transparent; }
+.tile.park-link-left { border-left-color: transparent; }
 
 .drop { position: absolute; top: -5%; pointer-events: none; animation: fall linear infinite; }
 .flake { width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: .82; }

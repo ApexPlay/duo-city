@@ -829,6 +829,17 @@ function doUpgrade() {
   render();
 }
 
+function sailboatSvg(stripe) {
+  return `<svg viewBox="0 0 24 32" aria-hidden="true">
+    <path fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".6" d="M8 25c2 2 6 2 8 0M6 28.5c3 1.8 9 1.8 12 0"/>
+    <path fill="#8c5a34" stroke="#433527" stroke-width="1" stroke-linejoin="round" d="M6.5 18.5h11l-1.8 6H8.3z"/>
+    <path fill="${stripe}" d="M7.6 19.6h8.8v1.6H7.6z"/>
+    <path stroke="#433527" stroke-width="1" d="M12 4.5v14"/>
+    <path fill="#fffaf0" stroke="#433527" stroke-width=".9" stroke-linejoin="round" d="M12.4 5.2c4.4 3.8 5.2 8.2 4.4 11.4h-4.4z"/>
+    <path fill="#f2e6cb" stroke="#433527" stroke-width=".85" stroke-linejoin="round" d="M11.6 7.8c-2.6 2.6-3.6 6-3.4 8.8h3.4z"/>
+  </svg>`;
+}
+
 function renderBoats() {
   const key = view;
   if (key === boatsKey) return;
@@ -837,10 +848,11 @@ function renderBoats() {
     $('boats').innerHTML = '';
     return;
   }
-  const left = `${((RIVER_COL + 0.5) / COLS) * 100}%`;
+  const left = `${((RIVER_COL + 0.42) / COLS) * 100}%`;
+  const right = `${((RIVER_COL + 0.62) / COLS) * 100}%`;
   $('boats').innerHTML = `
-    <span class="boat" style="left:${left};animation:boat-drift 18s linear -4s infinite"></span>
-    <span class="boat boat-b" style="left:${left};animation:boat-drift-up 24s linear -11s infinite"></span>`;
+    <span class="boat" style="left:${left};animation:boat-drift 20s linear -4s infinite">${sailboatSvg('#b84a2f')}</span>
+    <span class="boat boat-b" style="left:${right};animation:boat-drift-up 26s linear -11s infinite">${sailboatSvg('#3b638f')}</span>`;
 }
 
 function renderWeather() {
@@ -1000,7 +1012,13 @@ function renderTile(element, index) {
   if (!tile && BUILDINGS[tool]?.on?.includes(kind)) classes.push('patch-hint');
   if (isHome(tile) && col > 0 && isHome(state.tiles[index - 1])) classes.push('pair-left');
   if (isHome(tile) && col < COLS - 1 && isHome(state.tiles[index + 1])) classes.push('pair-right');
-  if (tile?.type === 'park') classes.push('park-tile');
+  if (tile?.type === 'park') {
+    classes.push('park-tile');
+    if (row > 0 && state.tiles[index - COLS]?.type === 'park') classes.push('park-link-up');
+    if (col < COLS - 1 && state.tiles[index + 1]?.type === 'park') classes.push('park-link-right');
+    if (row < ROWS - 1 && state.tiles[index + COLS]?.type === 'park') classes.push('park-link-down');
+    if (col > 0 && state.tiles[index - 1]?.type === 'park') classes.push('park-link-left');
+  }
   if (fresh.includes(index)) classes.push('just-built');
   if (bounced.includes(index)) classes.push('neighbor-bounce');
   element.className = classes.join(' ');
