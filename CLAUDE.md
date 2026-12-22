@@ -51,7 +51,7 @@ the user which step failed and why.
 
 ## Version number
 
-The menu shows the version below the title, as `x.y.z`. It is written in `package.json` and
+The menu and the game show the version below the title, as `x.y.z`. It is written in `package.json` and
 `index.html`, and `npm run check` fails if they differ. Raise it once per pull request:
 
 - **z** for fixes and small touch-ups: 1.2.0 becomes 1.2.1
