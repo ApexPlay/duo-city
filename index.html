@@ -32,7 +32,7 @@
         <p><strong>Build up to 3 things a year</strong>, always next to a road. Bigger buildings take more months to finish.</p>
         <p><strong>Homes</strong> bring people, and apartments cost more but fit more. <strong>Shops</strong> and <strong>factories</strong> give them jobs. Your city earns money every month.</p>
         <p><strong>Farms</strong> go on crops and <strong>mines</strong> on coal or iron, once a road gets there. Mine both coal and iron, and a factory earns extra.</p>
-        <p><strong>Mountains</strong> block building. Pick Clear to demolish one for $40, which doesn't use up a build. Some have ore inside!</p>
+        <p><strong>Mountains</strong> block building. Pick Clear, under Civic, to demolish one for $40, which doesn't use up a build. Some have ore inside!</p>
         <p><strong>Parks</strong> grow every home nearby into a bigger house. <strong>Factories</strong> shrink them, even across city lines.</p>
       </section>
     </div>
@@ -60,18 +60,21 @@
         <div id="progress" class="progress-layer" aria-hidden="true"></div>
         <div class="cloud-layer" aria-hidden="true"></div>
         <div id="pops" class="pops-layer" aria-hidden="true"></div>
+        <p id="turn-banner" class="turn-banner" role="status" hidden></p>
       </div>
     </div>
     <div class="panel">
       <p id="message" class="message" role="status"></p>
       <div id="demand" class="demand" role="group" aria-label="City demand meter"></div>
+      <div id="tool-tabs" class="tool-tabs" role="tablist" aria-label="Building categories"></div>
       <div id="tools" class="tools" role="group" aria-label="Things to build"></div>
       <div class="turn">
         <button type="button" id="undo" class="quiet">Undo</button>
-        <div class="clock">
-          <p id="countdown"></p>
-          <div id="months" class="months" aria-hidden="true"></div>
-        </div>
+        <button type="button" id="end-turn" class="primary">End year</button>
+      </div>
+      <div class="clock">
+        <p id="countdown"></p>
+        <div id="months" class="months" aria-hidden="true"></div>
       </div>
     </div>
   </main>
