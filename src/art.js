@@ -504,6 +504,32 @@ function levelUpIcon() {
     <rect x="16" y="25.5" width="8" height="3.6" rx=".9" fill="#3d8b47" stroke="#fff" stroke-width="1"/>`;
 }
 
+function library() {
+  // Storybook library: columned stone hall with a city-colored roof, round window, and a stack of books.
+  return `
+    <ellipse cx="20" cy="35.2" rx="17" ry="3.6" fill="#2c2418" opacity=".22"/>
+    <rect x="4" y="32" width="32" height="3.5" rx=".8" fill="#bfb49b" stroke="${INK}" stroke-width=".65"/>
+    <rect x="6" y="15" width="28" height="17" rx="1" fill="#f1e6cc" stroke="${INK}" stroke-width=".9"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M3 15.5 20 5l17 10.5z"/>
+    <circle cx="20" cy="11.4" r="2.2" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".65"/>
+    <path stroke="${INK}" stroke-width="1.4" stroke-linecap="round" d="M9.5 17.5v13.5M15 17.5v13.5M25 17.5v13.5M30.5 17.5v13.5"/>
+    <path fill="#7b5230" stroke="${INK}" stroke-width=".75" d="M17.6 32v-7.4a2.4 2.4 0 0 1 4.8 0V32z"/>
+    <rect x="11" y="29.6" width="5" height="1.6" fill="#c0504d" stroke="${INK}" stroke-width=".4"/>
+    <rect x="11.6" y="28.2" width="4.2" height="1.4" fill="#4f8fb8" stroke="${INK}" stroke-width=".4"/>`;
+}
+
+function clinic() {
+  // Storybook clinic: friendly white building with a city-colored roof and a red cross.
+  return `
+    <ellipse cx="20" cy="35.2" rx="17" ry="3.6" fill="#2c2418" opacity=".22"/>
+    <rect x="5" y="14" width="30" height="20.5" rx="1.2" fill="#f7f3ea" stroke="${INK}" stroke-width=".9"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M3 15 20 6l17 9z"/>
+    <circle cx="20" cy="22" r="5" fill="#fff" stroke="${INK}" stroke-width=".7"/>
+    <path fill="#d9433a" d="M18.8 18.6h2.4v2.2h2.2v2.4h-2.2v2.2h-2.4v-2.2h-2.2v-2.4h2.2z"/>
+    <path fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".6" d="M8.5 25h5v4h-5zM26.5 25h5v4h-5z"/>
+    <path fill="#7b5230" stroke="${INK}" stroke-width=".75" d="M17.6 34.5v-5.4a2.4 2.4 0 0 1 4.8 0v5.4z"/>`;
+}
+
 function clearIcon() {
   return `
     <circle cx="20" cy="20" r="14" fill="#f7dfd6" stroke="#c85c3f" stroke-width="2"/>
@@ -519,6 +545,8 @@ const PICTURES = {
   factory,
   park,
   school,
+  library,
+  clinic,
   windmill,
   waterwheel,
   farm,

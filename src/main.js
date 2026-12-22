@@ -18,13 +18,13 @@ const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
 // Upgraded buildings have no button of their own: the Level Up tool makes them.
 const TOOLS = [...Object.keys(BUILDINGS).filter((id) => !BUILDINGS[id].from), 'clear', 'levelup'];
-const TOOL_KEYS = [...'1234567890-=', 'Backspace', 'u']; // The number row in order, then U for Level Up.
+const TOOL_KEYS = [...'1234567890-=[]', 'Backspace', 'u']; // The number row, then [ and ], in order, then U for Level Up.
 const TOOL_NAMES = { clear: 'Clear', levelup: 'Level Up' };
 const KEYCAPS = { Backspace: '⌫', u: 'U' };
 const TOOL_TABS = [
   { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank'] },
   { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel', 'levelup'] },
-  { id: 'civic', label: 'Civic', tools: ['park', 'school', 'clear'] },
+  { id: 'civic', label: 'Civic', tools: ['park', 'school', 'library', 'clinic', 'clear'] },
   { id: 'upgrades', label: 'Upgrades', tools: [] }, // Shows the skill tree instead.
 ];
 const TAB_OF = Object.fromEntries(TOOL_TABS.flatMap((t) => t.tools.map((id) => [id, t.id])));

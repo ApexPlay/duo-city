@@ -775,3 +775,16 @@ test('buildings unlock as a city grows, per player', () => {
   assert.equal(problemWith(done, 'school', at(ROAD_ROW - 1, 4)), null);
   assert.equal(CITY_LEVELS.length, 4);
 });
+
+test('libraries and clinics add one person to nearby homes, and unlock at levels 2 and 3', () => {
+  const state = newGame('solo');
+  const bare = withTiles(state, [[ROAD_ROW - 1, 5, 'house']]);
+  const homes = (s) => residents({ ...s, year: s.year + 1 }, at(ROAD_ROW - 1, 5));
+  const base = homes(bare);
+  assert.equal(homes(withTiles(bare, [[ROAD_ROW - 1, 6, 'library']])), base + 1);
+  assert.equal(homes(withTiles(bare, [[ROAD_ROW - 1, 6, 'clinic']])), base + 1);
+  assert.equal(homes(withTiles(bare, [[ROAD_ROW - 1, 6, 'library'], [ROAD_ROW - 1, 7, 'clinic'], [ROAD_ROW - 1, 4, 'school']])), base + 3);
+  const locked = { ...state, allUnlocked: false };
+  assert.match(problemWith(locked, 'library', at(ROAD_ROW - 1, 0)), /level 2/);
+  assert.match(problemWith(locked, 'clinic', at(ROAD_ROW - 1, 0)), /level 3/);
+});

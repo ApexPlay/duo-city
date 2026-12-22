@@ -35,6 +35,8 @@ export const BUILDINGS = {
   factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people, and parks, trees and flowers next to it wither.' },
   park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people. Withers next to a factory.' },
   school: { name: 'School', cost: 90, months: 5, jobs: 2, pay: 4, help: '2 jobs ($4/yr). Homes nearby gain 1 person.' },
+  library: { name: 'Library', cost: 110, months: 5, jobs: 2, pay: 5, help: '2 jobs ($5/yr). Homes nearby gain 1 person.' },
+  clinic: { name: 'Clinic', cost: 160, months: 6, jobs: 3, pay: 6, help: '3 jobs ($6/yr). Homes nearby gain 1 person.' },
   windmill: { name: 'Windmill', cost: 70, months: 3, jobs: 1, pay: 6, boost: 1, help: '1 job ($6/yr). Clean power! Homes nearby gain 1 person. Grinds wheat: $5 a year extra for each farm.' },
   farm: { name: 'Farm', cost: 60, months: 3, jobs: 4, pay: 6, on: ['crops'], help: 'Goes on crops. 4 jobs that pay $6 a year each.' },
   mine: { name: 'Mine', cost: 70, months: 5, jobs: 4, pay: 5, on: ['coal', 'iron'], help: 'Goes on coal or iron. 4 jobs that pay $5 a year each. A coal mine and an iron mine together earn a factory $60 a year extra.' },
@@ -57,8 +59,8 @@ export const CLEAR_COST = 10;
 // Level Up (the tool) is unlocked too. Everything not listed here is there from level 1.
 export const CITY_LEVELS = [0, 12, 30, 60]; // people needed for levels 1, 2, 3, 4
 export const UNLOCKS = {
-  school: 2, windmill: 2, mine: 2, waterwheel: 2,
-  factory: 3, apartment: 3, levelup: 3,
+  school: 2, library: 2, windmill: 2, mine: 2, waterwheel: 2,
+  factory: 3, apartment: 3, clinic: 3, levelup: 3,
   bank: 4,
 };
 export const unlockLevel = (tool) => UNLOCKS[tool] ?? 1;
@@ -117,7 +119,9 @@ export const GRIND_PAY = 5;
 const MILLS = ['windmill', 'waterwheel'];
 
 const HOME_SWING = 2;
-const SCHOOL_BOOST = 1;
+// Schools, libraries and clinics each add this to nearby homes, up to MAX_EFFECTS of each kind.
+export const CIVIC = ['school', 'library', 'clinic'];
+const CIVIC_BOOST = 1;
 const MAX_EFFECTS = 2;
 const TAX_PER_PERSON = 2;
 
@@ -329,7 +333,7 @@ function spreadWither(state, changed, index, monthPart) {
 export function reach(type, index) {
   const kind = kindOf(type);
   if (kind === 'waterwheel') return neighbors(index);
-  if (!['park', 'factory', 'school', 'windmill'].includes(kind)) return [];
+  if (!['park', 'factory', ...CIVIC, 'windmill'].includes(kind)) return [];
   const col = index % COLS;
   const row = Math.floor(index / COLS);
   const found = [];
@@ -365,9 +369,9 @@ export function homeSize(state, index) {
   if (!isHome(tile)) return 0;
   const parks = Math.min(MAX_EFFECTS, countNearby(state, index, 'park'));
   const factories = Math.min(MAX_EFFECTS, countNearby(state, index, 'factory'));
-  const schools = Math.min(MAX_EFFECTS, countNearby(state, index, 'school'));
+  const civic = CIVIC.reduce((sum, kind) => sum + Math.min(MAX_EFFECTS, countNearby(state, index, kind)), 0);
   return Math.max(0, BUILDINGS[tile.type].people + HOME_SWING * (parks - factories)
-    + schools * SCHOOL_BOOST + millBoost(state, index, 'windmill') + millBoost(state, index, 'waterwheel'));
+    + civic * CIVIC_BOOST + millBoost(state, index, 'windmill') + millBoost(state, index, 'waterwheel'));
 }
 
 export function residents(state, index) {
@@ -553,6 +557,8 @@ export function milestones(state, player) {
   if (people >= 25) found.push({ id: 'pop25', text: 'Town News: 25 residents! The town is buzzing.' });
   if (has('shop')) found.push({ id: 'shop', text: 'Town News: First shop opened for business!' });
   if (has('school')) found.push({ id: 'school', text: 'Town News: First school welcomed students!' });
+  if (has('library')) found.push({ id: 'library', text: 'Town News: The new library lends its first book!' });
+  if (has('clinic')) found.push({ id: 'clinic', text: 'Town News: The clinic opens its doors to keep everyone well!' });
   if (has('windmill')) found.push({ id: 'windmill', text: 'Town News: Clean windmill power is online!' });
   if (has('waterwheel')) found.push({ id: 'waterwheel', text: 'Town News: Hydro power from the river is online!' });
   if (open.some((type) => BUILDINGS[type].from)) found.push({ id: 'levelup', text: 'Town News: The first building has leveled up!' });
