@@ -773,6 +773,7 @@ function render() {
   renderWeather();
   updateRangeHighlight();
   updateUpgradeBtn();
+  renderMinimap();
   checkNews();
   renderTabs();
   toolButtons.forEach((button, i) => {
@@ -1156,6 +1157,62 @@ const ZOOM_MAX = 68;
 let tilePx = 40;
 let justDragged = false;
 
+let minimapOpen = true;
+
+function updateZoomButtons() {
+  $('zoom-out').disabled = tilePx <= ZOOM_MIN;
+  $('zoom-in').disabled = tilePx >= ZOOM_MAX;
+}
+
+function renderMinimap() {
+  const card = $('minimap-card');
+  if (!card || !minimapOpen || $('game').hidden) return;
+  const canvas = $('minimap');
+  const ctx = canvas.getContext('2d');
+  const scale = canvas.width / COLS;
+  for (let i = 0; i < COLS * ROWS; i++) {
+    const col = i % COLS;
+    const row = Math.floor(i / COLS);
+    const tile = state.tiles[i];
+    let color = (row + col) % 2 === 0 ? '#8eb064' : '#85a75b';
+    if (isWater(i)) color = tile?.type === 'road' ? '#b8ad96' : '#5c9eba';
+    else if (tile) {
+      if (tile.type === 'road') color = '#b8ad96';
+      else if (tile.type === 'park') color = '#b3cf7f';
+      else color = tile.owner === 1 ? '#b84a2f' : '#3b638f';
+    } else if (state.mountains[i]) color = '#7d776f';
+    else if (state.land[i] === 'crops') color = '#e5be4f';
+    else if (state.land[i] === 'coal') color = '#3b3936';
+    else if (state.land[i] === 'iron') color = '#b86137';
+    else if (state.plants[i]) color = state.plants[i].kind === 'flowers' ? '#d9a4a8' : '#4b7f3e';
+    ctx.fillStyle = color;
+    ctx.fillRect(col * scale, row * scale, scale, scale);
+  }
+  const frame = $('map-frame');
+  const wrap = frame.querySelector('.map-wrap');
+  if (wrap && wrap.offsetWidth > 0 && wrap.offsetHeight > 0) {
+    const vx = ((frame.scrollLeft - wrap.offsetLeft) / wrap.offsetWidth) * canvas.width;
+    const vy = ((frame.scrollTop - wrap.offsetTop) / wrap.offsetHeight) * canvas.height;
+    const vw = (frame.clientWidth / wrap.offsetWidth) * canvas.width;
+    const vh = (frame.clientHeight / wrap.offsetHeight) * canvas.height;
+    ctx.strokeStyle = '#fffdf6';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(
+      Math.max(1, vx),
+      Math.max(1, vy),
+      Math.min(canvas.width - 2, vw),
+      Math.min(canvas.height - 2, vh),
+    );
+  }
+}
+
+function toggleMinimap() {
+  minimapOpen = !minimapOpen;
+  $('minimap-card').hidden = !minimapOpen;
+  $('map-toggle').setAttribute('aria-pressed', String(minimapOpen));
+  if (minimapOpen) renderMinimap();
+}
+
 function setTilePx(nextPx, keepCenter = true) {
   const frame = $('map-frame');
   const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(nextPx)));
@@ -1171,12 +1228,14 @@ function setTilePx(nextPx, keepCenter = true) {
     frame.scrollLeft = cx * (COLS * tilePx) - frame.clientWidth / 2;
     frame.scrollTop = cy * (ROWS * tilePx) - frame.clientHeight / 2;
   }
+  updateZoomButtons();
+  renderMinimap();
 }
 
 function fitMap() {
   const frame = $('map-frame');
   const padX = 64;
-  const padY = 260;
+  const padY = 220;
   const fitW = (frame.clientWidth - padX) / COLS;
   const fitH = (frame.clientHeight - padY) / ROWS;
   setTilePx(Math.max(ZOOM_MIN, Math.min(fitW, fitH)), false);
@@ -1190,6 +1249,7 @@ function centerOnBridge() {
   const by = wrap.offsetTop + ((Math.floor(ROWS / 2) + 0.5) / ROWS) * wrap.offsetHeight;
   frame.scrollLeft = Math.max(0, bx - frame.clientWidth / 2);
   frame.scrollTop = Math.max(0, by - frame.clientHeight / 2);
+  renderMinimap();
 }
 
 (() => {
@@ -1200,6 +1260,14 @@ function centerOnBridge() {
   let sy = 0;
   let sl = 0;
   let st = 0;
+  let mmRaf = 0;
+  frame.addEventListener('scroll', () => {
+    if (mmRaf) return;
+    mmRaf = requestAnimationFrame(() => {
+      mmRaf = 0;
+      renderMinimap();
+    });
+  }, { passive: true });
   frame.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || e.pointerType === 'touch') return;
     down = true;
@@ -1236,6 +1304,30 @@ function centerOnBridge() {
     e.preventDefault();
     setTilePx(tilePx * (e.deltaY < 0 ? 1.18 : 1 / 1.18));
   }, { passive: false });
+
+  // Click or drag directly on the minimap to jump the camera.
+  const canvas = $('minimap');
+  let mmDown = false;
+  const jumpTo = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const fx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const fy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    const wrap = frame.querySelector('.map-wrap');
+    frame.scrollLeft = Math.max(0, wrap.offsetLeft + fx * wrap.offsetWidth - frame.clientWidth / 2);
+    frame.scrollTop = Math.max(0, wrap.offsetTop + fy * wrap.offsetHeight - frame.clientHeight / 2);
+    renderMinimap();
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    mmDown = true;
+    canvas.setPointerCapture?.(e.pointerId);
+    jumpTo(e);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (mmDown) jumpTo(e);
+  });
+  canvas.addEventListener('pointerup', () => { mmDown = false; });
+  canvas.addEventListener('pointercancel', () => { mmDown = false; });
+  window.addEventListener('resize', () => renderMinimap());
 })();
 
 document.querySelectorAll('[data-mode]').forEach((button) => {
@@ -1245,6 +1337,7 @@ $('map').addEventListener('keydown', onMapKey);
 $('cars').addEventListener('animationiteration', onTripEnd);
 $('undo').addEventListener('click', undo);
 $('end-turn').addEventListener('click', finishTurn);
+$('map-toggle').addEventListener('click', toggleMinimap);
 $('view-toggle').addEventListener('click', toggleView);
 $('night-toggle').addEventListener('click', toggleNight);
 $('sound-toggle').addEventListener('click', toggleSound);
@@ -1270,6 +1363,16 @@ document.addEventListener('keydown', (event) => {
   if (event.key === '0') {
     event.preventDefault();
     fitMap();
+    return;
+  }
+  if (event.key.toLowerCase() === 'm' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault();
+    toggleMinimap();
+    return;
+  }
+  if (event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault();
+    centerOnBridge();
     return;
   }
   if (event.key.toLowerCase() === 'z' && !event.altKey) {

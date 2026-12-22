@@ -1724,3 +1724,58 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .game > .players { top: 4.65rem; }
   .game > .news { top: auto; bottom: 13rem; left: .6rem; right: .6rem; max-width: none; }
 }
+
+/* ===== Collapsible 64x64 Corner Minimap ===== */
+.map-toggle[aria-pressed="true"] {
+  background: var(--blue);
+  border-color: var(--blue-dark);
+  color: #fff;
+}
+
+.minimap-card {
+  position: fixed;
+  top: 2.95rem;
+  right: .6rem;
+  z-index: 26;
+  padding: .3rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card) 93%, transparent);
+  border: 1.5px solid var(--line-dark);
+  box-shadow: 0 4px 14px rgb(44 36 24 / .2);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  gap: .22rem;
+}
+.minimap-card canvas {
+  display: block;
+  width: 128px;
+  height: 128px;
+  border-radius: 6px;
+  border: 1px solid rgb(67 53 39 / .35);
+  cursor: crosshair;
+  touch-action: none;
+  image-rendering: pixelated;
+}
+.minimap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .15rem .3rem;
+  font-size: .62rem;
+  font-weight: 700;
+  color: var(--soft);
+  padding: 0 .1rem;
+}
+.minimap-legend span { display: inline-flex; align-items: center; gap: .18rem; }
+.minimap-legend i { display: inline-block; width: 6px; height: 6px; border-radius: 2px; }
+
+/* Place Town News beside the minimap on wide screens so they never collide */
+@media (min-width: 860px) {
+  .game > .news { right: 9.8rem; }
+}
+@media (max-width: 859px) {
+  .minimap-card { top: 4.65rem; }
+  .minimap-card canvas { width: 96px; height: 96px; }
+  .minimap-legend { display: none; }
+}
