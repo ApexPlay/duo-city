@@ -257,6 +257,20 @@ function school() {
     <path fill="var(--city)" d="M33.5 10.5l4.2 1.8-4.2 1.8z"/>`;
 }
 
+function windmill() {
+  return `
+    <ellipse cx="20" cy="34.5" rx="11" ry="3" fill="#2c3327" opacity=".18"/>
+    <path fill="#e9ecef" d="M17.5 34 19 13h2l1.5 21z"/>
+    <path fill="#cfd6dc" d="M20 13h1l1.5 21H20z"/>
+    <rect x="16" y="32" width="8" height="2.6" rx=".9" fill="var(--city)"/>
+    <g class="blades">
+      <path fill="#fff" stroke="#b8c4ce" stroke-width=".6" d="M20 13 18.2 3c.5-.6 1.6-.6 2.1 0L20 13z"/>
+      <path fill="#fff" stroke="#b8c4ce" stroke-width=".6" d="M20 13 29.6 17.6c.2.8-.4 1.8-1.1 1.8L20 13z"/>
+      <path fill="#fff" stroke="#b8c4ce" stroke-width=".6" d="M20 13 11.5 19.4c-.8-.1-1.3-1-.9-1.8L20 13z"/>
+    </g>
+    <circle cx="20" cy="13" r="2.1" fill="var(--city)" stroke="#fff" stroke-width=".8"/>`;
+}
+
 // The farm and the mine leave the front of the tile open, so the ground below stays in view.
 function farm() {
   return `
@@ -310,10 +324,38 @@ const PICTURES = {
   factory,
   park,
   school,
+  windmill,
   farm,
   mine,
   clear: clearIcon,
 };
+
+export function waterPicture(index = 0) {
+  const shift = (index * 7) % 10;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true" class="water-svg">
+    <rect width="40" height="40" fill="var(--river-bank, #7ab76e)"/>
+    <rect x="4" width="32" height="40" fill="var(--river-edge, #59b2d4)"/>
+    <rect x="7" width="26" height="40" fill="var(--river-fill, #70c7e6)"/>
+    <path class="pond-glint" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"
+      d="M12 ${10 + shift}c2-1.2 4-1.2 6 0M22 ${24 - shift / 2}c2-1.2 4-1.2 6 0"/>
+    <path class="pond-glint pond-glint-b" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".55"
+      d="M15 ${30 - shift / 2}c1.5-.8 3-.8 4.5 0"/>
+  </svg>`;
+}
+
+export function bridgePicture(links = [false, true, false, true]) {
+  const arms = ROAD_ARMS.filter((_, side) => links[side]).join('') || 'M20 20h.01';
+  return `<svg viewBox="0 0 40 40" aria-hidden="true">
+    <rect width="40" height="40" fill="var(--river-bank, #7ab76e)"/>
+    <rect x="4" width="32" height="40" fill="var(--river-edge, #59b2d4)"/>
+    <rect x="7" width="26" height="40" fill="var(--river-fill, #70c7e6)"/>
+    <path fill="none" stroke="#b9ad92" stroke-width="29" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#dfd5be" stroke-width="25" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#646a78" stroke-width="20" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#737988" stroke-width="17" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#f7e7ae" stroke-width="2" stroke-linecap="round" stroke-dasharray="4.5 5.5" d="${arms}"/>
+  </svg>`;
+}
 
 const ROAD_ARMS = ['M20 20V0', 'M20 20H40', 'M20 20V40', 'M20 20H0'];
 

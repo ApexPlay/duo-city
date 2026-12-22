@@ -31,10 +31,16 @@ export const BUILDINGS = {
   factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
   park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people.' },
   school: { name: 'School', cost: 90, months: 5, jobs: 2, pay: 4, help: '2 jobs ($4/yr). Homes nearby gain 1 person.' },
+  windmill: { name: 'Windmill', cost: 70, months: 3, jobs: 1, pay: 6, help: '1 job ($6/yr). Clean power! Homes nearby gain 1 person.' },
   farm: { name: 'Farm', cost: 60, months: 3, jobs: 4, pay: 6, on: ['crops'], help: 'Goes on crops. 4 jobs that pay $6 a year each.' },
   mine: { name: 'Mine', cost: 70, months: 5, jobs: 4, pay: 5, on: ['coal', 'iron'], help: 'Goes on coal or iron. 4 jobs that pay $5 a year each. A coal mine and an iron mine together earn a factory $60 a year extra.' },
 };
 export const CLEAR_COST = 10;
+export const RIVER_COL = 6;
+
+export function isWater(index) {
+  return index % COLS === RIVER_COL;
+}
 
 // Patches of land that only one kind of building fits on. sizes: tiles in each patch.
 // There are two of each, so both players can find some.
@@ -50,6 +56,7 @@ export const SUPPLY_BONUS = 60;
 
 const HOME_SWING = 2;
 const SCHOOL_BOOST = 1;
+const WINDMILL_BOOST = 1;
 const MAX_EFFECTS = 2;
 const TAX_PER_PERSON = 2;
 
@@ -190,7 +197,8 @@ export function homeSize(state, index) {
   const parks = Math.min(MAX_EFFECTS, countNearby(state, index, 'park'));
   const factories = Math.min(MAX_EFFECTS, countNearby(state, index, 'factory'));
   const schools = Math.min(MAX_EFFECTS, countNearby(state, index, 'school'));
-  return Math.max(0, BUILDINGS[tile.type].people + HOME_SWING * (parks - factories) + schools * SCHOOL_BOOST);
+  const windmills = Math.min(MAX_EFFECTS, countNearby(state, index, 'windmill'));
+  return Math.max(0, BUILDINGS[tile.type].people + HOME_SWING * (parks - factories) + schools * SCHOOL_BOOST + windmills * WINDMILL_BOOST);
 }
 
 export function residents(state, index) {
@@ -275,6 +283,7 @@ export function problemWith(state, tool, index) {
   const building = BUILDINGS[tool];
   if (!building) return 'Pick something to build first.';
   if (tile) return 'That spot is taken.';
+  if (isWater(index) && tool !== 'road') return 'Build a road here for a bridge.';
   const kind = state.land[index];
   if (building.on && !building.on.includes(kind)) {
     return tool === 'farm' ? 'Farms go on crops.' : 'Mines go on coal or iron.';
@@ -285,6 +294,22 @@ export function problemWith(state, tool, index) {
   }
   if (!canAfford(state, tool)) return `You need $${building.cost} for that.`;
   return null;
+}
+
+// Fun town-newspaper milestones unlocked by a player's city.
+export function milestones(state, player) {
+  const { people } = stats(state, player);
+  const has = (type) => state.tiles.some((t) => t?.owner === player && t.type === type && isBuilt(state, t));
+  const found = [];
+  if (people >= 10) found.push({ id: 'pop10', text: 'Town News: 10 people live in the city!' });
+  if (people >= 25) found.push({ id: 'pop25', text: 'Town News: 25 residents! The town is buzzing.' });
+  if (has('shop')) found.push({ id: 'shop', text: 'Town News: First shop opened for business!' });
+  if (has('school')) found.push({ id: 'school', text: 'Town News: First school welcomed students!' });
+  if (has('windmill')) found.push({ id: 'windmill', text: 'Town News: Clean windmill power is online!' });
+  if (state.tiles.some((t, i) => t?.type === 'road' && isWater(i) && i !== Math.floor(ROWS / 2) * COLS + RIVER_COL)) {
+    found.push({ id: 'bridge', text: 'Town News: A new bridge crosses the river!' });
+  }
+  return found;
 }
 
 // monthPart is how much of this month has gone by, from 0 to 1.
