@@ -70,13 +70,13 @@ button:disabled { cursor: default; opacity: .5; }
 .menu {
   max-width: 44rem;
   margin: 0 auto;
-  padding: clamp(1rem, 4vh, 2.75rem) 1rem 1.5rem;
+  padding: clamp(.75rem, 2.5vh, 1.75rem) 1rem 1rem;
 }
 .menu-card {
   background: var(--card);
   border: 2px solid var(--line);
   border-radius: 22px;
-  padding: clamp(1.1rem, 3.2vw, 1.85rem);
+  padding: clamp(1rem, 2.6vw, 1.5rem);
   box-shadow: 0 6px 0 var(--line-dark), var(--shadow);
 }
 .menu-head { text-align: center; }
@@ -534,25 +534,25 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 
 @media (min-width: 56rem) {
   .game {
-    max-width: min(76rem, calc((100vh - 5rem) * 1.25 + 23rem));
+    max-width: min(76rem, calc((100vh - 5.2rem) * 1.25 + 22.5rem));
     grid-template-columns: 1fr 20.5rem;
     grid-template-rows: auto auto 1fr;
-    column-gap: 1.25rem;
-    row-gap: .6rem;
-    padding: .7rem 1.25rem;
+    column-gap: 1.2rem;
+    row-gap: .45rem;
+    padding: .5rem 1.15rem;
   }
   .bar { grid-column: 1 / -1; }
   .map-frame { grid-column: 1; grid-row: 2 / 4; align-self: start; }
-  .players { grid-auto-flow: row; gap: .5rem; }
-  .player { padding: .52rem .75rem; }
+  .players { grid-auto-flow: row; gap: .4rem; }
+  .player { padding: .42rem .68rem; }
   .player dl {
     grid-template-columns: 1fr 1fr;
-    gap: .15rem 1rem;
-    margin-top: .35rem;
-    padding-top: .35rem;
+    gap: .08rem .9rem;
+    margin-top: .25rem;
+    padding-top: .25rem;
   }
-  .panel { gap: .5rem; }
-  .message { min-height: 2.35em; padding: .38rem .75rem; }
+  .panel { gap: .4rem; }
+  .message { min-height: 2.1em; padding: .32rem .68rem; font-size: .9rem; }
   .tools { grid-template-columns: repeat(3, 1fr); gap: .38rem; }
   .tool { padding: .32rem .15rem .28rem; }
   .tool svg { width: 2.25rem; height: 2.25rem; }
@@ -596,30 +596,30 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   --snow-opacity: 0;
 }
 [data-season="winter"] {
-  --grass: #d4e3dd;
-  --grass-alt: #cbdcd6;
-  --grass-edge: #9eb3ac;
-  --park-grass: #e1ece8;
-  --leaf-dark: #4f7b72;
-  --leaf-mid: #6b968d;
-  --leaf-light: #96b8b0;
-  --pine-dark: #38645d;
-  --pine-mid: #4c7d75;
-  --pond-edge: #95cbdf;
-  --pond-fill: #c7e7f4;
-  --win: #ffe7a8;
-  --tuft-color: #8ca49d;
-  --petal-color: #e9f3f8;
-  --snow-opacity: .92;
+  --grass: #e2eeeb;
+  --grass-alt: #d7e6e2;
+  --grass-edge: #98b1aa;
+  --park-grass: #ebf3f0;
+  --leaf-dark: #356c60;
+  --leaf-mid: #4e877a;
+  --leaf-light: #7fb0a3;
+  --pine-dark: #2c5f55;
+  --pine-mid: #3e7a6d;
+  --pond-edge: #74c2de;
+  --pond-fill: #bce7f7;
+  --win: #ffe18a;
+  --tuft-color: #7ea097;
+  --petal-color: #eef6fa;
+  --snow-opacity: .94;
 }
-[data-season="winter"] .tile[data-player="1"] {
-  background: repeating-linear-gradient(45deg, var(--grass) 0 4px, #c2d7d2 4px 8px);
+[data-view="flat"][data-season="winter"] .tile[data-player="1"] {
+  background: repeating-linear-gradient(45deg, var(--grass) 0 4px, #c4dad4 4px 8px);
 }
-[data-season="winter"] .tile[data-player="1"].alt {
-  background: repeating-linear-gradient(45deg, var(--grass-alt) 0 4px, #b8cfca 4px 8px);
+[data-view="flat"][data-season="winter"] .tile[data-player="1"].alt {
+  background: repeating-linear-gradient(45deg, var(--grass-alt) 0 4px, #b8d1ca 4px 8px);
 }
-[data-season="winter"] .tile.allowed { background: #e3f0e8; }
-[data-season="winter"] .tile.allowed.alt { background: #daebe1; }
+[data-view="flat"][data-season="winter"] .tile.allowed { background: #eef7f4; }
+[data-view="flat"][data-season="winter"] .tile.allowed.alt { background: #e5f1ed; }
 
 .season-pill {
   padding: .18rem .58rem;
@@ -834,7 +834,14 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   background: none;
   z-index: 1;
 }
-[data-view="iso"] .tile {
+[data-view="iso"] .tile,
+[data-view="iso"] .tile.alt,
+[data-view="iso"] .tile.allowed,
+[data-view="iso"] .tile.allowed.alt,
+[data-view="iso"] .tile.allowed:hover,
+[data-view="iso"] .tile.allowed:focus-visible,
+[data-view="iso"] .tile[data-player="1"],
+[data-view="iso"] .tile[data-player="1"].alt {
   position: absolute;
   aspect-ratio: auto;
   background: none;
