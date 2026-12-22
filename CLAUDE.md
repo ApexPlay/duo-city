@@ -14,16 +14,39 @@ git worktree add .worktrees/<short-name> -b <short-name> origin/main
 cd .worktrees/<short-name>
 ```
 
-When the change is ready, push the branch and open a pull request if the user asks for one.
-After it is merged, clean up from the main checkout:
+When the work is done, go through the finishing checklist.
 
-```sh
-git worktree remove .worktrees/<short-name>
-git branch -d <short-name>
-```
+## Finishing checklist
 
-If `git worktree remove` or `git branch -d` refuses, there is unsaved or unmerged work. Look
-at it before doing anything else, and do not force it.
+Do these steps in order. A step is done only when its result is true, not when you have tried
+it. If one fails, fix the cause and start again from step 1. If you can't fix it, stop and tell
+the user which step failed and why.
+
+1. **Catch up with `main`.** Other work may have landed since you started. Run
+   `git fetch origin` and `git merge origin/main`, and resolve any conflicts.
+2. **Update what goes with the change.** Rule changes have tests. `README.md`, this file, and
+   the plan in `docs/plans/` still match the game.
+3. **Run `npm run check`.** It passes with no failures.
+4. **Play it.** If anything players see or do has changed, run `npm start` and play a 1 player
+   and a 2 player game to the end, at phone and laptop size, with no errors in the console.
+5. **Commit and push.** `git status` shows nothing left over, and the branch is on GitHub.
+6. **Open a pull request into `main`.** Say what players will notice and what you tested.
+7. **Merge it yourself.** The user has approved this for finished work, so don't wait for them,
+   unless they asked to see this change first. If `main` has moved since step 1, go back to
+   step 1. Use a merge commit, not a squash. Never push straight to `main`.
+8. **Check the live game.** Merging puts the change live. Wait a few minutes, then make sure it
+   is at https://apexplay.github.io/duo-city/ and the game still starts. If the change broke
+   the game, revert it with a new pull request right away.
+9. **Clean up.** From the main checkout:
+
+   ```sh
+   git pull --ff-only
+   git worktree remove .worktrees/<short-name>
+   git branch -d <short-name>
+   ```
+
+   If one of the last two refuses, there is unsaved or unmerged work. Look at it, and do not force it.
+10. **Report.** Tell the user what changed, with links to the live game and the pull request.
 
 ## Commands
 
