@@ -1206,8 +1206,21 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   border-color: var(--city);
 }
 
-/* End year / End turn button emphasis when builds run out */
+/* End year / End turn button: gray until builds run out (or game ends) */
 .turn .primary { flex: 1; }
+#end-turn:disabled,
+#end-turn.not-ready {
+  background: #d7ddd0;
+  color: #596351;
+  box-shadow: 0 3px 0 #b5beab;
+  opacity: 1;
+}
+#end-turn.not-ready:hover {
+  filter: brightness(1.03);
+}
+#end-turn.not-ready:active {
+  box-shadow: 0 1px 0 #b5beab;
+}
 .primary.ready-pulse {
   animation: end-pulse 1.5s ease-in-out infinite;
 }
