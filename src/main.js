@@ -1350,17 +1350,18 @@ $('quit').addEventListener('click', quit);
 $('dialog-cancel').addEventListener('click', () => $('dialog').close());
 document.addEventListener('keydown', (event) => {
   if ($('game').hidden || $('dialog').open || state.over) return;
-  if (event.key === '+' || event.key === '=') {
+  // Zoom uses the shifted keys and the number pad, because 0, - and = pick tools.
+  if (event.key === '+' || event.code === 'NumpadAdd') {
     event.preventDefault();
     setTilePx(tilePx * 1.25);
     return;
   }
-  if (event.key === '-' || event.key === '_') {
+  if (event.key === '_' || event.code === 'NumpadSubtract') {
     event.preventDefault();
     setTilePx(tilePx / 1.25);
     return;
   }
-  if (event.key === '0') {
+  if (event.key === ')' || event.code === 'Numpad0') {
     event.preventDefault();
     fitMap();
     return;

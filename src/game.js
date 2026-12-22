@@ -216,6 +216,8 @@ export function newGame(mode, seed = null) {
     mode,
     // Like the bare land, a game without a seed has every building unlocked, which keeps tests simple.
     allUnlocked: seed === null,
+    // The best level each city has reached. A city keeps it, even if its people later move away. See refreshLevels.
+    levels: Array(players).fill(1),
     year: START_YEAR,
     month: 0,
     current: 0,
@@ -465,10 +467,18 @@ export function buyUpgrade(state, id) {
 }
 
 // The level of a player's city, from 1 up to CITY_LEVELS.length.
+// A city never loses a level: refreshLevels raises state.levels when the people grow, and this just reads it.
 export function cityLevel(state, player) {
-  if (state.allUnlocked) return CITY_LEVELS.length;
-  const { people } = stats(state, player);
-  return CITY_LEVELS.filter((needed) => people >= needed).length;
+  return state.allUnlocked ? CITY_LEVELS.length : state.levels[player];
+}
+
+// Works out each city's level from its people (one scan of the map per city), keeping the best so far.
+export function refreshLevels(state) {
+  const levels = state.levels.map((best, player) => {
+    const { people } = stats(state, player);
+    return Math.max(best, CITY_LEVELS.filter((needed) => people >= needed).length);
+  });
+  return levels.every((level, player) => level === state.levels[player]) ? state : { ...state, levels };
 }
 
 // Why a player can't use this tool yet because their city is too small, or null.
@@ -622,7 +632,7 @@ function payMonth(state) {
 
 export function advanceMonth(state) {
   if (state.over) return state;
-  const paid = payMonth(state);
+  const paid = refreshLevels(payMonth(state));
   if (monthsLeft(paid) > 1) return { ...paid, month: paid.month + 1 };
   return endTurn(paid);
 }
