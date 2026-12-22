@@ -1088,7 +1088,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .d-shops { background: #e09822; }
 .d-factories { background: #5a7fa6; }
 
-/* Balanced grid for 12 tools (Road, House, Apartment, Shop, Factory, Park, School, Windmill, Farm, Mine, Bank, Clear) */
+/* Balanced grid for 13 tools (Road, House, Apartment, Shop, Factory, Park, School, Windmill, Farm, Mine, Bank, Water Wheel, Clear) */
 .tools { grid-template-columns: repeat(4, 1fr); }
 @media (min-width: 56rem) {
   .tools { grid-template-columns: repeat(4, 1fr); gap: .32rem; }
@@ -1096,7 +1096,12 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .tool span, .tool small { font-size: .72rem; }
 }
 
-/* Coal and iron mines, below a city's numbers */
+/* Clear is alone on the last row, so it is one wide, low button. */
+.tool:last-child { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: .4rem; }
+.tool:last-child svg { width: 1.6rem; height: 1.6rem; margin: 0; }
+.tool:last-child span { margin: 0; }
+
+/* Coal and iron mines, and mills with wheat, below a city's numbers */
 .mines-row { margin-top: .25rem; font-size: .82rem; color: var(--soft); }
 .mines-row strong { color: #2f6b31; }
 
@@ -1120,6 +1125,18 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   --river-bank: #96a464;
   --river-edge: #56a5c4;
   --river-fill: #6dbbd9;
+}
+
+/* Water wheel: turns with the river, and faces it on both banks */
+.wheel {
+  transform-box: view-box;
+  transform-origin: 28px 23px;
+  animation: spin-blades 9s linear infinite;
+}
+.river-left .mill {
+  transform-box: view-box;
+  transform-origin: 20px 20px;
+  transform: scaleX(-1);
 }
 
 /* Windmill rotor spin */
