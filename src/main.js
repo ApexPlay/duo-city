@@ -246,15 +246,22 @@ function renderTabs() {
 
 function setHovered(index) {
   if (hovered === index) return;
+  const before = hovered;
   hovered = index;
+  // Only the tile under the pointer or focus draws its ghost preview, so a redraw stays cheap.
+  if (state) [before, index].forEach((i) => i != null && renderTile(tiles[i], i));
   updateRangeHighlight();
 }
 
+// The tiles that show a range highlight or a badge now, so clearing them does not touch all 4096 tiles.
+let highlighted = [];
+
 function updateRangeHighlight() {
-  tiles.forEach((el) => {
+  highlighted.forEach((el) => {
     el.classList.remove('range-good', 'range-bad');
     el.querySelector('.delta-badge')?.remove();
   });
+  highlighted = [];
   if (!state || state.over || hovered == null) return;
   const type = tool === 'levelup' ? NEXT_LEVEL[state.tiles[hovered]?.type] : tool;
   if (!reach(type, hovered).length) return;
@@ -267,6 +274,7 @@ function updateRangeHighlight() {
   const cls = tool === 'factory' ? 'range-bad' : 'range-good';
   for (const idx of reach(type, hovered)) {
     tiles[idx].classList.add(cls);
+    highlighted.push(tiles[idx]);
     if (!isHome(state.tiles[idx])) continue;
     const diff = homeSize(withIt, idx) - homeSize(without, idx);
     if (diff === 0) continue;
@@ -1010,6 +1018,7 @@ function renderTile(element, index) {
   const row = Math.floor(index / COLS);
   const alt = (row + col) % 2 === 1;
   const allowed = !problemWith(state, tool, index);
+  const showGhost = allowed && index === hovered;
   const kind = state.land[index];
   const people = residents(state, index);
   const plant = plantAt(state, index);
@@ -1076,8 +1085,8 @@ function renderTile(element, index) {
     const ground = wet ? waterIso(index) : mountain ? mountainIso() : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
     const art = tile ? isoPicture(shown, links, size) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
-    const ghostArt = allowed ? isoPicture(offered, links, 4) : null;
-    const ghost = allowed
+    const ghostArt = showGhost ? isoPicture(offered, links, 4) : null;
+    const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
     nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${edged ? parkEdgeIso() : ''}${count}${ghost}`;
@@ -1087,7 +1096,7 @@ function renderTile(element, index) {
     const ground = wet && !tile ? waterPicture(index) : mountain ? mountainPicture() : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : '';
     const art = tile ? (wet && tile.type === 'road' ? bridgePicture(links) : picture(shown, links, size)) : '';
     const picked = waiting ? site(art, art) : art;
-    const ghost = allowed
+    const ghost = showGhost
       ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgePicture(links) : picture(offered, links, 4)}</span>`
       : '';
     nextHtml = ground + picked + (edged ? parkEdge() : '') + count + ghost;
