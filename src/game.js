@@ -2,8 +2,8 @@
 // Every action returns { ok, state } or { ok: false, reason } and never changes
 // the state it was given, which is what makes undo and testing simple.
 
-export const COLS = 10;
-export const ROWS = 8;
+export const COLS = 64;
+export const ROWS = 64;
 export const BUILDS_PER_TURN = 3;
 export const EFFECT_RANGE = 2;
 export const START_YEAR = 1900;
@@ -58,7 +58,7 @@ export const CLEAR_COST = 10;
 export const UPGRADES = {
   paving: { name: 'Better Paving', cost: 75, costs: { road: 5 }, help: 'Your roads and bridges cost $5 instead of $10.' },
 };
-export const RIVER_COL = 6;
+export const RIVER_COL = Math.floor(COLS * 0.56);
 
 export function isWater(index) {
   return index % COLS === RIVER_COL;
@@ -70,11 +70,11 @@ export function isRiverside(index) {
 }
 
 // Patches of land that only one kind of building fits on. count: how many are on each map.
-// There are two of each, so both players can find some.
+// Scaled for a 64x64 map so both players can expand toward plenty of farms and mines.
 export const LAND = {
-  crops: { name: 'Crops', count: 3, hint: 'Crops grow here. A farm fits on them.' },
-  coal: { name: 'Coal', count: 2, hint: 'There is coal here. A mine fits on it.' },
-  iron: { name: 'Iron', count: 2, hint: 'There is iron here. A mine fits on it.' },
+  crops: { name: 'Crops', count: 18, hint: 'Crops grow here. A farm fits on them.' },
+  coal: { name: 'Coal', count: 10, hint: 'There is coal here. A mine fits on it.' },
+  iron: { name: 'Iron', count: 10, hint: 'There is iron here. A mine fits on it.' },
 };
 // Patches are at least this many tiles from the main road.
 export const PATCH_DISTANCE = 3;
@@ -84,7 +84,7 @@ export const PATCH_SPACING = 3;
 export const SUPPLY_BONUS = 60;
 
 // Small mountains block all building, roads too, until a player pays to demolish them.
-export const MOUNTAINS = { count: 6, cost: 40 };
+export const MOUNTAINS = { count: 42, cost: 40 };
 // One mountain in this many hides ore, which pays back part of the cost.
 export const ORE_ODDS = 4;
 export const ORES = {
@@ -96,9 +96,9 @@ export const ORES = {
 // Trees and flowers that make the map prettier. They never get in the way: building there replaces them.
 // count: how many tiles of each are on a new map.
 export const PLANTS = {
-  trees: { name: 'Trees', count: 9 },
-  pines: { name: 'Pine trees', count: 5 },
-  flowers: { name: 'Flowers', count: 9 },
+  trees: { name: 'Trees', count: 240 },
+  pines: { name: 'Pine trees', count: 140 },
+  flowers: { name: 'Flowers', count: 180 },
 };
 // How long it takes a factory to wither what is next to it: plants fade away, parks stay but stop helping homes.
 export const WITHER_MONTHS = 12;
