@@ -12,6 +12,22 @@ const CITY_NAMES = ['Blue City', 'Red City'];
 const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
 const TOOLS = [...Object.keys(BUILDINGS), 'clear'];
+const CAR_COLORS = ['#2e6bd9', '#d9532f', '#e8b325', '#f2f0e6', '#3d9970'];
+
+const SEASONS = [
+  { id: 'winter', label: 'Winter' },
+  { id: 'winter', label: 'Winter' },
+  { id: 'spring', label: 'Spring' },
+  { id: 'spring', label: 'Spring' },
+  { id: 'spring', label: 'Spring' },
+  { id: 'summer', label: 'Summer' },
+  { id: 'summer', label: 'Summer' },
+  { id: 'summer', label: 'Summer' },
+  { id: 'autumn', label: 'Autumn' },
+  { id: 'autumn', label: 'Autumn' },
+  { id: 'autumn', label: 'Autumn' },
+  { id: 'winter', label: 'Winter' },
+];
 
 let state = null;
 let history = [];
@@ -19,6 +35,8 @@ let tool = 'house';
 let focused = 0;
 let hovered = null;
 let lastBuilt = null;
+let bounced = new Set();
+let carsKey = '';
 let message = '';
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
@@ -72,6 +90,9 @@ function start(mode) {
   tool = 'house';
   hovered = null;
   lastBuilt = null;
+  bounced = new Set();
+  carsKey = '';
+  $('pops').innerHTML = '';
   message = 'Pick a building, then tap a bright spot beside the road.';
   $('menu').hidden = true;
   $('game').hidden = false;
@@ -97,10 +118,14 @@ function setHovered(index) {
 }
 
 function updateRangeHighlight() {
-  tiles.forEach((el) => el.classList.remove('range-good', 'range-bad'));
+  tiles.forEach((el) => {
+    el.classList.remove('range-good', 'range-bad');
+    el.querySelector('.delta-badge')?.remove();
+  });
   if (!state || state.over || hovered == null) return;
   if (tool !== 'park' && tool !== 'factory') return;
-  if (problemWith(state, tool, hovered)) return;
+  const preview = act(state, tool, hovered);
+  if (!preview.ok) return;
 
   const col = hovered % COLS;
   const row = Math.floor(hovered / COLS);
@@ -108,7 +133,18 @@ function updateRangeHighlight() {
   for (let r = Math.max(0, row - EFFECT_RANGE); r <= Math.min(ROWS - 1, row + EFFECT_RANGE); r++) {
     for (let c = Math.max(0, col - EFFECT_RANGE); c <= Math.min(COLS - 1, col + EFFECT_RANGE); c++) {
       const idx = r * COLS + c;
-      if (idx !== hovered) tiles[idx].classList.add(cls);
+      if (idx === hovered) continue;
+      tiles[idx].classList.add(cls);
+      if (state.tiles[idx]?.type === 'house') {
+        const diff = residents(preview.state, idx) - residents(state, idx);
+        if (diff !== 0) {
+          const badge = document.createElement('span');
+          badge.className = `delta-badge ${diff > 0 ? 'good' : 'bad'}`;
+          badge.setAttribute('aria-hidden', 'true');
+          badge.textContent = diff > 0 ? `+${diff}` : `${diff}`;
+          tiles[idx].append(badge);
+        }
+      }
     }
   }
 }
@@ -118,12 +154,20 @@ function build(index) {
   if (move.ok) {
     const before = stats(state, state.current);
     const after = stats(move.state, state.current);
+    const nextBounced = new Set();
+    state.tiles.forEach((tile, i) => {
+      if (tile?.type === 'house' && residents(move.state, i) !== residents(state, i)) {
+        nextBounced.add(i);
+      }
+    });
     history.push(state);
     state = move.state;
     lastBuilt = index;
+    bounced = nextBounced;
     message = describeChange(before, after);
   } else {
     lastBuilt = null;
+    bounced = new Set();
     message = move.reason;
   }
   render();
@@ -143,8 +187,29 @@ function undo() {
   if (!history.length) return;
   state = history.pop();
   lastBuilt = null;
+  bounced = new Set();
   message = 'Took that back.';
   render();
+}
+
+function showPayoutPop(player, income) {
+  if (income <= 0) return;
+  const targets = [];
+  state.tiles.forEach((tile, idx) => {
+    if (tile?.owner === player && ['house', 'shop', 'factory'].includes(tile.type)) {
+      targets.push(idx);
+    }
+  });
+  const anchor = targets.length ? targets[Math.floor(targets.length / 2)] : Math.floor(ROWS / 2) * COLS + Math.floor(COLS / 2);
+  const col = anchor % COLS;
+  const row = Math.floor(anchor / COLS);
+  const pop = document.createElement('span');
+  pop.className = 'float-pop';
+  pop.textContent = `+$${income}`;
+  pop.style.left = `${((col + 0.5) / COLS) * 100}%`;
+  pop.style.top = `${((row + 0.35) / ROWS) * 100}%`;
+  pop.addEventListener('animationend', () => pop.remove());
+  $('pops').append(pop);
 }
 
 // Time stands still in the menu, behind a dialog, and while the page is out of sight.
@@ -173,8 +238,10 @@ function nextMonth() {
     render();
     return;
   }
+  showPayoutPop(player, income);
   history = [];
   lastBuilt = null;
+  bounced = new Set();
   hovered = null;
   message = state.mode === 'duo'
     ? `${CITY_NAMES[state.current]}, your turn. You have ${BUILDS_PER_TURN} new builds.`
@@ -249,6 +316,41 @@ function onMapKey(event) {
   if (next !== false) tiles[next].focus();
 }
 
+function renderCars() {
+  const nextKey = state.tiles.map((t) => (t?.type === 'road' ? 'R' : '.')).join('');
+  if (nextKey === carsKey) return;
+  carsKey = nextKey;
+
+  const cars = [];
+  const mainRow = Math.floor(ROWS / 2);
+  // 4 lively cars cruising the main highway in opposite lanes.
+  for (let i = 0; i < 4; i++) {
+    const rev = i % 2 === 1;
+    const laneY = ((mainRow + (rev ? 0.36 : 0.64)) / ROWS) * 100;
+    const dur = 9 + i * 2.2;
+    const delay = -(i * 3.1);
+    cars.push(
+      `<span class="car" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};top:${laneY}%;animation:${rev ? 'drive-x-rev' : 'drive-x'} ${dur}s linear ${delay}s infinite"></span>`,
+    );
+  }
+  // Extra vertical road columns spanning at least 4 tiles get a little commuter car too.
+  for (let col = 0; col < COLS; col++) {
+    let run = 0;
+    for (let row = 0; row < ROWS; row++) {
+      if (isRoad(row * COLS + col)) run++;
+    }
+    if (run >= 4) {
+      const rev = col % 2 === 1;
+      const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
+      const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+      cars.push(
+        `<span class="car car-v" style="--car-color:${color};left:${laneX}%;animation:${rev ? 'drive-y-rev' : 'drive-y'} ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+      );
+    }
+  }
+  $('cars').innerHTML = cars.join('');
+}
+
 function render() {
   $('game').dataset.player = state.current;
   renderClock();
@@ -256,6 +358,7 @@ function render() {
   if ($('message').textContent !== message) $('message').textContent = message;
   renderPlayers();
   tiles.forEach(renderTile);
+  renderCars();
   updateRangeHighlight();
   toolButtons.forEach((button, i) => {
     button.setAttribute('aria-pressed', TOOLS[i] === tool);
@@ -265,6 +368,9 @@ function render() {
 }
 
 function renderClock() {
+  const season = SEASONS[state.month];
+  $('game').dataset.season = season.id;
+  $('season').textContent = season.label;
   $('date').textContent = `${MONTHS[state.month]} ${state.year}`;
   $('year').textContent = `Year ${state.year - START_YEAR + 1} of ${MODES[state.mode].years}`;
 
@@ -332,6 +438,7 @@ function renderTile(element, index) {
   if (alt) classes.push('alt');
   if (allowed) classes.push('allowed');
   if (index === lastBuilt) classes.push('just-built');
+  if (bounced.has(index)) classes.push('neighbor-bounce');
   element.className = classes.join(' ');
 
   if (tile?.owner == null) delete element.dataset.player;

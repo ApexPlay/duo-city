@@ -39,11 +39,17 @@
     <header class="bar">
       <h1>Duo City</h1>
       <p class="year-pill"><strong id="date"></strong> <span id="year"></span></p>
+      <span id="season" class="season-pill"></span>
       <button type="button" id="quit" class="quiet">New game</button>
     </header>
     <div id="players" class="players"></div>
     <div class="map-frame">
-      <div id="map" class="map" role="group" aria-label="City map. Use the arrow keys to move around."></div>
+      <div class="map-wrap">
+        <div id="map" class="map" role="group" aria-label="City map. Use the arrow keys to move around."></div>
+        <div id="cars" class="cars-layer" aria-hidden="true"></div>
+        <div class="cloud-layer" aria-hidden="true"></div>
+        <div id="pops" class="pops-layer" aria-hidden="true"></div>
+      </div>
     </div>
     <div class="panel">
       <p id="message" class="message" role="status"></p>
