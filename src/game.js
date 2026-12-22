@@ -21,13 +21,14 @@ export const MODES = {
   duo: { players: 2, years: 12 },
 };
 
+// months: how long it takes to build. Until then a building does nothing.
 export const BUILDINGS = {
-  road: { name: 'Road', cost: 10, help: 'Connects new land. Shared by everyone.' },
-  house: { name: 'House', cost: 50, help: 'Home for 4. Likes parks, dislikes factories.' },
-  shop: { name: 'Shop', cost: 80, jobs: 3, pay: 7, help: '3 jobs that pay $7 a year each.' },
-  factory: { name: 'Factory', cost: 100, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
-  park: { name: 'Park', cost: 40, help: 'Homes nearby gain 2 people.' },
-  school: { name: 'School', cost: 90, jobs: 2, pay: 4, help: '2 jobs ($4/yr). Homes nearby gain 1 person.' },
+  road: { name: 'Road', cost: 10, months: 0, help: 'Connects new land. Shared by everyone.' },
+  house: { name: 'House', cost: 50, months: 3, help: 'Home for 4. Likes parks, dislikes factories.' },
+  shop: { name: 'Shop', cost: 80, months: 4, jobs: 3, pay: 7, help: '3 jobs that pay $7 a year each.' },
+  factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
+  park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people.' },
+  school: { name: 'School', cost: 90, months: 5, jobs: 2, pay: 4, help: '2 jobs ($4/yr). Homes nearby gain 1 person.' },
 };
 export const CLEAR_COST = 10;
 
@@ -72,24 +73,50 @@ export function neighbors(index) {
   return found;
 }
 
-function countNearby(tiles, index, type) {
+// Months since the game began.
+const monthsPlayed = (state) => (state.year - START_YEAR) * MONTHS.length + state.month;
+
+// Everything still being built is finished when the game ends, so a late build is never wasted.
+export function isBuilt(state, tile) {
+  return state.over || tile.ready === undefined || monthsPlayed(state) >= tile.ready;
+}
+
+// The same city with everything finished, to preview what a build will do.
+export function whenFinished(state) {
+  return { ...state, tiles: state.tiles.map((tile) => tile && { type: tile.type, owner: tile.owner }) };
+}
+
+// How much of a building is done, from 0 to 1. monthPart is how much of this month has gone by.
+export function progress(state, tile, monthPart = 0) {
+  if (isBuilt(state, tile)) return 1;
+  return Math.max(0, (monthsPlayed(state) + monthPart - tile.start) / (tile.ready - tile.start));
+}
+
+// Counts finished buildings only.
+function countNearby(state, index, type) {
   const col = index % COLS;
   const row = Math.floor(index / COLS);
   let count = 0;
   for (let r = Math.max(0, row - EFFECT_RANGE); r <= Math.min(ROWS - 1, row + EFFECT_RANGE); r++) {
     for (let c = Math.max(0, col - EFFECT_RANGE); c <= Math.min(COLS - 1, col + EFFECT_RANGE); c++) {
-      if (tiles[r * COLS + c]?.type === type) count++;
+      const tile = state.tiles[r * COLS + c];
+      if (tile?.type === type && isBuilt(state, tile)) count++;
     }
   }
   return count;
 }
 
-export function residents(state, index) {
-  if (state.tiles[index]?.type !== 'house') return 0;
-  const parks = Math.min(MAX_EFFECTS, countNearby(state.tiles, index, 'park'));
-  const factories = Math.min(MAX_EFFECTS, countNearby(state.tiles, index, 'factory'));
-  const schools = Math.min(MAX_EFFECTS, countNearby(state.tiles, index, 'school'));
+// How many people a home here has room for, also while it is still being built.
+export function homeSize(state, index) {
+  const parks = Math.min(MAX_EFFECTS, countNearby(state, index, 'park'));
+  const factories = Math.min(MAX_EFFECTS, countNearby(state, index, 'factory'));
+  const schools = Math.min(MAX_EFFECTS, countNearby(state, index, 'school'));
   return Math.max(0, HOME_BASE + HOME_SWING * (parks - factories) + schools * SCHOOL_BOOST);
+}
+
+export function residents(state, index) {
+  const tile = state.tiles[index];
+  return tile?.type === 'house' && isBuilt(state, tile) ? homeSize(state, index) : 0;
 }
 
 export function stats(state, player) {
@@ -98,7 +125,7 @@ export function stats(state, player) {
   let factoryJobs = 0;
   let schoolJobs = 0;
   state.tiles.forEach((tile, index) => {
-    if (tile?.owner !== player) return;
+    if (tile?.owner !== player || !isBuilt(state, tile)) return;
     if (tile.type === 'house') people += residents(state, index);
     if (tile.type === 'shop') shopJobs += BUILDINGS.shop.jobs;
     if (tile.type === 'factory') factoryJobs += BUILDINGS.factory.jobs;
@@ -125,9 +152,9 @@ export function canAfford(state, tool) {
   return state.money[state.current] >= costOf(tool);
 }
 
-// Simple R/C/I demand levels (0-100) showing what a city needs most.
+// Simple R/C/I demand levels (0-100) showing what a city needs most, counting what is still being built.
 export function demand(state, player) {
-  const { people, jobs } = stats(state, player);
+  const { people, jobs } = stats(whenFinished(state), player);
   let shops = 0;
   let factories = 0;
   state.tiles.forEach((tile) => {
@@ -168,12 +195,20 @@ export function problemWith(state, tool, index) {
   return null;
 }
 
-export function act(state, tool, index) {
+// monthPart is how much of this month has gone by, from 0 to 1.
+export function act(state, tool, index, monthPart = 0) {
   const reason = problemWith(state, tool, index);
   if (reason) return { ok: false, reason };
   const clearing = tool === 'clear';
   const tiles = state.tiles.slice();
   tiles[index] = clearing ? null : { type: tool, owner: tool === 'road' ? null : state.current };
+  const months = BUILDINGS[tool]?.months;
+  if (months) {
+    // Buildings open on the first of a month, so the month they start in counts as one.
+    const now = monthsPlayed(state);
+    tiles[index].start = now + monthPart;
+    tiles[index].ready = now + months;
+  }
   const money = state.money.slice();
   money[state.current] -= costOf(tool);
   return { ok: true, state: { ...state, tiles, money, buildsLeft: state.buildsLeft - 1 } };
