@@ -1515,7 +1515,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   inset: 0;
   width: 100%;
   height: 100%;
-  padding: 6.5rem 2rem 10.5rem;
+  padding: 5.2rem 2rem 7.8rem;
   border-radius: 0;
   box-shadow: none;
   overflow: auto;
@@ -1551,7 +1551,37 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   transition: none;
 }
 
-/* Top edge bar */
+/* Vehicle, boat, and pedestrian sizes locked to tile size so they stay proportional at every zoom */
+:not([data-view="iso"]) .car {
+  width: calc(var(--tile-px) * 0.34);
+  height: calc(var(--tile-px) * 0.17);
+  border-radius: calc(var(--tile-px) * 0.06);
+}
+:not([data-view="iso"]) .car.car-v {
+  width: calc(var(--tile-px) * 0.17);
+  height: calc(var(--tile-px) * 0.34);
+}
+:not([data-view="iso"]) .car.semi {
+  width: calc(var(--tile-px) * 0.68);
+  height: calc(var(--tile-px) * 0.21);
+  border-radius: calc(var(--tile-px) * 0.045);
+}
+:not([data-view="iso"]) .car.car-v.semi {
+  width: calc(var(--tile-px) * 0.21);
+  height: calc(var(--tile-px) * 0.68);
+}
+.game .boat {
+  width: calc(var(--tile-px) * 0.38);
+  height: calc(var(--tile-px) * 0.52);
+}
+:not([data-view="iso"]) .person {
+  --person: max(4px, calc(var(--tile-px) * 0.24));
+}
+:not([data-view="iso"]) .progress {
+  width: max(22px, calc(var(--tile-px) - 4px));
+}
+
+/* Top edge bar: single sleek row on desktop */
 .game > .bar {
   position: fixed;
   top: 0;
@@ -1559,30 +1589,33 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   right: 0;
   z-index: 30;
   margin: 0;
-  padding: .4rem .7rem;
+  padding: .36rem .75rem;
   gap: .35rem .5rem;
   background: color-mix(in srgb, var(--card) 92%, transparent);
   backdrop-filter: blur(8px);
   border-bottom: 1.5px solid var(--line);
   box-shadow: 0 3px 12px rgb(44 36 24 / .12);
+  align-items: center;
   flex-wrap: wrap;
 }
-.game > .bar .brand h1 { font-size: 1.1rem; }
-.game > .bar .version { font-size: .72rem; }
+.game > .bar .brand h1 { font-size: 1.05rem; }
+.game > .bar .brand .version { display: none; }
+.game > .bar .year-pill { margin-right: auto; font-size: .85rem; }
+.game > .bar .quiet { padding: .24rem .6rem; font-size: .82rem; }
 
 .zoom-controls {
   display: inline-flex;
   align-items: center;
-  gap: .2rem;
+  gap: .15rem;
   background: var(--card-warm);
   border: 1.5px solid var(--line);
   border-radius: 999px;
-  padding: .1rem;
+  padding: .08rem;
 }
 .zoom-controls button {
-  padding: .18rem .52rem;
-  min-width: 28px;
-  font-size: .8rem;
+  padding: .16rem .5rem;
+  min-width: 26px;
+  font-size: .78rem;
   font-weight: 700;
   border: 0;
   border-radius: 999px;
@@ -1593,7 +1626,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 /* Floating top-left player stats strip */
 .game > .players {
   position: fixed;
-  top: 3.15rem;
+  top: 2.9rem;
   left: .6rem;
   z-index: 25;
   margin: 0;
@@ -1602,8 +1635,8 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   pointer-events: auto;
 }
 .game > .players .player {
-  padding: .3rem .6rem;
-  font-size: .82rem;
+  padding: .28rem .58rem;
+  font-size: .8rem;
   background: color-mix(in srgb, var(--card) 92%, transparent);
   backdrop-filter: blur(6px);
   box-shadow: 0 3px 10px rgb(44 36 24 / .14);
@@ -1612,7 +1645,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 /* Floating top-right town news banner */
 .game > .news {
   position: fixed;
-  top: 3.15rem;
+  top: 2.9rem;
   right: .6rem;
   z-index: 25;
   margin: 0;
@@ -1622,7 +1655,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   box-shadow: 0 3px 10px rgb(44 36 24 / .14);
 }
 
-/* Bottom edge dock */
+/* Bottom edge dock: compact 3-column horizontal bar on desktop */
 .game > .panel {
   position: fixed;
   left: 0;
@@ -1630,8 +1663,8 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   bottom: 0;
   z-index: 30;
   margin: 0;
-  padding: .4rem .7rem calc(.45rem + env(safe-area-inset-bottom, 0px));
-  background: color-mix(in srgb, var(--card) 93%, transparent);
+  padding: .42rem .75rem calc(.45rem + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--card) 94%, transparent);
   backdrop-filter: blur(8px);
   border-top: 1.5px solid var(--line);
   border-radius: 14px 14px 0 0;
@@ -1640,16 +1673,42 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   overflow-y: auto;
 }
 
+@media (min-width: 860px) {
+  .game > .panel {
+    display: grid;
+    grid-template-columns: minmax(14rem, 17.5rem) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "msg tabs turn"
+      "demand tools clock";
+    gap: .28rem .85rem;
+    align-items: center;
+  }
+  .game > .panel .msg-wrap { grid-area: msg; margin: 0; }
+  .game > .panel .demand { grid-area: demand; margin: 0; }
+  .game > .panel .tool-tabs { grid-area: tabs; margin: 0; }
+  .game > .panel .tools { grid-area: tools; margin: 0; }
+  .game > .panel .upgrades { grid-area: tools; margin: 0; }
+  .game > .panel .turn { grid-area: turn; margin: 0; justify-content: flex-end; }
+  .game > .panel .clock { grid-area: clock; margin: 0; min-width: 10.5rem; }
+  .game > .panel .message { font-size: .8rem; line-height: 1.25; }
+}
+
 .game > .panel .tools {
-  overflow-x: auto;
+  display: flex;
   flex-wrap: nowrap;
-  padding-bottom: .15rem;
+  gap: .4rem;
+  overflow-x: auto;
+  padding-bottom: .12rem;
   scrollbar-width: thin;
 }
 .game > .panel .tool {
-  flex: 0 0 auto;
-  min-width: 4.6rem;
+  flex: 1 1 0;
+  min-width: 5rem;
+  padding: .3rem .38rem;
 }
+.game > .panel .tool svg { width: 28px; height: 28px; }
+.game > .panel .tool span { font-size: .74rem; }
+.game > .panel .tool small { font-size: .68rem; }
 
 /* Keep turn handoff banner centered over the visible screen */
 .game .turn-banner {
@@ -1660,8 +1719,8 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   z-index: 40;
 }
 
-@media (max-width: 720px) {
-  .game .map-frame { padding: 7.5rem 1rem 12.5rem; }
-  .game > .players { top: 4.8rem; }
+@media (max-width: 859px) {
+  .game .map-frame { padding: 7rem 1rem 12.5rem; }
+  .game > .players { top: 4.65rem; }
   .game > .news { top: auto; bottom: 13rem; left: .6rem; right: .6rem; max-width: none; }
 }
