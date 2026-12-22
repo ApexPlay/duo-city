@@ -669,6 +669,29 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   width: 1.7%;
   height: 3.4%;
 }
+/* Semi-trucks: a long pale trailer with a colored cab at the leading end */
+.car.semi {
+  width: 6.4%;
+  height: 2.7%;
+  border-radius: 3px;
+  background: #eceae2;
+}
+.car.car-v.semi {
+  width: 2.1%;
+  height: 7.4%;
+}
+.car.semi::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0 solid #3a3f3a;
+  border-radius: inherit;
+  background: var(--car-color, #e05a3a);
+}
+.semi.cab-right::after { left: 72%; border-left-width: 1.5px; }
+.semi.cab-left::after { right: 72%; border-right-width: 1.5px; }
+.semi.cab-bottom::after { top: 72%; border-top-width: 1.5px; }
+.semi.cab-top::after { bottom: 72%; border-bottom-width: 1.5px; }
 @keyframes drive-x {
   from { left: -4%; }
   to { left: 104%; }
@@ -1005,6 +1028,11 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   height: 1.65%;
   border-radius: 4px;
   transform: translate(-50%, -50%) rotate(var(--rot, 26.5deg));
+}
+.car.car-iso.semi {
+  width: 5.2%;
+  height: 2.1%;
+  border-radius: 3px;
 }
 @keyframes drive-iso {
   from { left: var(--x0); top: var(--y0); opacity: 0; }

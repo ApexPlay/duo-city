@@ -17,6 +17,7 @@ const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
 const TOOLS = [...Object.keys(BUILDINGS), 'clear'];
 const CAR_COLORS = ['#2e6bd9', '#d9532f', '#e8b325', '#f2f0e6', '#3d9970'];
+const SEMI_CHANCE = 0.15; // The rest of the traffic is cars.
 
 const SEASONS = [
   { id: 'winter', label: 'Winter' },
@@ -42,6 +43,7 @@ let hovered = null;
 let fresh = []; // Tiles that just changed, which pop into view.
 let bounced = [];
 let carsKey = '';
+const semis = new Map(); // Which spots in traffic hold a semi-truck right now.
 let barsHtml = '';
 let message = '';
 let monthMs = 0; // How much of the current month has gone by.
@@ -396,6 +398,22 @@ function onMapKey(event) {
   if (next !== false) tiles[next].focus();
 }
 
+const rollSemi = () => Math.random() < SEMI_CHANCE;
+
+// Keeps what drives in a spot when the map is redrawn, so nothing changes shape mid-road.
+// `cab` is the end of the truck that leads: right, left, top or bottom.
+function vehicleAttrs(spot, classes, cab) {
+  if (!semis.has(spot)) semis.set(spot, rollSemi());
+  return `class="car ${classes} cab-${cab}${semis.get(spot) ? ' semi' : ''}" data-spot="${spot}"`;
+}
+
+// Each trip ends off the map, so that is where the next car or semi-truck is picked.
+function onTripEnd(event) {
+  const { spot } = event.target.dataset;
+  semis.set(spot, rollSemi());
+  event.target.classList.toggle('semi', semis.get(spot));
+}
+
 function renderCars() {
   const nextKey = `${view}:${state.tiles.map((t) => (t?.type === 'road' ? 'R' : '.')).join('')}`;
   if (nextKey === carsKey) return;
@@ -417,7 +435,7 @@ function renderCars() {
       const dur = 9 + i * 2.2;
       const delay = -(i * 3.1);
       cars.push(
-        `<span class="car car-iso" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:26.5deg;animation:drive-iso ${dur}s linear ${delay}s infinite"></span>`,
+        `<span ${vehicleAttrs(`main-${i}`, 'car-iso', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:26.5deg;animation:drive-iso ${dur}s linear ${delay}s infinite"></span>`,
       );
     }
     for (let col = 0; col < COLS; col++) {
@@ -432,7 +450,7 @@ function renderCars() {
         const [x1, y1] = pct(laneC, rev ? -0.05 : ROWS + 0.05);
         const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
         cars.push(
-          `<span class="car car-iso" style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:-26.5deg;animation:drive-iso ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+          `<span ${vehicleAttrs(`col-${col}`, 'car-iso', rev ? 'right' : 'left')} style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:-26.5deg;animation:drive-iso ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
         );
       }
     }
@@ -444,7 +462,7 @@ function renderCars() {
       const dur = 9 + i * 2.2;
       const delay = -(i * 3.1);
       cars.push(
-        `<span class="car" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};top:${laneY}%;animation:${rev ? 'drive-x-rev' : 'drive-x'} ${dur}s linear ${delay}s infinite"></span>`,
+        `<span ${vehicleAttrs(`main-${i}`, 'car-h', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};top:${laneY}%;animation:${rev ? 'drive-x-rev' : 'drive-x'} ${dur}s linear ${delay}s infinite"></span>`,
       );
     }
     // Extra vertical road columns spanning at least 4 tiles get a little commuter car too.
@@ -458,7 +476,7 @@ function renderCars() {
         const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
         const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
         cars.push(
-          `<span class="car car-v" style="--car-color:${color};left:${laneX}%;animation:${rev ? 'drive-y-rev' : 'drive-y'} ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+          `<span ${vehicleAttrs(`col-${col}`, 'car-v', rev ? 'top' : 'bottom')} style="--car-color:${color};left:${laneX}%;animation:${rev ? 'drive-y-rev' : 'drive-y'} ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
         );
       }
     }
@@ -670,6 +688,7 @@ document.querySelectorAll('[data-mode]').forEach((button) => {
   button.addEventListener('click', () => start(button.dataset.mode));
 });
 $('map').addEventListener('keydown', onMapKey);
+$('cars').addEventListener('animationiteration', onTripEnd);
 $('undo').addEventListener('click', undo);
 $('view-toggle').addEventListener('click', toggleView);
 $('sound-toggle').addEventListener('click', toggleSound);
