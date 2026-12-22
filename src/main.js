@@ -3,7 +3,7 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST,
-  act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working,
+  act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working,
 } from './game.js';
 import {
   ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterIso, waterPicture,
@@ -935,19 +935,29 @@ function checkNews() {
   }
 }
 
+let demandHelpOpen = false;
+const DEMAND_HELP = 'Each bar shows how much your city wants that building next, from 15 to 100. '
+  + 'Homes: high when there are more jobs than people. '
+  + 'Shops and Factories: high when there are more people than jobs, or when you have fewer of that kind than the other. '
+  + 'Tall bar (past the 85 mark): build it soon. Around 50: about right. Short bar: you have enough for now.';
+
 function renderDemand() {
   const { homes, shops, factories } = demand(state, state.current);
   const bars = [
-    { key: 'homes', label: 'Homes', value: homes, cls: 'd-homes' },
-    { key: 'shops', label: 'Shops', value: shops, cls: 'd-shops' },
-    { key: 'factories', label: 'Factories', value: factories, cls: 'd-factories' },
+    { label: 'Homes', value: homes, cls: 'd-homes' },
+    { label: 'Shops', value: shops, cls: 'd-shops' },
+    { label: 'Factories', value: factories, cls: 'd-factories' },
   ];
+  const refocus = $('demand').contains(document.activeElement) && document.activeElement.classList.contains('demand-help');
   $('demand').innerHTML = bars.map(({ label, value, cls }) => `
-    <div class="demand-item" title="${label} demand: ${value}%">
+    <div class="demand-item" title="${label} demand: ${value}%. ${value >= 85 ? 'High: build some soon.' : value >= 50 ? 'About right.' : 'Low: enough for now.'}">
       <span class="demand-label">${label}</span>
-      <span class="demand-track" aria-hidden="true"><i class="demand-fill ${cls}" style="width:${value}%"></i></span>
-    </div>`).join('');
+      <span class="demand-track" aria-hidden="true"><i class="demand-mark" style="left:50%"></i><i class="demand-mark" style="left:85%"></i><i class="demand-fill ${cls}" style="width:${value}%"></i></span>
+    </div>`).join('') + `
+    <button type="button" class="demand-help" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">What do the bars mean?</button>
+    <p id="demand-legend" class="demand-legend" ${demandHelpOpen ? '' : 'hidden'}>${DEMAND_HELP}</p>`;
   $('demand').setAttribute('aria-label', `City demand: Homes ${homes}%, Shops ${shops}%, Factories ${factories}%`);
+  if (refocus) $('demand').querySelector('.demand-help').focus();
 }
 
 function renderClock() {
@@ -965,9 +975,23 @@ function renderClock() {
   });
 }
 
+let openTip = null; // Which income tooltip a tap or key press opened, e.g. "money-0"; kept across re-renders.
+
+const tipLines = (parts, empty) => parts.length
+  ? `<ul>${parts.map(({ label, amount }) => `<li><span>${label}</span> <b>+${amount}</b></li>`).join('')}</ul>`
+  : `<p>${empty}</p>`;
+
+function tipFor(id, text, html) {
+  return `<span class="tip-wrap${openTip === id ? ' open' : ''}">
+    <button type="button" class="tip-btn" data-tip="${id}" aria-describedby="tip-${id}" aria-expanded="${openTip === id}">${text}</button>
+    <span class="tip" role="tooltip" id="tip-${id}">${html}</span></span>`;
+}
+
 function renderPlayers() {
+  const focused = document.activeElement?.dataset?.tip;
   $('players').innerHTML = state.money.map((money, player) => {
     const { people, jobs, income, score } = stats(state, player);
+    const parts = incomeBreakdown(state, player);
     const { coal, iron, supplied } = supply(state, player);
     const mines = coal + iron
       ? `<p class="mines-row">${state.mode === 'duo' ? 'Shared mines' : 'Mines'}: ${coal} coal, ${iron} iron${supplied ? ` <strong>+$${supplied * SUPPLY_BONUS}/year</strong>` : ''}</p>`
@@ -999,14 +1023,29 @@ function renderPlayers() {
         </div>
         <p class="builds-row">${pips}<span>${builds}</span></p>
         <dl>
-          <div><dt>Money</dt><dd>$${money} <small>+$${income}/year</small></dd></div>
+          <div><dt>Money</dt><dd>${tipFor(`money-${player}`, `$${money} <small>+$${income}/year</small>`, `<strong>Each year you earn</strong>${tipLines(parts.money, 'No income yet. Build homes and jobs.').replaceAll('<b>+', '<b>+$')}`)}</dd></div>
           <div><dt>People</dt><dd>${people}</dd></div>
           <div><dt>Jobs</dt><dd>${jobs}</dd></div>
-          <div><dt>Points</dt><dd>${score}</dd></div>
+          <div><dt>Points</dt><dd>${tipFor(`points-${player}`, `${score}`, `<strong>Points come from</strong>${tipLines(parts.score, 'No points yet.')}`)}</dd></div>
         </dl>${mines}${wheat}
       </section>`;
   }).join('');
+  if (focused) $('players').querySelector(`[data-tip="${focused}"]`)?.focus();
 }
+
+$('players').addEventListener('click', (event) => {
+  const button = event.target.closest('.tip-btn');
+  openTip = button && openTip !== button.dataset.tip ? button.dataset.tip : null;
+  renderPlayers();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && openTip) { openTip = null; renderPlayers(); }
+});
+$('demand').addEventListener('click', (event) => {
+  if (!event.target.closest('.demand-help')) return;
+  demandHelpOpen = !demandHelpOpen;
+  renderDemand();
+});
 
 function isRoad(index) {
   return state.tiles[index]?.type === 'road';

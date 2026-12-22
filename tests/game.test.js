@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, ORES, ORE_ODDS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS, UPGRADES,
-  START_MONEY, START_YEAR, UPGRADE_COST, act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains,
+  START_MONEY, START_YEAR, UPGRADE_COST, act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, incomeBreakdown, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains,
   CITY_LEVELS, PLANTS, WITHER_MONTHS, cityLevel, lockedReason, refreshLevels, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
 } from '../src/game.js';
 
@@ -807,4 +807,19 @@ test('every tool has its own key, and none is a zoom key', async () => {
   assert.ok(keys.length > 0 && tools.includes("'clear', 'levelup'"));
   assert.ok(!/[+_)]/.test(keys), 'a tool key is also a zoom key');
   assert.equal(new Set(keys).size, keys.length);
+});
+
+test('the income breakdown parts add up exactly to stats income and score', () => {
+  let state = newGame('solo');
+  assert.equal(incomeBreakdown(state, 0).money.length, 0);
+  state = withTiles(state, [[1, 1, 'house'], [1, 2, 'apartment'], [1, 3, 'shop'], [1, 4, 'factory'], [2, 1, 'bank'], [2, 2, 'farm'], [2, 3, 'windmill']]);
+  state = { ...state, tiles: state.tiles.map((t) => (t ? { ...t, built: true } : t)) };
+  for (const year of [START_YEAR, START_YEAR + 1, START_YEAR + 2]) {
+    const s = { ...state, year };
+    const b = incomeBreakdown(s, 0);
+    const { income, score } = stats(s, 0);
+    assert.equal(b.money.reduce((n, p) => n + p.amount, 0), income);
+    assert.equal(b.score.reduce((n, p) => n + p.amount, 0), score);
+    assert.ok(b.money.every((p) => p.amount > 0 && p.label));
+  }
 });

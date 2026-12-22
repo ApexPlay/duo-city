@@ -410,7 +410,8 @@ export function grinding(state, player) {
 // Better paid jobs fill up first.
 const WORKPLACES = Object.values(BUILDINGS).filter(({ jobs }) => jobs).sort((a, b) => b.pay - a.pay);
 
-export function stats(state, player) {
+// Everything income and score are made of, as labelled parts. Yearly income is the sum of the money parts, points the sum of the score parts.
+export function incomeBreakdown(state, player) {
   let people = 0;
   const ev = currentEvent(state);
   const open = new Map(WORKPLACES.map((building) => [building, 0]));
@@ -425,14 +426,36 @@ export function stats(state, player) {
   });
   let jobs = 0;
   let workers = 0;
-  let income = people * TAX_PER_PERSON + supply(state, player).supplied * SUPPLY_BONUS + grinding(state, player).income + eventBonus;
-  for (const [{ pay }, count] of open) {
+  const pay = new Map();
+  for (const [building, count] of open) {
     const hired = Math.min(people - workers, count);
     jobs += count;
     workers += hired;
-    income += hired * pay;
+    if (hired) pay.set(building.name, (pay.get(building.name) ?? 0) + hired * building.pay);
   }
-  return { people, jobs, workers, income, score: people * 10 + workers * 5 };
+  const money = [{ label: 'Taxes from homes', amount: people * TAX_PER_PERSON }];
+  for (const [name, amount] of pay) money.push({ label: `Pay from ${name} jobs`, amount });
+  money.push(
+    { label: 'Mine bonus', amount: supply(state, player).supplied * SUPPLY_BONUS },
+    { label: 'Grinding wheat', amount: grinding(state, player).income },
+    { label: ev ? ev.title : 'Event bonus', amount: eventBonus },
+  );
+  const score = [
+    { label: 'People x10', amount: people * 10 },
+    { label: 'Workers x5', amount: workers * 5 },
+  ];
+  return {
+    people, jobs, workers,
+    money: money.filter(({ amount }) => amount),
+    score: score.filter(({ amount }) => amount),
+    income: money.reduce((sum, { amount }) => sum + amount, 0),
+    points: score.reduce((sum, { amount }) => sum + amount, 0),
+  };
+}
+
+export function stats(state, player) {
+  const { people, jobs, workers, income, points } = incomeBreakdown(state, player);
+  return { people, jobs, workers, income, score: points };
 }
 
 // owned: the upgrades of the city that pays.

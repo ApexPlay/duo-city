@@ -1788,3 +1788,29 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .minimap-card canvas { width: 96px; height: 96px; }
   .minimap-legend { display: none; }
 }
+
+/* Income tooltips and demand legend */
+.tip-wrap { position: relative; display: inline-block; }
+.tip-btn {
+  font: inherit; font-weight: inherit; color: inherit; background: none; border: 0; border-bottom: 1px dotted var(--soft);
+  padding: 0; cursor: help; text-align: left;
+}
+.tip-btn:focus-visible { outline: 3px solid var(--city, #3f9c54); outline-offset: 2px; border-radius: 4px; }
+.tip {
+  display: none; position: absolute; right: 0; top: 100%; z-index: 20; min-width: 12rem; margin-top: .25rem;
+  padding: .45rem .6rem; background: var(--card, #fff); color: inherit; border: 2px solid var(--line);
+  border-radius: 10px; box-shadow: 0 3px 0 var(--line); font-size: .8rem; font-weight: 600; text-align: left; white-space: nowrap;
+}
+.tip-wrap:hover .tip, .tip-wrap:focus-within .tip, .tip-wrap.open .tip { display: block; }
+.tip ul { list-style: none; margin: .2rem 0 0; padding: 0; }
+.tip li { display: flex; justify-content: space-between; gap: 1rem; }
+.tip p { margin: .2rem 0 0; }
+.demand-track { position: relative; }
+.demand-mark { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(0, 0, 0, .35); z-index: 1; }
+.demand-help {
+  grid-column: 1 / -1; font: inherit; font-size: .72rem; font-weight: 700; color: var(--soft); background: none;
+  border: 0; padding: 0; text-align: left; text-decoration: underline dotted; cursor: help;
+}
+.demand-help:focus-visible { outline: 3px solid var(--city, #3f9c54); outline-offset: 2px; }
+.demand-legend { grid-column: 1 / -1; margin: 0; font-size: .78rem; line-height: 1.35; color: var(--soft); }
+.demand-legend[hidden] { display: none; }
