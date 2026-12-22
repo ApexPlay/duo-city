@@ -35,6 +35,12 @@ for (const file of shipped) {
   }
 }
 
+// The version players see on the menu must be the real one.
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+const shown = readFileSync('index.html', 'utf8').match(/id="version"[^>]*>Version ([^<]*)</)?.[1];
+if (!/^\d+\.\d+\.\d+$/.test(version)) problems.push(`package.json needs a version like 1.2.3, not ${version}`);
+if (shown !== version) problems.push(`index.html shows version ${shown}, but package.json says ${version}`);
+
 const totalKb = shipped.reduce((sum, file) => sum + statSync(file).size, 0) / 1024;
 if (totalKb > MAX_TOTAL_KB) problems.push(`The game is ${totalKb.toFixed(0)} KB, over the ${MAX_TOTAL_KB} KB budget.`);
 
