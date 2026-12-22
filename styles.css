@@ -669,21 +669,17 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   width: 1.7%;
   height: 3.4%;
 }
-@keyframes drive-x {
-  from { left: -4%; }
-  to { left: 104%; }
+@keyframes drive-seg-x {
+  0% { left: var(--start); opacity: 0; }
+  6% { opacity: 1; }
+  94% { opacity: 1; }
+  100% { left: var(--end); opacity: 0; }
 }
-@keyframes drive-x-rev {
-  from { left: 104%; }
-  to { left: -4%; }
-}
-@keyframes drive-y {
-  from { top: -4%; }
-  to { top: 104%; }
-}
-@keyframes drive-y-rev {
-  from { top: 104%; }
-  to { top: -4%; }
+@keyframes drive-seg-y {
+  0% { top: var(--start); opacity: 0; }
+  6% { opacity: 1; }
+  94% { opacity: 1; }
+  100% { top: var(--end); opacity: 0; }
 }
 
 /* Ambient SVG micro-animations */
@@ -1062,13 +1058,17 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .d-shops { background: #e09822; }
 .d-factories { background: #5a7fa6; }
 
-/* Balanced grid for 8 tools (Road, House, Apartment, Shop, Factory, Park, School, Clear) */
-.tools { grid-template-columns: repeat(4, 1fr); }
+/* Balanced grid for 10 tools (Road, House, Apartment, Shop, Factory, Park, School, Farm, Mine, Clear) */
+.tools { grid-template-columns: repeat(5, 1fr); }
 @media (min-width: 56rem) {
-  .tools { grid-template-columns: repeat(4, 1fr); gap: .32rem; }
+  .tools { grid-template-columns: repeat(5, 1fr); gap: .32rem; }
   .tool svg { width: 2rem; height: 2rem; }
   .tool span, .tool small { font-size: .72rem; }
 }
+
+/* Coal and iron mines, below a city's numbers */
+.mines-row { margin-top: .25rem; font-size: .82rem; color: var(--soft); }
+.mines-row strong { color: #2f6b31; }
 
 /* End-of-game score growth sparkline */
 .growth-chart {

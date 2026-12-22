@@ -11,19 +11,23 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - The clock stops while a pop-up is open or the page is out of sight.
 - Each year you can build up to 3 things, always next to a road.
 - Things you don't have enough money for yet are gray, and light up when you can pay for them.
-- Buildings take time: a park 2 months, a home 3, a shop 4, a school 5, and a factory or an apartment 6. A bar under
+- Buildings take time: a park 2 months, a home 3, a shop 4, a farm 3, a school 5, a mine 5, and a factory or an apartment 6. A bar under
   each one shows how far along it is, and it does nothing until it is ready. Roads are ready right
   away. Anything unfinished when the game ends is finished for the final score.
 - Homes bring people: a house has room for 4 and costs $50, an apartment has room for 8 and costs $140.
-- Shops, factories, and schools give them jobs. People and jobs both earn money, paid a little every month.
+- Shops, factories, schools, farms, and mines give them jobs. People and jobs both earn money, paid a little every month.
 - Parks (+2) and schools (+1) add people to homes within 2 tiles, and factories (-2) take some away, no matter who owns them.
+- Every game has a new map with small patches of crops, coal and iron, at least 3 tiles from the main road.
+  Only a farm fits on crops, and only a mine on coal or iron. Both need a road next to them, and roads go around patches.
+- A coal mine and an iron mine together earn a factory $60 a year extra. Two factories need two of each mine.
+  With 2 players the cities share: every pair of mines supplies one factory in each city, whoever built them.
 - A demand meter shows whether your town wants more homes, shops, or factories. It counts what is still being built.
 - Points are 10 for each person and 5 for each person with a job.
 - **1 player:** 20 years, with stars at 300, 600 and 900 points.
 - **2 players:** share the screen for 12 years. Blue City builds from January to June and
   Red City from July to December. The most points wins.
 
-Keys: arrows move around the map, Enter builds, and 1 to 8 pick a tool. Use the header toggles to switch `2.5D` / `Flat` view or `SFX` / `Muted`.
+Keys: arrows move around the map, Enter builds, and 1 to 9 and 0 pick a tool. Use the header toggles to switch `2.5D` / `Flat` view or `SFX` / `Muted`.
 
 ## Work on it
 
