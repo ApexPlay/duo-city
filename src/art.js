@@ -506,6 +506,64 @@ function mountain() {
 export const mountainPicture = () => `<svg viewBox="0 0 40 40" aria-hidden="true">${mountain()}</svg>`;
 export const mountainIso = () => `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${mountain()}</svg>`;
 
+// Drawn over a park, so its owner's color stays clear when the park withers.
+export const parkEdge = () => `<svg viewBox="0 0 40 40" aria-hidden="true" class="park-edge">
+    <rect x="3.5" y="3.5" width="33" height="33" rx="4.5" fill="none" stroke="var(--city)" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <path fill="var(--city)" d="M4.5 34.2h8v2a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1z"/></svg>`;
+
+export const parkEdgeIso = () => `<svg viewBox="0 0 100 50" aria-hidden="true" class="park-edge">
+    <polygon points="50,4.5 91,25 50,45.5 9,25" fill="none" stroke="var(--city)" stroke-width="2" stroke-dasharray="5 4"/></svg>`;
+
+// Trees and flowers, each drawn upright from the spot [x, y] where it stands on a 100 by 100 tile.
+const shade = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r / 3}" fill="#2c3327" opacity=".16"/>`;
+const PETALS = ['#ff8fab', '#ffd95a', '#fff', '#b79af0', '#ff9a62'];
+
+const PLANT_ART = {
+  trees: {
+    spots: [[34, 50], [70, 66], [32, 90]],
+    draw: (x, y) => `${shade(x, y, 13)}
+      <path stroke="#7a5436" stroke-width="4.5" stroke-linecap="round" d="M${x} ${y - 1}v-12"/>
+      <circle cx="${x}" cy="${y - 23}" r="14" fill="var(--leaf-dark, #3a8745)"/>
+      <circle cx="${x - 2.5}" cy="${y - 26}" r="10" fill="var(--leaf-mid, #52a858)"/>
+      <circle cx="${x - 5}" cy="${y - 29}" r="4.4" fill="var(--leaf-light, #7bc670)"/>
+      <path class="snow-cap" fill="#f7fbff" d="M${x - 12} ${y - 28}a13 11 0 0 1 24 0q-6-4-12-1-6 2-12 1z"/>`,
+  },
+  pines: {
+    spots: [[66, 48], [32, 64], [70, 92]],
+    draw: (x, y) => `${shade(x, y, 11)}
+      <path stroke="#7a5436" stroke-width="4" stroke-linecap="round" d="M${x} ${y - 1}v-8"/>
+      <path fill="var(--pine-dark, #2f7d49)" d="M${x} ${y - 32}l13 25h-26z"/>
+      <path fill="var(--pine-mid, #459d5c)" d="M${x} ${y - 41}l10 21h-20z"/>
+      <path class="snow-cap" fill="#f7fbff" d="M${x} ${y - 41}l6 12q-3 2-6 0t-6 0z"/>`,
+  },
+  flowers: {
+    spots: [[24, 36], [56, 30], [80, 48], [40, 60], [66, 74], [22, 84], [48, 92], [84, 90]],
+    draw: (x, y, i) => `
+      <path fill="none" stroke="#5c9a45" stroke-width="2" stroke-linecap="round" d="M${x} ${y}v-9M${x} ${y - 1}l-4-4M${x} ${y - 1}l4-4"/>
+      <path stroke="${PETALS[i % PETALS.length]}" stroke-width="5" stroke-linecap="round" d="M${x - 3} ${y - 14}h6M${x} ${y - 17}v6"/>
+      <circle cx="${x}" cy="${y - 14}" r="2" fill="#e09a2b"/>`,
+  },
+};
+
+// Every other tile is mirrored, so the plants look less alike. The farthest ones are drawn first.
+function plantShapes(kind, index, place) {
+  const { spots, draw } = PLANT_ART[kind];
+  return spots.map(([x, y]) => place(index % 2 ? 100 - x : x, y))
+    .sort((a, b) => a[1] - b[1])
+    .map(([x, y], i) => draw(x, y, i + index)).join('');
+}
+
+export function plants(kind, index) {
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="plants">${
+    plantShapes(kind, index, (x, y) => [x, y])}</svg>`;
+}
+
+// The same plants standing on the diamond, which is the lower half of this picture.
+export function plantsIso(kind, index) {
+  return `<svg viewBox="0 -50 100 100" aria-hidden="true" class="plants">${
+    plantShapes(kind, index, (x, y) => [50 + (x - y) / 2, (x + y) / 4])}</svg>`;
+}
+
 // Deterministic tiny grass details so empty land feels lively without randomness.
 export function meadow(index) {
   const seed = (index * 37 + 13) % 19;
