@@ -20,12 +20,13 @@
       </button>
       <button type="button" class="mode" data-mode="duo">
         <strong>2 players</strong>
-        <span>Take turns on this screen. The bigger city after 12 years wins.</span>
+        <span>Each year, take 6 months each on this screen. The bigger city after 12 years wins.</span>
       </button>
     </div>
     <section class="rules" aria-label="How to play">
+      <p>Time moves by itself: a month takes 5 seconds, so a new year starts every minute.</p>
       <p>Build up to 3 things a year, always next to a road.</p>
-      <p>Homes bring people. Shops and factories give them jobs. Both earn money when the year ends.</p>
+      <p>Homes bring people. Shops and factories give them jobs. Both earn money when your turn ends.</p>
       <p>Parks help every home nearby, and factories bother them, even across city lines.</p>
     </section>
   </main>
@@ -33,7 +34,7 @@
   <main id="game" class="game" hidden>
     <header class="bar">
       <h1>Duo City</h1>
-      <p id="year"></p>
+      <p><strong id="date"></strong> <span id="year"></span></p>
       <button type="button" id="quit" class="quiet">New game</button>
     </header>
     <div id="players" class="players"></div>
@@ -43,7 +44,10 @@
       <div id="tools" class="tools" role="group" aria-label="Things to build"></div>
       <div class="turn">
         <button type="button" id="undo" class="quiet">Undo</button>
-        <button type="button" id="end" class="primary">End year</button>
+        <div class="clock">
+          <p id="countdown"></p>
+          <div id="months" class="months" aria-hidden="true"></div>
+        </div>
       </div>
     </div>
   </main>
