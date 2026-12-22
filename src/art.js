@@ -507,9 +507,9 @@ const PICTURES = {
 export function waterPicture(index = 0) {
   const shift = (index * 7) % 10;
   return `<svg viewBox="0 0 40 40" aria-hidden="true" class="water-svg">
-    <rect width="40" height="40" fill="var(--river-bank, #7ab76e)"/>
-    <rect x="4" width="32" height="40" fill="var(--river-edge, #59b2d4)"/>
-    <rect x="7" width="26" height="40" fill="var(--river-fill, #70c7e6)"/>
+    <rect width="40" height="40" fill="var(--river-bank, #7d9e58)"/>
+    <rect x="4" width="32" height="40" fill="var(--river-edge, #569ab8)"/>
+    <rect x="7" width="26" height="40" fill="var(--river-fill, #70b2ce)"/>
     <path class="pond-glint" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"
       d="M12 ${10 + shift}c2-1.2 4-1.2 6 0M22 ${24 - shift / 2}c2-1.2 4-1.2 6 0"/>
     <path class="pond-glint pond-glint-b" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".55"
@@ -520,14 +520,14 @@ export function waterPicture(index = 0) {
 export function bridgePicture(links = [false, true, false, true]) {
   const arms = ROAD_ARMS.filter((_, side) => links[side]).join('') || 'M20 20h.01';
   return `<svg viewBox="0 0 40 40" aria-hidden="true">
-    <rect width="40" height="40" fill="var(--river-bank, #7ab76e)"/>
-    <rect x="4" width="32" height="40" fill="var(--river-edge, #59b2d4)"/>
-    <rect x="7" width="26" height="40" fill="var(--river-fill, #70c7e6)"/>
-    <path fill="none" stroke="#b9ad92" stroke-width="29" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#dfd5be" stroke-width="25" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#646a78" stroke-width="20" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#737988" stroke-width="17" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#f7e7ae" stroke-width="2" stroke-linecap="round" stroke-dasharray="4.5 5.5" d="${arms}"/>
+    <rect width="40" height="40" fill="var(--river-bank, #7d9e58)"/>
+    <rect x="4" width="32" height="40" fill="var(--river-edge, #569ab8)"/>
+    <rect x="7" width="26" height="40" fill="var(--river-fill, #70b2ce)"/>
+    <path fill="none" stroke="#a69779" stroke-width="29" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#d8ccb0" stroke-width="25" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#8f8674" stroke-width="20" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#a69c88" stroke-width="17" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#ebe1c6" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4" d="${arms}"/>
   </svg>`;
 }
 
@@ -537,11 +537,11 @@ const ROAD_ARMS = ['M20 20V0', 'M20 20H40', 'M20 20V40', 'M20 20H0'];
 function road(links) {
   const arms = ROAD_ARMS.filter((_, side) => links[side]).join('') || 'M20 20h.01';
   return `
-    <path fill="none" stroke="#ddd5c0" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#c3b9a1" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#646a78" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#737988" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#f7e7ae" stroke-width="2" stroke-linecap="round" stroke-dasharray="4.5 5.5" d="${arms}"/>`;
+    <path fill="none" stroke="#d8ccb0" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#b8ab8e" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#8f8674" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#a69c88" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#ebe1c6" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4" d="${arms}"/>`;
 }
 
 export function housePicture(people = 4) {
@@ -729,11 +729,11 @@ export function menuDiorama() {
       <ellipse cx="314" cy="26" rx="13" ry="7"/>
     </g>
     <circle cx="210" cy="30" r="14" fill="#ffe58a" opacity=".9"/>
-    <path fill="#98c47d" d="M0 86 Q105 64 210 80 T420 74 V124 H0z"/>
-    <path fill="#a9cf8d" d="M0 90 Q120 76 240 88 T420 82 V124 H0z"/>
-    <rect x="0" y="96" width="420" height="22" fill="#d9d1bc"/>
-    <rect x="0" y="99" width="420" height="16" fill="#6d7382"/>
-    <path stroke="#f7e7ae" stroke-width="2" stroke-dasharray="10 10" d="M0 107h420"/>
+    <path fill="#86a95e" d="M0 86 Q105 64 210 80 T420 74 V124 H0z"/>
+    <path fill="#96b96e" d="M0 90 Q120 76 240 88 T420 82 V124 H0z"/>
+    <rect x="0" y="96" width="420" height="22" fill="#d8ccb0"/>
+    <rect x="0" y="99" width="420" height="16" fill="#8f8674"/>
+    <path stroke="#ebe1c6" stroke-width="2" stroke-dasharray="8 8" d="M0 107h420"/>
     <g transform="translate(24,52) scale(1.15)" data-player="0">${houseTownhouse()}</g>
     <g transform="translate(80,56) scale(1.05)" data-player="0">${park()}</g>
     <g transform="translate(132,54) scale(1.1)" data-player="0">${shop()}</g>
