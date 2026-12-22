@@ -1118,7 +1118,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .d-shops { background: #e09822; }
 .d-factories { background: #5a7fa6; }
 
-/* Balanced grid for 13 tools (Road, House, Apartment, Shop, Factory, Park, School, Windmill, Farm, Mine, Bank, Water Wheel, Clear) */
+/* Balanced grid for up to 6 tools in a tab */
 .tools { grid-template-columns: repeat(4, 1fr); }
 @media (min-width: 56rem) {
   .tools { grid-template-columns: repeat(4, 1fr); gap: .32rem; }
@@ -1170,6 +1170,8 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   transform-origin: 20px 13px;
   animation: spin-blades 6s linear infinite;
 }
+/* Mega turbine: each rotor is drawn around its own 0,0 */
+.rotor { transform-origin: 0 0; animation: spin-blades 5s linear infinite; }
 @keyframes spin-blades {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
