@@ -32,12 +32,17 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
   | Farm | Greenhouse Farm | 4 | 7 at $7 a year | Counts as 2 farms for grinding wheat |
 
 - A bank costs $250 and has 4 jobs that pay $5 a year each. It changes nothing for homes nearby.
+- The Upgrades tab is a skill tree. Each city buys its own upgrades and keeps them for the whole game, and they don't use up a build.
+  Better Paving costs $75 and makes that city's roads and bridges cost $5 instead of $10.
 - Build a road across the river to place a bridge. Buildings cannot sit on water.
 - Town News highlights fun milestones as your city grows.
 - Every game has a new map with 3 patches of crops, 2 of coal and 2 of iron, scattered at least 3 tiles from the main road.
   Only a farm fits on crops, and only a mine on coal or iron. Both need a road next to them, and roads go around patches.
 - A coal mine and an iron mine together earn a factory $60 a year extra. Two factories need two of each mine.
   With 2 players the cities share: every pair of mines supplies one factory in each city, whoever built them.
+- Every map also has 6 small mountains. Nothing can be built on them, not even a road, until someone picks Clear and
+  demolishes them for $40. That works without a road, doesn't use up a build, and can't be undone. About 1 in 4 has
+  copper ($10), silver ($20), or gold ($30) inside. Every patch can be reached without demolishing.
 - A demand meter shows whether your town wants more homes, shops, or factories. It counts what is still being built.
 - Points are 10 for each person and 5 for each person with a job.
 - Trees and flowers grow around the map. They are just for show, and you can build right over them. A factory makes
@@ -50,7 +55,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - **2 players:** share the screen for 12 years. Blue City builds from January to June and
   Red City from July to December. The most points wins.
 
-Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and the number row from `1` to `0`, `-`, `=`, and `Backspace` picks a tool, as does `U` for Level Up. Use the **Town / Work / Civic** tabs to switch tool groups, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
+Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and the number row from `1` to `0`, `-`, `=`, and `Backspace` picks a tool, as does `U` for Level Up. Use the **Town / Work / Civic** tabs to switch tool groups and **Upgrades** for the skill tree, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
 
 ## Work on it
 

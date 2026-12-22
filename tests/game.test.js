@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, MODES, MONTHS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS,
-  START_MONEY, START_YEAR, NEXT_LEVEL, LEVEL_UP_COST, act, advanceMonth, canAfford, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, LEVEL_UP_COST, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, ORES, ORE_ODDS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS, UPGRADES,
+  START_MONEY, START_YEAR, act, advanceMonth, buyUpgrade, canAfford, costOf, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains,
   PLANTS, WITHER_MONTHS, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, whenFinished, wither, working,
 } from '../src/game.js';
 
@@ -478,6 +478,63 @@ test('a mine that is still being built supplies nothing', () => {
   assert.equal(supply(state, 0).supplied, 1);
 });
 
+function withMountain(state, row, col, ore = null) {
+  const mountains = state.mountains.slice();
+  mountains[at(row, col)] = { ore };
+  return { ...state, mountains };
+}
+
+test('every map has mountains on empty dry land that leave a way to every patch', () => {
+  let withOre = 0;
+  for (let seed = 0; seed < 500; seed++) {
+    const { land, mountains, plants, tiles } = newGame('duo', seed);
+    const found = mountains.flatMap((mountain, index) => (mountain ? [index] : []));
+    assert.equal(found.length, MOUNTAINS.count);
+    for (const index of found) {
+      assert.ok(!land[index] && !plants[index] && !tiles[index] && !isWater(index), `seed ${seed}, tile ${index}`);
+      assert.ok(neighbors(index).every((n) => !mountains[n]), `seed ${seed}, tile ${index}`);
+      if (mountains[index].ore) withOre++;
+    }
+    const roads = new Set(Array.from({ length: COLS }, (_, col) => at(ROAD_ROW, col)));
+    for (const road of roads) neighbors(road).filter((n) => !land[n] && !mountains[n]).forEach((n) => roads.add(n));
+    land.forEach((kind, index) => {
+      if (kind) assert.ok(neighbors(index).some((n) => roads.has(n)), `seed ${seed}, tile ${index}`);
+    });
+  }
+  const share = withOre / (500 * MOUNTAINS.count);
+  assert.ok(Math.abs(share - 1 / ORE_ODDS) < 0.05, `${share} of mountains have ore`);
+  assert.deepEqual(makeMountains(7, makeLand(7)), makeMountains(7, makeLand(7)));
+});
+
+test('nothing can be built on a mountain until it is demolished', () => {
+  const spot = at(ROAD_ROW - 1, 0);
+  const state = withMountain(newGame('solo'), ROAD_ROW - 1, 0);
+  for (const tool of Object.keys(BUILDINGS)) assert.match(problemWith(state, tool, spot), /mountain is in the way/);
+  const cleared = must(act(state, 'clear', spot));
+  assert.equal(cleared.money[0], START_MONEY - MOUNTAINS.cost);
+  assert.equal(problemWith(cleared, 'house', spot), null);
+  assert.ok(state.mountains[spot], 'the old state is left alone');
+});
+
+test('demolishing a mountain uses no build and needs no builds, road, or turn order', () => {
+  const state = { ...withMountain(newGame('duo'), 0, 0), buildsLeft: 0, current: 1 };
+  const after = must(act(state, 'clear', at(0, 0)));
+  assert.equal(after.buildsLeft, 0);
+  assert.deepEqual(after.money, [START_MONEY, START_MONEY - MOUNTAINS.cost]);
+  assert.match(problemWith({ ...state, money: [999, MOUNTAINS.cost - 1] }, 'clear', at(0, 0)), /costs \$40/);
+  assert.match(problemWith({ ...state, over: true }, 'clear', at(0, 0)), /over/);
+});
+
+test('ore in a mountain pays back part of the cost', () => {
+  assert.equal(act(withMountain(newGame('solo'), 0, 0), 'clear', at(0, 0)).found, null);
+  for (const [ore, { worth }] of Object.entries(ORES)) {
+    const move = act(withMountain(newGame('solo'), 0, 0, ore), 'clear', at(0, 0));
+    assert.equal(move.found, ORES[ore]);
+    assert.equal(move.state.money[0], START_MONEY - MOUNTAINS.cost + worth);
+    assert.ok(worth < MOUNTAINS.cost);
+  }
+});
+
 const withPlants = (state, ...spots) => {
   const plants = state.plants.slice();
   for (const index of spots) plants[index] = { kind: 'trees' };
@@ -492,9 +549,9 @@ test('plants grow only on free grass, the same way for the same seed', () => {
     assert.equal(plants.filter(Boolean).length, total);
     plants.forEach((plant, index) => assert.ok(!plant || (!land[index] && !tiles[index] && !isWater(index))));
   }
-  const { land } = newGame('solo', 7);
-  assert.deepEqual(makePlants(7, land), makePlants(7, land));
-  assert.notDeepEqual(makePlants(7, land), makePlants(8, land));
+  const { land, mountains } = newGame('solo', 7);
+  assert.deepEqual(makePlants(7, land, mountains), makePlants(7, land, mountains));
+  assert.notDeepEqual(makePlants(7, land, mountains), makePlants(8, land, mountains));
 });
 
 test('plants never get in the way of building, and are replaced by it', () => {
@@ -575,6 +632,39 @@ test('a park built next to a factory starts to wither once it is ready', () => {
   assert.equal(wither(later(state, BUILDINGS.park.months), at(3, 2)), 0);
   assert.equal(wither(later(state, BUILDINGS.park.months + 6), at(3, 2)), 0.5);
   assert.equal(must(act(withTiles(newGame('solo'), [[3, 5, 'factory']]), 'park', at(3, 2))).tiles[at(3, 2)].withers, undefined);
+});
+
+test('Better Paving costs $75 once and makes roads $5 instead of $10', () => {
+  assert.equal(UPGRADES.paving.cost, 75);
+  const before = newGame('solo');
+  assert.equal(costOf('road', before.upgrades[0]), 10);
+  let state = must(buyUpgrade(before, 'paving'));
+  assert.equal(state.money[0], START_MONEY - 75);
+  assert.equal(state.buildsLeft, BUILDS_PER_TURN, 'an upgrade is not a build');
+  assert.deepEqual(before, newGame('solo'));
+  assert.match(buyUpgrade(state, 'paving').reason, /already have/);
+  assert.equal(costOf('house', state.upgrades[0]), BUILDINGS.house.cost);
+
+  state = must(act({ ...state, money: [5] }, 'road', at(ROAD_ROW - 1, 0)));
+  assert.equal(state.money[0], 0);
+  assert.match(problemWith({ ...state, money: [4] }, 'road', at(ROAD_ROW - 1, 1)), /need \$5 /);
+});
+
+test('an upgrade needs enough money and a game that is still going', () => {
+  assert.match(buyUpgrade({ ...newGame('solo'), money: [74] }, 'paving').reason, /need \$75/);
+  assert.ok(buyUpgrade({ ...newGame('solo'), money: [75] }, 'paving').ok);
+  assert.ok(buyUpgrade({ ...newGame('solo'), buildsLeft: 0 }, 'paving').ok);
+  assert.match(buyUpgrade({ ...newGame('solo'), over: true }, 'paving').reason, /over/);
+});
+
+test('each city has its own upgrades, and keeps them', () => {
+  let state = endTurn(must(buyUpgrade(newGame('duo'), 'paving')));
+  assert.deepEqual(state.upgrades, [['paving'], []]);
+  state = must(act(state, 'road', at(ROAD_ROW - 1, 0)));
+  assert.equal(state.money[1], START_MONEY - 10);
+  state = must(act(endTurn(state), 'road', at(ROAD_ROW - 1, 1)));
+  assert.equal(state.money[0], START_MONEY - 75 - 5);
+  assert.ok(buyUpgrade(endTurn(state), 'paving').ok);
 });
 
 const UPGRADED = [

@@ -1194,7 +1194,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 /* Categorized tool tabs */
 .tool-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, 1fr) auto;
   gap: .35rem;
 }
 .tool-tab {
@@ -1214,6 +1214,61 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   color: #fff;
   box-shadow: 0 2px 0 var(--city-dark);
 }
+
+/* Upgrades: a skill tree that grows down from the city */
+.upgrades {
+  padding: .6rem;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 2px 0 var(--line);
+}
+.upgrade-root {
+  width: fit-content;
+  margin: 0 auto;
+  padding: .2rem .8rem;
+  border-radius: 999px;
+  background: var(--city);
+  color: #fff;
+  font-size: .84rem;
+  font-weight: 800;
+}
+.upgrade-list { margin: 0; padding: 0; list-style: none; }
+.upgrade-list li::before {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 1rem;
+  margin: 0 auto;
+  background: var(--city);
+}
+.upgrade {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  width: 100%;
+  min-height: 44px;
+  padding: .45rem .6rem;
+  border: 2px solid var(--city);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--city);
+  line-height: 1.25;
+  text-align: left;
+}
+.upgrade svg { flex: none; width: 2.2rem; height: 2.2rem; border-radius: 6px; }
+.upgrade > span { flex: 1; }
+.upgrade span span { display: block; color: var(--soft); font-size: .8rem; }
+.upgrade small { font-size: .84rem; font-weight: 800; white-space: nowrap; }
+.upgrade:hover:not(:disabled), .upgrade.owned { background: var(--city-soft); }
+.upgrade.owned small { color: var(--city); }
+.upgrade.too-costly {
+  border-style: dashed;
+  border-color: var(--line-dark);
+  background: #e6e6e2;
+  box-shadow: 0 3px 0 var(--line);
+}
+.upgrade.too-costly svg { filter: grayscale(1); opacity: .45; }
 
 /* Tool keycap hint */
 .tool { position: relative; min-height: 44px; }

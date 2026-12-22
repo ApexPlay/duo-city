@@ -52,6 +52,12 @@ export const NEXT_LEVEL = Object.fromEntries(
 // An upgraded building still counts as the kind it was.
 const kindOf = (type) => BUILDINGS[type]?.from ?? type;
 export const CLEAR_COST = 10;
+
+// Upgrades in the skill tree. Each city buys its own, once, and keeps it for the whole game.
+// They don't use up a build. costs: new prices for things to build.
+export const UPGRADES = {
+  paving: { name: 'Better Paving', cost: 75, costs: { road: 5 }, help: 'Your roads and bridges cost $5 instead of $10.' },
+};
 export const RIVER_COL = 6;
 
 export function isWater(index) {
@@ -76,6 +82,16 @@ export const PATCH_DISTANCE = 3;
 export const PATCH_SPACING = 3;
 // Extra yearly money for a factory that gets coal from one mine and iron from another.
 export const SUPPLY_BONUS = 60;
+
+// Small mountains block all building, roads too, until a player pays to demolish them.
+export const MOUNTAINS = { count: 6, cost: 40 };
+// One mountain in this many hides ore, which pays back part of the cost.
+export const ORE_ODDS = 4;
+export const ORES = {
+  copper: { name: 'copper', worth: 10 },
+  silver: { name: 'silver', worth: 20 },
+  gold: { name: 'gold', worth: 30 },
+};
 
 // Trees and flowers that make the map prettier. They never get in the way: building there replaces them.
 // count: how many tiles of each are on a new map.
@@ -133,12 +149,38 @@ export function makeLand(seed) {
   }
 }
 
+// Can every patch get a road next to it without demolishing a mountain?
+function patchesReachable(land, mountains) {
+  const roads = new Set(Array.from({ length: COLS }, (_, col) => mainRoad * COLS + col));
+  for (const road of roads) {
+    neighbors(road).filter((n) => !land[n] && !mountains[n]).forEach((n) => roads.add(n));
+  }
+  return land.every((kind, index) => !kind || neighbors(index).some((n) => roads.has(n)));
+}
+
+// Puts mountains on empty dry land, never touching each other. ore: what is hidden inside, if anything.
+export function makeMountains(seed, land) {
+  const pick = generator(seed + 1);
+  const ores = Object.keys(ORES);
+  for (;;) {
+    const mountains = Array(COLS * ROWS).fill(null);
+    let spots = land.map((_, index) => index)
+      .filter((index) => !land[index] && !isWater(index) && Math.floor(index / COLS) !== mainRoad);
+    for (let i = 0; i < MOUNTAINS.count; i++) {
+      const spot = spots[pick(spots.length)];
+      mountains[spot] = { ore: pick(ORE_ODDS) === 0 ? ores[pick(ores.length)] : null };
+      spots = spots.filter((index) => stepsBetween(index, spot) > 1);
+    }
+    if (patchesReachable(land, mountains)) return mountains;
+  }
+}
+
 // Scatters plants over the grass that is left. Each is { kind }, plus `withers`, the time it begins to wither, once a factory is near.
-export function makePlants(seed, land) {
+export function makePlants(seed, land, mountains) {
   const pick = generator(seed ^ 0x5eed);
   const plants = Array(COLS * ROWS).fill(null);
   const spots = plants.map((_, index) => index)
-    .filter((index) => !isWater(index) && !land[index] && Math.floor(index / COLS) !== mainRoad);
+    .filter((index) => !isWater(index) && !land[index] && !mountains[index] && Math.floor(index / COLS) !== mainRoad);
   for (const [kind, { count }] of Object.entries(PLANTS)) {
     for (let i = 0; i < count && spots.length; i++) {
       plants[spots.splice(pick(spots.length), 1)[0]] = { kind };
@@ -151,6 +193,7 @@ export function makePlants(seed, land) {
 export function newGame(mode, seed = null) {
   const { players } = MODES[mode];
   const land = seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed);
+  const mountains = seed === null ? Array(COLS * ROWS).fill(null) : makeMountains(seed, land);
   const tiles = Array(COLS * ROWS).fill(null);
   for (let col = 0; col < COLS; col++) {
     tiles[mainRoad * COLS + col] = { type: 'road', owner: null };
@@ -164,10 +207,13 @@ export function newGame(mode, seed = null) {
     money: Array(players).fill(START_MONEY),
     // Pay too small to make a whole dollar yet, in twelfths of a dollar.
     change: Array(players).fill(0),
+    // The upgrades each city owns.
+    upgrades: Array.from({ length: players }, () => []),
     tiles,
     // What is in the ground. It stays there under a building.
     land,
-    plants: seed === null ? Array(COLS * ROWS).fill(null) : makePlants(seed, land),
+    mountains,
+    plants: seed === null ? Array(COLS * ROWS).fill(null) : makePlants(seed, land, mountains),
     over: false,
   };
 }
@@ -368,11 +414,35 @@ export function stats(state, player) {
   return { people, jobs, workers, income, score: people * 10 + workers * 5 };
 }
 
-const TOOL_COSTS = { clear: CLEAR_COST, levelup: LEVEL_UP_COST };
-export const costOf = (tool) => TOOL_COSTS[tool] ?? BUILDINGS[tool].cost;
+// owned: the upgrades of the city that pays.
+export function costOf(tool, owned = []) {
+  if (tool === 'clear') return CLEAR_COST;
+  if (tool === 'levelup') return LEVEL_UP_COST;
+  const upgrade = owned.find((id) => UPGRADES[id].costs[tool] !== undefined);
+  return upgrade ? UPGRADES[upgrade].costs[tool] : BUILDINGS[tool].cost;
+}
 
 export function canAfford(state, tool) {
-  return state.money[state.current] >= costOf(tool);
+  return state.money[state.current] >= costOf(tool, state.upgrades[state.current]);
+}
+
+// Why the current player can't buy this upgrade, or null if they can.
+export function upgradeProblem(state, id) {
+  if (state.over) return 'The game is over.';
+  const { name, cost } = UPGRADES[id];
+  if (state.upgrades[state.current].includes(id)) return `You already have ${name}.`;
+  if (state.money[state.current] < cost) return `You need $${cost} for ${name}.`;
+  return null;
+}
+
+export function buyUpgrade(state, id) {
+  const reason = upgradeProblem(state, id);
+  if (reason) return { ok: false, reason };
+  const money = state.money.slice();
+  money[state.current] -= UPGRADES[id].cost;
+  const upgrades = state.upgrades.slice();
+  upgrades[state.current] = [...upgrades[state.current], id];
+  return { ok: true, state: { ...state, money, upgrades } };
 }
 
 // Simple R/C/I demand levels (0-100) showing what a city needs most, counting what is still being built.
@@ -397,6 +467,11 @@ export function demand(state, player) {
 // Why this move is not allowed, or null if it is fine.
 export function problemWith(state, tool, index) {
   if (state.over) return 'The game is over.';
+  if (state.mountains[index]) {
+    if (tool !== 'clear') return `A mountain is in the way. Clear can demolish it for $${MOUNTAINS.cost}.`;
+    if (state.money[state.current] < MOUNTAINS.cost) return `Demolishing a mountain costs $${MOUNTAINS.cost}.`;
+    return null; // Fine without builds left, because it does not use one.
+  }
   if (state.buildsLeft < 1) return 'No builds left. You get more next year.';
   const tile = state.tiles[index];
 
@@ -430,7 +505,7 @@ export function problemWith(state, tool, index) {
   if (!neighbors(index).some((n) => state.tiles[n]?.type === 'road')) {
     return building.on ? 'Build a road to this patch first.' : 'Build next to a road.';
   }
-  if (!canAfford(state, tool)) return `You need $${building.cost} for that.`;
+  if (!canAfford(state, tool)) return `You need $${costOf(tool, state.upgrades[state.current])} for that.`;
   return null;
 }
 
@@ -454,10 +529,21 @@ export function milestones(state, player) {
   return found;
 }
 
+// Turns a mountain into empty land. found is the ore that was inside, or null.
+function demolish(state, index) {
+  const found = ORES[state.mountains[index].ore] ?? null;
+  const mountains = state.mountains.slice();
+  mountains[index] = null;
+  const money = state.money.slice();
+  money[state.current] += (found?.worth ?? 0) - MOUNTAINS.cost;
+  return { ok: true, state: { ...state, mountains, money }, found };
+}
+
 // monthPart is how much of this month has gone by, from 0 to 1.
 export function act(state, tool, index, monthPart = 0) {
   const reason = problemWith(state, tool, index);
   if (reason) return { ok: false, reason };
+  if (state.mountains[index]) return demolish(state, index);
   const clearing = tool === 'clear';
   const tiles = state.tiles.slice();
   const from = tool === 'levelup' ? state.tiles[index].type : null;
@@ -472,7 +558,7 @@ export function act(state, tool, index, monthPart = 0) {
     tiles[index].ready = now + months;
   }
   const money = state.money.slice();
-  money[state.current] -= costOf(tool);
+  money[state.current] -= costOf(tool, state.upgrades[state.current]);
   return { ok: true, state: { ...state, ...spreadWither(state, tiles, index, monthPart), money, buildsLeft: state.buildsLeft - 1 } };
 }
 

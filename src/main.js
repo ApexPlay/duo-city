@@ -2,11 +2,11 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, COLS, LAND, MODES, MONTHS, PLANTS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, NEXT_LEVEL, LEVEL_UP_COST,
-  act, advanceMonth, canAfford, costOf, demand, grinding, harmsGreenery, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, whenFinished, wither, working,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES,
+  act, advanceMonth, buyUpgrade, canAfford, costOf, demand, grinding, harmsGreenery, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeProblem, whenFinished, wither, working,
 } from './game.js';
 import {
-  ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterIso, waterPicture,
+  ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
@@ -24,6 +24,7 @@ const TOOL_TABS = [
   { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank'] },
   { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel', 'levelup'] },
   { id: 'civic', label: 'Civic', tools: ['park', 'school', 'clear'] },
+  { id: 'upgrades', label: 'Upgrades', tools: [] }, // Shows the skill tree instead.
 ];
 const TAB_OF = Object.fromEntries(TOOL_TABS.flatMap((t) => t.tools.map((id) => [id, t.id])));
 const CAR_COLORS = ['#2e6bd9', '#d9532f', '#e8b325', '#f2f0e6', '#3d9970'];
@@ -46,6 +47,7 @@ const SEASONS = [
 
 let state = null;
 let history = [];
+let dug = false; // A mountain was demolished in this game.
 let tool = 'house';
 let activeTab = 'town';
 let view = 'flat';
@@ -109,9 +111,22 @@ const toolButtons = TOOLS.map((id, i) => {
   button.className = 'tool';
   button.dataset.tool = id;
   button.title = `${helpFor(id)} (key ${TOOL_KEYS[i] === 'u' ? 'U' : TOOL_KEYS[i]})`;
-  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${KEYCAPS[TOOL_KEYS[i]] ?? TOOL_KEYS[i]}</kbd>${picture(id)}<span>${name}</span><small>$${costOf(id)}</small>`;
+  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${KEYCAPS[TOOL_KEYS[i]] ?? TOOL_KEYS[i]}</kbd>${picture(id)}<span>${name}</span><small>${id === 'clear' ? `$${CLEAR_COST} or $${MOUNTAINS.cost}` : `$${costOf(id)}`}</small>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
+  return button;
+});
+
+const upgradeButtons = Object.entries(UPGRADES).map(([id, { name, help }]) => {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'upgrade';
+  button.dataset.upgrade = id;
+  button.innerHTML = `${picture('road')}<span><strong>${name}</strong><span>${help}</span></span><small></small>`;
+  button.addEventListener('click', () => buy(id));
+  item.append(button);
+  $('upgrade-list').append(item);
   return button;
 });
 
@@ -126,6 +141,7 @@ function start(mode) {
   state = newGame(mode, Math.floor(Math.random() * 2 ** 32));
   monthMs = 0;
   history = [];
+  dug = false;
   tool = 'house';
   activeTab = 'town';
   hovered = null;
@@ -156,7 +172,9 @@ function nameOf(type) {
 }
 
 function helpFor(id) {
-  if (id === 'clear') return 'Removes one of your own buildings.';
+  if (id === 'clear') {
+    return `Removes one of your own buildings for $${CLEAR_COST}, or a mountain for $${MOUNTAINS.cost}. A mountain doesn't use up a build, but can't be undone.`;
+  }
   if (id === 'levelup') {
     const list = Object.entries(NEXT_LEVEL).map(([from, to]) => `${nameOf(from)} to ${nameOf(to)}`);
     return `Levels up one of your finished buildings: ${list.join(', ')}. The old one keeps working until the new one is ready.`;
@@ -180,6 +198,8 @@ function renderTabs() {
   toolButtons.forEach((button, i) => {
     button.hidden = !allowedTools.has(TOOLS[i]);
   });
+  $('tools').hidden = activeTab === 'upgrades';
+  $('upgrades').hidden = activeTab !== 'upgrades';
 }
 
 function setHovered(index) {
@@ -222,14 +242,28 @@ function build(index) {
     const before = stats(state, state.current);
     const after = stats(move.state, state.current);
     const earlier = state;
-    history.push(state);
+    const demolished = Boolean(state.mountains[index]);
+    // No going back past a demolished mountain, or players could peek inside for free.
+    if (demolished) {
+      history = [];
+      dug = true;
+    } else {
+      history.push(state);
+    }
     state = move.state;
     fresh = [index];
     bounced = changedHomes(earlier, state);
     const tile = state.tiles[index];
-    message = tile && !isBuilt(state, tile)
-      ? `${tile.from ? 'Leveling up to' : 'Building'} ${withArticle(nameOf(tile.type))}. It will be ready in ${readyMonth(tile)}.`
-      : `Done${describeChange(before, after)}.`;
+    if (demolished) {
+      message = move.found
+        ? `There was ${move.found.name} in the Mountain! Earned $${move.found.worth} from it.`
+        : 'The mountain is gone. This land is free now.';
+      if (move.found) showPop(index, `+$${move.found.worth}`);
+    } else {
+      message = tile && !isBuilt(state, tile)
+        ? `${tile.from ? 'Leveling up to' : 'Building'} ${withArticle(nameOf(tile.type))}. It will be ready in ${readyMonth(tile)}.`
+        : `Done${describeChange(before, after)}.`;
+    }
     if (tool === 'factory' && harmsGreenery(earlier, index)) message += ' Parks, trees and flowers next to it will slowly wither.';
     if (tool === 'park' && tile.withers !== undefined) message += ' The factory next to it will make it wither.';
     playBuild(tool);
@@ -238,6 +272,22 @@ function build(index) {
     bounced = [];
     const existing = state.tiles[index];
     message = existing && !['clear', 'levelup'].includes(tool) ? inspectTile(index) : move.reason;
+    if (state.mountains[index] && tool !== 'clear') message += ' It is under Civic.';
+  }
+  render();
+}
+
+function buy(id) {
+  const move = buyUpgrade(state, id);
+  fresh = [];
+  bounced = [];
+  if (move.ok) {
+    history.push(state);
+    state = move.state;
+    message = `You got ${UPGRADES[id].name}! ${UPGRADES[id].help}`;
+    playBuild('road');
+  } else {
+    message = move.reason;
   }
   render();
 }
@@ -325,11 +375,16 @@ function showPayoutPop(player, paid) {
     }
   });
   const anchor = targets.length ? targets[Math.floor(targets.length / 2)] : Math.floor(ROWS / 2) * COLS + Math.floor(COLS / 2);
-  const col = anchor % COLS;
-  const row = Math.floor(anchor / COLS);
+  showPop(anchor, `+$${paid}`);
+}
+
+// Floats a short text up from a tile.
+function showPop(index, text) {
+  const col = index % COLS;
+  const row = Math.floor(index / COLS);
   const pop = document.createElement('span');
   pop.className = 'float-pop';
-  pop.textContent = `+$${paid}`;
+  pop.textContent = text;
   if (view === 'iso') {
     const pt = isoPoint(col + 0.5, row + 0.2);
     pop.style.left = `${(pt.x / ISO.viewW) * 100}%`;
@@ -476,7 +531,7 @@ function ask({ title, body, ok, cancel, onOk }) {
 }
 
 function quit() {
-  if (state.over || (state.year === START_YEAR && state.current === 0 && !history.length)) {
+  if (state.over || (state.year === START_YEAR && state.current === 0 && !history.length && !dug)) {
     showMenu();
     return;
   }
@@ -659,7 +714,10 @@ function render() {
     button.classList.toggle('too-costly', tooCostly);
     if (tooCostly) button.setAttribute('aria-description', 'Not enough money yet');
     else button.removeAttribute('aria-description');
+    // Upgrades can change what a city pays.
+    if (BUILDINGS[TOOLS[i]]) button.querySelector('small').textContent = `$${costOf(TOOLS[i], state.upgrades[state.current])}`;
   });
+  renderUpgrades();
   $('undo').disabled = !history.length;
   const endBtn = $('end-turn');
   endBtn.textContent = state.mode === 'duo' ? 'End turn' : 'End year';
@@ -669,6 +727,19 @@ function render() {
   endBtn.classList.toggle('not-ready', !state.over && canStillBuild);
   endBtn.classList.toggle('ready-pulse', doneBuilding);
   $('game').classList.toggle('zero-builds', doneBuilding);
+}
+
+// Shows the tree of the city whose turn it is.
+function renderUpgrades() {
+  $('upgrade-root').textContent = state.mode === 'duo' ? CITY_NAMES[state.current] : 'Your city';
+  upgradeButtons.forEach((button) => {
+    const id = button.dataset.upgrade;
+    const owned = state.upgrades[state.current].includes(id);
+    button.classList.toggle('owned', owned);
+    button.classList.toggle('too-costly', !owned && !state.over && Boolean(upgradeProblem(state, id)));
+    button.disabled = state.over;
+    button.querySelector('small').textContent = owned ? '✓ Yours' : `$${UPGRADES[id].cost}`;
+  });
 }
 
 function checkNews() {
@@ -808,6 +879,7 @@ function renderTile(element, index) {
     element.style.zIndex = '';
   }
 
+  const mountain = Boolean(state.mountains[index]);
   const wet = isWater(index);
   const atWork = working(state, tile);
   const waiting = tile && !atWork;
@@ -822,7 +894,7 @@ function renderTile(element, index) {
   const edged = tile?.type === 'park' && !waiting && tile.withers !== undefined;
   let nextHtml;
   if (view === 'iso') {
-    const ground = wet ? waterIso(index) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
+    const ground = wet ? waterIso(index) : mountain ? mountainIso() : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
     const art = tile ? isoPicture(shown, links, size) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
     const ghostArt = allowed ? isoPicture(offered, links, 4) : null;
@@ -833,7 +905,7 @@ function renderTile(element, index) {
   } else {
     if (wet) classes.push('water');
     element.className = classes.join(' ');
-    const ground = wet && !tile ? waterPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : meadow(index);
+    const ground = wet && !tile ? waterPicture(index) : mountain ? mountainPicture() : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : meadow(index);
     const art = tile ? (wet && tile.type === 'road' ? bridgePicture(links) : picture(shown, links, size)) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = allowed
@@ -849,7 +921,7 @@ function renderTile(element, index) {
 
   const labelTile = tile
     ? (isWater(index) && tile.type === 'road' ? 'Bridge' : BUILDINGS[shown].name)
-    : (isWater(index) ? 'River water' : kind ? LAND[kind].name : plant ? PLANTS[plant].name : 'Empty land');
+    : (isWater(index) ? 'River water' : mountain ? 'Mountain' : kind ? LAND[kind].name : plant ? PLANTS[plant].name : 'Empty land');
   let label = labelTile;
   if (tile && kind) label += ` on ${LAND[kind].name.toLowerCase()}`;
   if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
@@ -858,7 +930,11 @@ function renderTile(element, index) {
   const withered = wither(state, index);
   if (withered > 0) label += withered < 1 ? ', withering' : ', withered';
   if (tile?.owner != null && state.mode === 'duo') label += `, ${CITY_NAMES[tile.owner]}`;
-  if (allowed) label += { clear: ', can clear', levelup: `, can level up to ${nameOf(offered)}` }[tool] ?? ', can build';
+  if (allowed) {
+    if (mountain) label += `, can demolish for $${MOUNTAINS.cost}`;
+    else if (tool === 'clear') label += ', can clear';
+    else label += tool === 'levelup' ? `, can level up to ${nameOf(offered)}` : ', can build';
+  }
   element.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}: ${label}`);
 }
 
