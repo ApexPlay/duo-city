@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, ORES, ORE_ODDS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS, UPGRADES,
   START_MONEY, START_YEAR, UPGRADE_COST, act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, incomeBreakdown, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains, landTip, nextFactorySupplied,
-  CITY_LEVELS, PLANTS, WITHER_MONTHS, cityLevel, lockedReason, moneyShort, refreshLevels, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
+  CITY_LEVELS, PLANTS, WITHER_MONTHS, cityLevel, lockedReason, moneyShort, refreshLevels, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
 } from '../src/game.js';
 
 const ROAD_ROW = ROWS / 2;
@@ -250,6 +250,18 @@ test('milestones trigger Town News headlines when unlocked', () => {
   }
 });
 
+test('libraries and clinics reach the same tiles as schools and fire their milestones', () => {
+  for (const index of [0, at(ROAD_ROW - 1, 4), COLS * ROWS - 1]) {
+    assert.deepEqual(reach('library', index), reach('school', index));
+    assert.deepEqual(reach('clinic', index), reach('school', index));
+  }
+  const town = withTiles(newGame('solo'), [[ROAD_ROW - 1, 6, 'library'], [ROAD_ROW - 1, 7, 'clinic']]);
+  const ids = milestones(town, 0).map((m) => m.id);
+  assert.ok(ids.includes('library'));
+  assert.ok(ids.includes('clinic'));
+  assert.ok(!ids.includes('school'));
+});
+
 test('ending a turn passes play in 2 player games', () => {
   const next = endTurn({ ...newGame('duo'), buildsLeft: 0 });
   assert.equal(next.current, 1);
@@ -324,7 +336,7 @@ test('both cities are paid every month, whoever is building', () => {
 
 test('buildings take months to finish, and a shop is quicker than a factory', () => {
   assert.ok(BUILDINGS.shop.months < BUILDINGS.factory.months);
-  for (const type of ['house', 'apartment', 'shop', 'factory', 'park', 'school', 'bank']) {
+  for (const type of ['house', 'apartment', 'shop', 'factory', 'park', 'school', 'library', 'clinic', 'bank']) {
     const spot = at(ROAD_ROW - 1, 0);
     let state = must(act({ ...newGame('solo'), money: [BUILDINGS[type].cost] }, type, spot));
     for (let month = 0; month < BUILDINGS[type].months; month++) {

@@ -1094,7 +1094,10 @@ function renderPlayers() {
     return `
       <section class="player" data-player="${player}" ${active ? 'data-active' : ''}>
         <div class="player-head">
-          <h2><span class="city-swatch" aria-hidden="true"></span>${name}${crown} <small class="city-level">Level ${cityLevel(state, player)}</small></h2>
+          <div class="city-title">
+            <h2><span class="city-swatch" aria-hidden="true"></span>${name}${crown}</h2>
+            <small class="city-level" role="img" aria-label="City level ${cityLevel(state, player)}">Level ${cityLevel(state, player)}</small>
+          </div>
           <span class="status-tag">${tag}</span>
         </div>
         <p class="builds-row">${pips}<span>${builds}</span></p>
