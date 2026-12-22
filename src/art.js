@@ -114,6 +114,43 @@ function houseVilla() {
     <circle cx="33.6" cy="32.2" r=".9" fill="#ffe066"/>`;
 }
 
+function apartment() {
+  // Tall apartment building with a garden roof and balconies.
+  return `
+    <ellipse cx="20" cy="35.5" rx="16" ry="3.6" fill="#2c3327" opacity=".22"/>
+    <rect x="5.5" y="33" width="29" height="3" rx="1" fill="#d8d1be"/>
+    <rect x="25" y="1.2" width="5.5" height="4.6" rx=".7" fill="#c9bfa9"/>
+    <rect x="7.5" y="4.5" width="25" height="30" rx="1.5" fill="#fffaf0"/>
+    <rect x="20" y="4.5" width="12.5" height="30" rx="1.2" fill="#efe6d1"/>
+    <rect x="6" y="3.6" width="28" height="3" rx="1" fill="var(--city)"/>
+    <rect x="20" y="3.6" width="14" height="3" rx="1" fill="#000" opacity=".14"/>
+    <circle cx="11" cy="2.8" r="1.6" fill="var(--leaf-mid, #46964c)"/>
+    <circle cx="14" cy="2.6" r="1.9" fill="var(--leaf-dark, #3f8746)"/>
+    <rect class="snow-cap" x="6.2" y="2.8" width="27.6" height="1.6" rx=".8" fill="#f7fbff"/>
+    <rect x="9.6" y="8" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
+    <rect x="15" y="8" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
+    <rect x="21.2" y="8" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
+    <rect x="26.6" y="8" width="3.8" height="3.8" rx=".7" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
+    <rect x="9.6" y="14" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
+    <rect x="15" y="14" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
+    <rect x="21.2" y="14" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
+    <rect x="26.6" y="14" width="3.8" height="3.8" rx=".7" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
+    <rect x="9.6" y="20" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
+    <rect x="15" y="20" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
+    <rect x="21.2" y="20" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
+    <rect x="26.6" y="20" width="3.8" height="3.8" rx=".7" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
+    <path stroke="var(--city)" stroke-width="1.5" stroke-linecap="round" d="M9.4 18.6h9.6M21 18.6h9.6M9.4 24.6h9.6M21 24.6h9.6"/>
+    <rect x="9.6" y="27.6" width="4.8" height="4" rx=".7" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
+    <rect x="25.6" y="27.6" width="4.8" height="4" rx=".7" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
+    <rect x="16.6" y="27.4" width="6.8" height="7.6" rx="1" fill="#825636"/>
+    <path stroke="#5d3b22" stroke-width=".7" d="M20 27.4V35"/>
+    <rect x="15.2" y="26.2" width="9.6" height="1.9" rx=".9" fill="var(--city)"/>
+    <circle cx="6.4" cy="33.4" r="2.5" fill="var(--leaf-mid, #46964c)"/>
+    <circle cx="7.2" cy="32.4" r=".8" fill="#ff94a8"/>
+    <circle cx="33.6" cy="33.4" r="2.5" fill="var(--leaf-dark, #3f8746)"/>
+    <circle cx="32.8" cy="32.4" r=".8" fill="#ffe066"/>`;
+}
+
 function shop() {
   return `
     <ellipse cx="20" cy="35" rx="16.5" ry="3.6" fill="#2c3327" opacity=".2"/>
@@ -230,6 +267,7 @@ function clearIcon() {
 
 const PICTURES = {
   house: houseFamily,
+  apartment,
   shop,
   factory,
   park,

@@ -22,9 +22,11 @@ export const MODES = {
 };
 
 // months: how long it takes to build. Until then a building does nothing.
+// people: how many live in a home before parks, schools and factories change it.
 export const BUILDINGS = {
   road: { name: 'Road', cost: 10, months: 0, help: 'Connects new land. Shared by everyone.' },
-  house: { name: 'House', cost: 50, months: 3, help: 'Home for 4. Likes parks, dislikes factories.' },
+  house: { name: 'House', cost: 50, months: 3, people: 4, help: 'Home for 4. Likes parks, dislikes factories.' },
+  apartment: { name: 'Apartment', cost: 140, months: 6, people: 8, help: 'Big home for 8. Likes parks, dislikes factories.' },
   shop: { name: 'Shop', cost: 80, months: 4, jobs: 3, pay: 7, help: '3 jobs that pay $7 a year each.' },
   factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
   park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people.' },
@@ -32,7 +34,6 @@ export const BUILDINGS = {
 };
 export const CLEAR_COST = 10;
 
-const HOME_BASE = 4;
 const HOME_SWING = 2;
 const SCHOOL_BOOST = 1;
 const MAX_EFFECTS = 2;
@@ -106,17 +107,21 @@ function countNearby(state, index, type) {
   return count;
 }
 
-// How many people a home here has room for, also while it is still being built.
+export const isHome = (tile) => Boolean(tile && BUILDINGS[tile.type].people);
+
+// How many people the home here has room for, also while it is still being built.
 export function homeSize(state, index) {
+  const tile = state.tiles[index];
+  if (!isHome(tile)) return 0;
   const parks = Math.min(MAX_EFFECTS, countNearby(state, index, 'park'));
   const factories = Math.min(MAX_EFFECTS, countNearby(state, index, 'factory'));
   const schools = Math.min(MAX_EFFECTS, countNearby(state, index, 'school'));
-  return Math.max(0, HOME_BASE + HOME_SWING * (parks - factories) + schools * SCHOOL_BOOST);
+  return Math.max(0, BUILDINGS[tile.type].people + HOME_SWING * (parks - factories) + schools * SCHOOL_BOOST);
 }
 
 export function residents(state, index) {
   const tile = state.tiles[index];
-  return tile?.type === 'house' && isBuilt(state, tile) ? homeSize(state, index) : 0;
+  return isHome(tile) && isBuilt(state, tile) ? homeSize(state, index) : 0;
 }
 
 export function stats(state, player) {
@@ -126,7 +131,7 @@ export function stats(state, player) {
   let schoolJobs = 0;
   state.tiles.forEach((tile, index) => {
     if (tile?.owner !== player || !isBuilt(state, tile)) return;
-    if (tile.type === 'house') people += residents(state, index);
+    if (isHome(tile)) people += residents(state, index);
     if (tile.type === 'shop') shopJobs += BUILDINGS.shop.jobs;
     if (tile.type === 'factory') factoryJobs += BUILDINGS.factory.jobs;
     if (tile.type === 'school') schoolJobs += BUILDINGS.school.jobs;

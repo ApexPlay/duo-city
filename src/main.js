@@ -3,7 +3,7 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
-  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, whenFinished,
+  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, isHome, monthsLeft, newGame, problemWith, progress, residents, result, stats, whenFinished,
 } from './game.js';
 import {
   ISO, isoPicture, isoPoint, isoSlab, meadow, meadowIso, menuDiorama, picture,
@@ -151,7 +151,7 @@ function updateRangeHighlight() {
       const idx = r * COLS + c;
       if (idx === hovered) continue;
       tiles[idx].classList.add(cls);
-      if (state.tiles[idx]?.type === 'house') {
+      if (isHome(state.tiles[idx])) {
         const diff = homeSize(withIt, idx) - homeSize(without, idx);
         if (diff !== 0) {
           const badge = document.createElement('span');
@@ -177,7 +177,7 @@ function build(index) {
     bounced = changedHomes(earlier, state);
     const tile = state.tiles[index];
     message = tile && !isBuilt(state, tile)
-      ? `Building a ${BUILDINGS[tool].name.toLowerCase()}. It will be ready in ${readyMonth(tile)}.`
+      ? `Building ${withArticle(BUILDINGS[tool].name.toLowerCase())}. It will be ready in ${readyMonth(tile)}.`
       : `Done${describeChange(before, after)}.`;
     playBuild(tool);
   } else {
@@ -192,10 +192,12 @@ function build(index) {
 function changedHomes(before, after) {
   return tiles.map((_, index) => index).filter((index) => {
     const tile = before.tiles[index];
-    return tile?.type === 'house' && isBuilt(before, tile) && after.tiles[index]
+    return isHome(tile) && isBuilt(before, tile) && after.tiles[index]
       && residents(after, index) !== residents(before, index);
   });
 }
+
+const withArticle = (noun) => `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`;
 
 const readyMonth = (tile) => MONTHS[tile.ready % MONTHS.length];
 
@@ -239,7 +241,7 @@ function showPayoutPop(player, paid) {
   if (paid <= 0) return;
   const targets = [];
   state.tiles.forEach((tile, idx) => {
-    if (tile?.owner === player && ['house', 'shop', 'factory'].includes(tile.type)) {
+    if (tile?.owner === player && (isHome(tile) || ['shop', 'factory'].includes(tile.type))) {
       targets.push(idx);
     }
   });
@@ -603,7 +605,7 @@ function renderTile(element, index) {
   // Under construction: a faint plan of the building, with the finished part drawn over it.
   const site = (plan, rising) => `<span class="site"><span class="plan">${plan}</span><span class="rising">${
     rising}</span></span>`;
-  const count = tile?.type === 'house' && !waiting ? `<b>${people}</b>` : '';
+  const count = isHome(tile) && !waiting ? `<b>${people}</b>` : '';
   let nextHtml;
   if (view === 'iso') {
     const ground = tile ? '' : meadowIso(index);
@@ -631,7 +633,7 @@ function renderTile(element, index) {
 
   let label = tile ? BUILDINGS[tile.type].name : 'Empty land';
   if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
-  else if (tile?.type === 'house') label += `, ${people} people`;
+  else if (isHome(tile)) label += `, ${people} people`;
   if (tile?.owner != null && state.mode === 'duo') label += `, ${CITY_NAMES[tile.owner]}`;
   if (allowed) label += tool === 'clear' ? ', can clear' : ', can build';
   element.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}: ${label}`);
