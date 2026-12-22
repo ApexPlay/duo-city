@@ -7,25 +7,6 @@ import { COLS, ROWS } from './game.js';
 
 const INK = '#2a2b2e';
 
-function fence(x, y, w) {
-  let posts = '';
-  for (let px = x; px <= x + w; px += 4) {
-    posts += `<rect x="${px}" y="${y}" width="1.2" height="3.8" rx=".3" fill="#b88c5c" stroke="${INK}" stroke-width="0.52" stroke-linejoin="round"/>`;
-  }
-  return `<rect x="${x}" y="${y + 1.1}" width="${w + 1.2}" height=".8" fill="#a07447" stroke="${INK}" stroke-width="0.45" stroke-linejoin="round"/>${posts}`;
-}
-
-function timberCross(x, y, w, h) {
-  return `<path fill="none" stroke="#6b492b" stroke-width=".9" d="M${x} ${y}h${w}M${x} ${y + h}h${w}M${x} ${y}v${h}M${x + w} ${y}v${h}M${x} ${y}l${w} ${h}M${x + w} ${y}l-${w} ${h}"/>`;
-}
-
-
-
-
-
-
-
-
 function park() {
   // Lush storybook village park with stone-rimmed pond, wooden benches, flowers, and inked trees.
   return `
@@ -61,210 +42,202 @@ function park() {
 }
 
 
+// Shadow on the ground to the right and below a building (same as blk()).
+const groundShadow = (x0, x1, y, depth = 5.5) => `<path fill="rgba(30,35,30,.24)" d="M${x0} ${y}H${x1}L${x1 + OD} ${y - OL}L${x1 + OD + depth} ${y - OL + 3.4}L${x0 + 6} ${y + 3.4}z"/>`;
+const WOOD = '#8a5b36';
+const lattice = (x, y, w, h, n = 3) => {
+  let d = '';
+  for (let i = 1; i < n; i++) d += `M${r1(x + (w * i) / n)} ${y}v${h}M${x} ${r1(y + (h * i) / n)}h${w}`;
+  return `<path fill="none" stroke="#9c7348" stroke-width=".55" d="${d}"/>`;
+};
+const gold = '#e3be58';
+const rows = (x, y, w, h, n, c1 = gold, c2 = '#c99b2d') => {
+  let s = poly([[x, y], [x + w, y], [x + w + 1.6, y + h], [x - 1.6, y + h]], c1, 1);
+  let d = '';
+  for (let i = 1; i < n; i++) d += `M${r1(x + (w * i) / n)} ${y}L${r1(x + (w * i) / n + (i / n - 0.5) * 3.2)} ${y + h}`;
+  return `${s}<path fill="none" stroke="${c2}" stroke-width=".7" d="${d}"/>`;
+};
+
 function windmill() {
-  // Traditional stone European windmill with golden wheat rows, fence, and lattice sails.
+  const sail = (turn) => `<g transform="rotate(${turn} 20 13)">
+      ${rc(19.2, 0.6, 1.6, 12.6, WOOD, 0.9)}
+      ${rc(20.8, 1.4, 6.6, 9.4, "#f6ecd3", 1.2)}${lattice(20.8, 1.4, 6.6, 9.4, 3)}</g>`;
+  const stones = [18.4, 22, 25.6, 29.4].map((y) => `M${r1(13 + (34 - y) * 0.03)} ${y}H${r1(27 - (34 - y) * 0.03)}`).join('');
   return `
-    <ellipse cx="21.5" cy="35.6" rx="14" ry="3.4" fill="#1e231e" opacity=".2"/>
-    <path fill="#e3be58" stroke="${INK}" stroke-width="0.68" stroke-linejoin="round" d="M4.5 31.5h11v4.2h-11zM24.5 31.5h11v4.2h-11z"/>
-    <path stroke="#b68c2e" stroke-width=".6" d="M6.5 31.6v4M9.5 31.6v4M12.5 31.6v4M27 31.6v4M30 31.6v4M33 31.6v4"/>
-    ${fence(3.5, 29, 5)}${fence(30.5, 29, 5)}
-    <path fill="url(#wall-wash)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M15.6 34.4 17.8 12.6h4.4l2.2 21.8z"/>
-    <path fill="#ddd0b2" d="M20 12.6h2.2l2.2 21.8H20z"/>
-    <path stroke="#bfb398" stroke-width=".45" d="M17.2 20h5.6M16.5 26.5h7"/>
-    <rect x="14.8" y="31.8" width="10.4" height="2.8" rx=".7" fill="var(--city)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="#7b5230" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M18.4 31.8v-4a1.6 1.6 0 0 1 3.2 0v4z"/>
-    <circle cx="20" cy="21" r="1.4" fill="var(--win, #6f9aa8)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M16.6 13.4a3.4 3.4 0 0 1 6.8 0z"/>
-    <g class="blades">
-      <path fill="#f7eed8" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M20 13 18 2.6c.6-.5 2.2-.5 2.8 0L20 13z"/>
-      <path fill="#f7eed8" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M20 13 29.8 17.8c.2.8-.5 2-1.2 2L20 13z"/>
-      <path fill="#f7eed8" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M20 13 11.4 19.8c-.8-.1-1.4-1.2-.9-2L20 13z"/>
-      <path stroke="#9c7348" stroke-width=".45" d="M18.8 6h1.6M24.2 15.8l-.8 1.2M15.4 15.8l.9 1.2"/>
-    </g>
-    <circle cx="20" cy="13" r="2.1" fill="var(--city)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>`;
+    ${groundShadow(10, 27, 34.4)}
+    ${rows(2.5, 33.2, 8, 5.2)}${rows(30, 34, 8, 4.6)}
+    ${poly([[27.5, 34.4], [31.8, 31.8], [28, 14.4], [24, 15.4]], '#a39a88')}<path fill="url(#side-shade)" d="M27.5 34.4 31.8 31.8 28 14.4 24 15.4z"/>
+    ${poly([[12.4, 34.4], [27.5, 34.4], [24, 15.4], [16, 15.4]], '#d4cab6', 1.5)}<path fill="url(#wall-wash)" opacity=".4" d="M12.4 34.4 27.5 34.4 24 15.4 16 15.4z"/>
+    <path fill="none" stroke="#6f6652" stroke-opacity=".5" stroke-width=".6" d="${stones}M17.8 15.6l-.6 3M22.2 18.4l.5 3.6M16.6 22l-.4 3.6M20 25.6v4"/>
+    ${rc(13.4, 31.4, 13, 3, '#9a9180', 1)}
+    ${rc(18, 27.4, 4.2, 7, '#7b5230', 1.1)}<path fill="${WOOD}" stroke="${INK}" stroke-width="1" d="M18 27.4a2.1 2.1 0 0 1 4.2 0z"/>
+    ${rc(18.6, 20.4, 2.8, 3.4, '#ffe6a0', 1)}
+    ${rc(14.8, 14.6, 10.4, 2.4, WOOD, 1.1)}
+    ${poly([[15.2, 14.8], [24.8, 14.8], [22.4, 7.6], [17.6, 7.6]], 'var(--city)', 1.5)}
+    ${poly([[24.8, 14.8], [28, 13], [25.6, 7.6], [22.4, 7.6]], '#a3524a', 1.3)}<path fill="#000" opacity=".16" d="M24.8 14.8 28 13 25.6 7.6 22.4 7.6z"/>
+    <g class="blades">${[12, 102, 192, 282].map(sail).join('')}</g>
+    <circle cx="20" cy="13" r="2.3" fill="#6b492b" stroke="${INK}" stroke-width="1.2"/><circle cx="19.5" cy="12.5" r=".7" fill="#fff" opacity=".4"/>
+    <path fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width="1" d="M2.6 33.4a2.4 2.4 0 0 1 4.6 0z"/>`;
 }
 
 // Mill house with its wheel in a stream on the right. CSS mirrors it when the river is on the left.
 function waterwheel() {
-  const spokes = [0, 45, 90, 135].map((turn) => `<path transform="rotate(${turn} 28 23)" d="M28 13v20"/>`).join('');
+  const spokes = [0, 45, 90, 135].map((turn) => `<path transform="rotate(${turn} 28 23)" d="M28 14.4v17.2"/>`).join('');
   const paddles = [0, 45, 90, 135, 180, 225, 270, 315]
-    .map((turn) => `<rect x="25.9" y="11.4" width="4.2" height="2.6" rx=".6" stroke="${INK}" stroke-width="0.6" stroke-linejoin="round" transform="rotate(${turn} 28 23)"/>`).join('');
+    .map((turn) => `<rect x="25.7" y="12.6" width="4.6" height="3" rx=".5" stroke="${INK}" stroke-width=".8" stroke-linejoin="round" transform="rotate(${turn} 28 23)"/>`).join('');
   return `<g class="mill">
-    <ellipse cx="17.5" cy="35.4" rx="14" ry="3.2" fill="#1e231e" opacity=".2"/>
-    <path fill="var(--river-edge, #569ab8)" d="M18 30.5h22v7H20.5a3.5 3.5 0 0 1-2.5-3.5z"/>
-    <path fill="var(--river-fill, #70b2ce)" d="M20 31.8h20v4.4H22a2.4 2.4 0 0 1-2-2.4z"/>
-    <rect x="4" y="17" width="18" height="17" rx="1.2" fill="url(#wall-wash)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <rect x="13" y="17" width="9" height="17" rx="1" fill="#e1d4b6"/>
-    ${timberCross(4.8, 18.2, 16.4, 9.8)}
-    <path fill="#a99f8c" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M4 29h18v5H4z"/>
-    <path stroke="#756b5a" stroke-width=".65" d="M4 31.5h18M8 29v2.5M14 29v2.5M11 31.5V34M18 31.5V34"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M2 18.2 13 7l11 11.2a1 1 0 0 1-.7 1.7H2.7a1 1 0 0 1-.7-1.7z"/>
-    <path fill="#000" opacity=".16" d="M13 7l11 11.2a1 1 0 0 1-.7 1.7H13z"/>
-    <path fill="none" stroke="#fff" opacity=".16" stroke-width=".55" d="M7.5 13h11M5.2 15.8h15.6M3.2 18.4h19.6"/>
-    <path class="snow-cap" fill="#f7fbff" d="M2.6 17.8 13 7.2l10.4 10.6c-1.7.7-3.3-.4-5-.1-1.9.3-3.6.5-5.4-.1-1.8.6-3.5-.3-5.2.1-1.8.3-3.4.7-5.2.1z"/>
-    <path fill="#f7cf55" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M13.8 11 10.4 15.6h2.2l-.8 3.3 3.6-4.7h-2.3z"/>
-    <rect x="6" y="22.5" width="5.4" height="11.5" rx=".9" fill="#7d4f2d" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="10.2" cy="28.6" r=".6" fill="#f7d56c"/>
+    ${blk({ x: 2, w: 14, top: 19, bot: 34, wall: '#e6d6bc', side: '#b9a98c', roof: 'pitch', h: 7, brick: false })}
+    <path fill="none" stroke="#6b492b" stroke-width=".9" d="M2 19h14M2 23.4h14M5.5 19v4.4M9 19v4.4M12.5 19v4.4"/>
+    ${rc(2, 28.4, 14, 5.6, '#a99f8c', 1.2)}<path fill="none" stroke="#6f6658" stroke-width=".55" d="M2 31.2h14M6 28.4v2.8M11 28.4v2.8M8 31.2V34M13 31.2V34"/>
+    ${rc(4.4, 21.2, 3.8, 3.6, '#ffe6a0', 1)}
+    ${door(9.2, 26, 4.2, 8, '#7d4f2d')}
+    <path fill="var(--river-edge, #569ab8)" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round" d="M17 33.2h23v5.8H20a3 3 0 0 1-3-3z"/>
+    <path fill="var(--river-fill, #70b2ce)" d="M19.6 34.4h20.4v3.6H21.6a2 2 0 0 1-2-2z"/>
+    ${rc(21.6, 31, 12.8, 2.4, '#8f8675', 1.1)}
     <g class="wheel">
-      <g fill="#8b6240">${paddles}</g>
-      <circle cx="28" cy="23" r="9.2" fill="none" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-      <circle cx="28" cy="23" r="9.2" fill="none" stroke="#7a5030" stroke-width="1.6"/>
-      <circle cx="28" cy="23" r="5.4" fill="none" stroke="#a9784f" stroke-width="1"/>
-      <g stroke="#a9784f" stroke-width="1.4">${spokes}</g>
+      <g fill="${WOOD}">${paddles}</g>
+      <circle cx="28" cy="23" r="9" fill="none" stroke="${INK}" stroke-width="2.6"/>
+      <circle cx="28" cy="23" r="9" fill="none" stroke="#7a5030" stroke-width="1.5"/>
+      <circle cx="28" cy="23" r="5" fill="none" stroke="#a9784f" stroke-width="1.1"/>
+      <g stroke="#a9784f" stroke-width="1.5">${spokes}</g>
     </g>
-    <circle cx="28" cy="23" r="2.1" fill="var(--city)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path fill="var(--river-fill, #70b2ce)" opacity=".82" d="M21 32.6q3.5-1.6 7 0t7 0v2.6H21z"/>
-    <path class="pond-glint" stroke="#fff" stroke-width="1" stroke-linecap="round" fill="none" opacity=".8" d="M23 33.4c1.6-.8 3-.8 4.6 0M32 34.6c1.4-.7 2.6-.7 4 0"/>
+    <circle cx="28" cy="23" r="2.3" fill="var(--city)" stroke="${INK}" stroke-width="1.2"/>
+    <path fill="var(--river-fill, #70b2ce)" opacity=".85" d="M22 33.2q3-1.5 6 0t6 0t5 0v3H22z"/>
+    <path class="pond-glint" stroke="#fff" stroke-width="1" stroke-linecap="round" fill="none" opacity=".8" d="M23 35.6c1.6-.8 3-.8 4.6 0M32 36.8c1.4-.7 2.6-.7 4 0"/>
   </g>`;
 }
 
 // The farm and the mine leave the front of the tile open, so the ground below stays in view.
 function farm() {
   return `
-    <ellipse cx="21.5" cy="32.8" rx="16" ry="3.4" fill="#1e231e" opacity=".2"/>
-    ${fence(2, 28.5, 4)}
-    <rect x="27" y="11" width="8" height="20.5" rx="1.2" fill="#d9d1c0" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <rect x="31" y="11" width="4" height="20.5" rx="1" fill="#bfb6a4"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M26.4 12.4a4.6 5.4 0 0 1 9.2 0z"/>
-    <path stroke="#8f8675" stroke-width=".75" d="M27 17.5h8M27 23.5h8M27 28h8"/>
-    <path fill="#b24e38" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M5 31.5V18l5-6.5h8L23 18v13.5z"/>
-    <path fill="#000" opacity=".13" d="M14 11.5h4L23 18v13.5h-9z"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M3.4 18.6 9.4 10h9.2l6 8.6-1.8 1.2-5.2-7.4h-7.2l-5.2 7.4z"/>
-    <path class="snow-cap" fill="#f7fbff" d="M7.6 12.6 9.4 10h9.2l1.8 2.6c-2 .7-4-.2-6.4 0-2.3.2-4.4.7-6.4 0z"/>
-    <rect x="11.7" y="14.8" width="4.6" height="3.8" rx=".6" fill="#ffe6a0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="9.5" y="21.5" width="9" height="10" fill="#823424" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
-    <path stroke="#ebe0c7" stroke-width=".95" d="M9.5 21.5l9 10M18.5 21.5l-9 10M9.5 21.5h9v10"/>
-    <rect x="21.5" y="27.5" width="6.5" height="4.5" rx="1.4" fill="#e5be4f" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <path stroke="#a88326" stroke-width=".75" d="M23.5 27.6v4.3M26 27.6v4.3"/>`;
+    ${groundShadow(4, 38, 33.6)}
+    ${poly([[26, 33], [34.4, 33], [34.4, 14], [26, 14]], '#e1dccf', 1.5)}<path fill="#000" opacity=".12" d="M30.2 14h4.2v19h-4.2z"/>
+    <path fill="none" stroke="#8f8675" stroke-width=".7" d="M26 19.4h8.4M26 25h8.4M26 30h8.4"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round" d="M25.2 14.6a5.2 5.8 0 0 1 10.4 0z"/>
+    ${blk({ x: 3, w: 18, top: 18.5, bot: 33.5, wall: '#c24f3a', side: '#8e3626', roof: 'pitch', h: 6.5 })}
+    <path fill="none" stroke="#6e2418" stroke-opacity=".35" stroke-width=".6" d="M6.6 19.7V33M10.2 19.7V33M13.8 19.7V33M17.4 19.7V33"/>
+    ${rc(7.4, 22.6, 10, 11, '#9c3524', 1.3)}<path fill="none" stroke="#f3ead2" stroke-width="1" d="M7.4 22.6l10 11M17.4 22.6l-10 11M7.4 22.6h10v11"/>
+    ${rc(10.6, 19.6, 4, 2.6, '#ffe6a0', 1)}
+    ${rows(2, 35, 17, 4, 4, '#e8c75a')}${rows(21, 35, 16, 4, 4, '#7fb04a', '#5f8f34')}
+    ${rc(27.2, 28.6, 5, 4.4, '#e5be4f', 1)}<path fill="none" stroke="#a88326" stroke-width=".6" d="M28.8 28.8v4M30.4 28.8v4"/>`;
 }
 
 function mine() {
   return `
-    <ellipse cx="21.5" cy="32.8" rx="16.5" ry="3.4" fill="#1e231e" opacity=".2"/>
-    <path fill="#9d9383" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M3.5 31.5 8 20l6-4.5L20 9l7.5 5 4.5 7 4.5 10.5z"/>
-    <path fill="#000" opacity=".14" d="M20 9l7.5 5 4.5 7 4.5 10.5H24z"/>
-    <path fill="#fff" opacity=".2" d="M8 20l6-4.5L20 9l-3 9-8 5z"/>
-    <path fill="none" stroke="${INK}" opacity=".35" stroke-width=".55" d="M8 22l4 2M24 18l5 3M11 26l3 2"/>
-    <path class="snow-cap" fill="#f7fbff" d="M14 15.5 20 9l7.5 5c-1.8 1.3-3.5-.3-5.5.6-2.5 1.1-5 1.7-8 .9z"/>
-    <path fill="#332c24" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M12 31.5V24a7 6 0 0 1 14 0v7.5z"/>
-    <path fill="none" stroke="#7d5332" stroke-width="2.2" d="M12 31.5V21.5M26 31.5V21.5"/>
-    <path fill="none" stroke="${INK}" stroke-width="0.68" stroke-linejoin="round" d="M10.9 31.5V21.5M27.1 31.5V21.5"/>
-    <rect x="9.5" y="19.2" width="19" height="3.2" rx=".7" fill="#a27147" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <rect x="14" y="14.8" width="10" height="4" rx=".9" fill="var(--city)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-    <circle cx="19" cy="24.6" r="1.3" fill="#ffe188"/>
-    <path stroke="#6f6a60" stroke-width="1" d="M14 33.5h22M16 31.8v2.6M21 31.8v2.6M26 31.8v2.6M31 31.8v2.6"/>
-    <path fill="var(--city)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M25.5 26h10l-1.4 6h-7.2z"/>
-    <path fill="#4a433b" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M26 26l1.8-2.2 2.4-.9 2.2 1 2.6 2.1z"/>
-    <circle cx="28.3" cy="32.7" r="1.4" fill="#4b4740" stroke="${INK}" stroke-width="0.6" stroke-linejoin="round"/>
-    <circle cx="33" cy="32.7" r="1.4" fill="#4b4740" stroke="${INK}" stroke-width="0.6" stroke-linejoin="round"/>`;
+    ${groundShadow(5, 36, 33.4)}
+    ${poly([[3, 33.4], [4.4, 24], [9.6, 16.4], [17, 10], [25, 11.4], [32, 17.6], [37, 26], [37.6, 33.4]], '#a79e8e', 1.6)}
+    ${tint([[25, 11.4], [32, 17.6], [37, 26], [37.6, 33.4], [27, 33.4], [28.4, 22]], '#000', 0.16)}
+    ${tint([[4.4, 24], [9.6, 16.4], [17, 10], [15, 20], [8, 26]], '#fff', 0.24)}
+    <path fill="none" stroke="${INK}" stroke-opacity=".35" stroke-width=".6" d="M7 29l4-2.5M26.6 19l4 2.6M31.4 28.6l4-1.2M13 15l3.4 2.4M30 14.6l-2.4 3"/>
+    <path class="snow-cap" fill="#f7fbff" d="M9.6 16.4 17 10l8 1.4 4 3.6c-2 1-3-.3-5 .6-2 .9-3.6 1.2-6 .3-2.2-.5-4 .8-6 .2-1.3-.3-1.6-.7-2.4-.7z"/>
+    <path fill="#2c2620" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round" d="M12.4 33.4V23.6h13.2v9.8z"/>
+    <path fill="#000" d="M13.4 33.2V24.4h11.2v8.8z"/>
+    ${rc(10.8, 21.2, 16.4, 2.8, '#a27147', 1.2)}${rc(10.6, 23.6, 2.4, 9.8, '#a27147', 1.2)}${rc(25.2, 23.6, 2.4, 9.8, '#a27147', 1.2)}
+    <path fill="none" stroke="${INK}" stroke-opacity=".5" stroke-width=".6" d="M13 25l-2.2 3M25.2 25l2.4 3"/>
+    ${rc(15.4, 16.6, 8.4, 3.6, 'var(--city)', 1.2)}
+    <circle cx="19.6" cy="26.6" r="1.1" fill="#ffe188"/>
+    <path fill="#6f6a60" stroke="${INK}" stroke-width=".7" stroke-linejoin="round" d="M13.6 33.4h10.4l5.6 6h-21.4z"/>
+    <path stroke="#3d3a35" stroke-width="1.2" d="M15.4 33.8 11.2 39.2M22.4 33.8 27 39.2"/>
+    <path stroke="#8f8576" stroke-width="1" d="M13.6 35.4h10.8M12.2 37.4h13.2"/>
+    ${poly([[27, 30.4], [36.6, 30.4], [35.4, 36], [28.2, 36]], 'var(--city)', 1.2)}
+    <path fill="#3b3631" stroke="${INK}" stroke-width="1" stroke-linejoin="round" d="M27.6 30.4l1.6-2.2 2.4-.9 2.4 1 2.4 2.1z"/>
+    <circle cx="29.6" cy="36.6" r="1.4" fill="#4b4740" stroke="${INK}" stroke-width=".8"/><circle cx="34" cy="36.6" r="1.4" fill="#4b4740" stroke="${INK}" stroke-width=".8"/>`;
 }
 
-
 // Three long blades around 0,0. CSS spins them.
-const rotor = `<g class="rotor" fill="#fff" stroke="#a9b7c3" stroke-width=".5">${[0, 120, 240]
-  .map((turn) => `<path transform="rotate(${turn})" d="M-1.1 0C-1.9-4-1-9 0-12.5 1-9 1.5-4 1.1 0z"/>`).join('')}</g>`;
+const rotor = `<g class="rotor" fill="#fff" stroke="#5d6470" stroke-width=".6" stroke-linejoin="round">${[0, 120, 240]
+  .map((turn) => `<path transform="rotate(${turn})" d="M-1.4 0C-2.2-4-1.2-9 0-12.8 1.2-9 2.2-4 1.4 0z"/>`).join('')}</g>`;
 
-const bolt = (x, y) => `<path transform="translate(${x} ${y})" fill="#f7cf55" stroke="#a87800" stroke-width=".7" stroke-linejoin="round" d="M.8-4-2.6.6h2.2l-.8 3.3L2.4-.8H.1z"/>`;
+const bolt = (x, y) => `<path transform="translate(${x} ${y})" fill="#f7cf55" stroke="${INK}" stroke-width=".6" stroke-linejoin="round" d="M.8-4-2.6.6h2.2l-.8 3.3L2.4-.8H.1z"/>`;
 
-// One giant turbine between two small ones, on a power station.
+// One giant turbine behind a small one, on a power station.
 function megaturbine() {
   const turbine = (x, y, size, foot) => `
-    <path fill="#e9ecef" d="M${x - 0.8 * size} ${y}h${1.6 * size}l${size} ${foot - y}h${-3.6 * size}z"/>
-    <path fill="#c3ccd4" d="M${x} ${y}h${0.8 * size}l${size} ${foot - y}H${x}z"/>
-    <g transform="translate(${x} ${y}) scale(${size})">${rotor}<circle r="1.9" fill="var(--city)" stroke="#fff" stroke-width=".7"/></g>`;
+    ${poly([[x - 0.9 * size, foot], [x + 0.9 * size, foot], [x + 0.55 * size, y], [x - 0.55 * size, y]], '#f0f2f4', 1.2)}
+    <path fill="#9fa9b3" opacity=".6" d="M${x} ${y}h${0.55 * size}L${x + 0.9 * size} ${foot}H${x}z"/>
+    <g transform="translate(${x} ${y}) scale(${size})">${rotor}<circle r="1.9" fill="var(--city)" stroke="${INK}" stroke-width=".9"/></g>`;
   return `
-    <ellipse cx="21.5" cy="35.8" rx="17" ry="3.4" fill="#1e231e" opacity=".2"/>
-    ${turbine(6.5, 20, 0.5, 34)}${turbine(33.5, 20, 0.5, 34)}${turbine(20, 13.5, 1.05, 31)}
-    <rect x="11" y="27" width="18" height="8" rx="1.3" fill="#fffaf0"/>
-    <rect x="20" y="27" width="9" height="8" rx="1.1" fill="#e6dfce"/>
-    <rect x="10" y="25.6" width="20" height="2.8" rx="1" fill="var(--city)"/>
-    <rect class="snow-cap" x="10.3" y="24.9" width="19.4" height="1.5" rx=".7" fill="#f7fbff"/>
-    <rect x="12.6" y="30" width="3" height="2.8" rx=".5" fill="var(--win, #9bd5eb)"/>
-    <rect x="24.4" y="30" width="3" height="2.8" rx=".5" fill="var(--win, #9bd5eb)"/>
-    ${bolt(20, 31.7)}`;
+    ${groundShadow(4, 30, 35)}
+    ${turbine(11, 16, 0.55, 28)}${turbine(29, 14.5, 1.1, 33)}
+    ${blk({ x: 3, w: 17, top: 27, bot: 35, wall: '#eef0ee', side: '#bfc6c8' })}
+    ${win(5.6, 29.6, 3.4, 3.4)}${win(11.4, 29.6, 3.4, 3.4, true)}${bolt(17, 30.4)}
+    ${rc(21.8, 31, 4, 4, '#8d99a3', 1)}`;
 }
 
 // Power station with a big steel wheel. It faces the river the same way as the water wheel.
 function hydroplant() {
-  const spokes = [0, 30, 60, 90, 120, 150].map((turn) => `<path transform="rotate(${turn} 28 23)" d="M28 13v20"/>`).join('');
+  const spokes = [0, 30, 60, 90, 120, 150].map((turn) => `<path transform="rotate(${turn} 28 23)" d="M28 13.6v18.8"/>`).join('');
   const paddles = Array.from({ length: 12 }, (_, i) => i * 30)
-    .map((turn) => `<rect x="26.2" y="10.6" width="3.6" height="3" rx=".6" transform="rotate(${turn} 28 23)"/>`).join('');
+    .map((turn) => `<rect x="26" y="12" width="4" height="3.2" rx=".5" stroke="${INK}" stroke-width=".7" transform="rotate(${turn} 28 23)"/>`).join('');
   return `<g class="mill">
-    <ellipse cx="18.5" cy="35.6" rx="16" ry="3.2" fill="#1e231e" opacity=".2"/>
-    <path fill="var(--river-edge, #59b2d4)" d="M16 30h24v8H19a3.5 3.5 0 0 1-3-3.5z"/>
-    <path fill="var(--river-fill, #70c7e6)" d="M18 31.4h22v5.2H21a2.4 2.4 0 0 1-3-2.4z"/>
-    <path stroke="#7d8490" stroke-width="1.1" stroke-linecap="round" fill="none" d="M6 13V3M2.8 5h6.4M3.6 7.6h4.8M17 13V3M13.8 5h6.4M14.6 7.6h4.8"/>
-    <path stroke="#5d6470" stroke-width=".6" fill="none" d="M2.8 5q8.7 4 17.4 0M3.6 7.6q7.9 3.4 15.8 0"/>
-    <rect x="1.5" y="13" width="20.5" height="21.5" rx="1.3" fill="#dfe4e8"/>
-    <rect x="12" y="13" width="10" height="21.5" rx="1.1" fill="#c6ced5"/>
-    <rect x=".8" y="11.4" width="22" height="3.6" rx="1" fill="var(--city)"/>
-    <rect class="snow-cap" x="1" y="10.6" width="21.6" height="1.7" rx=".8" fill="#f7fbff"/>
-    <path fill="#9aa3ac" d="M1.5 30h20.5v4.5H1.5z"/>
-    <rect x="3.4" y="23.6" width="3.6" height="4" rx=".6" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
-    <rect x="8.8" y="23.6" width="3.6" height="4" rx=".6" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
-    ${bolt(8, 19.2)}
+    ${blk({ x: 2, w: 15, top: 13, bot: 34, wall: '#d5dadf', side: '#a3abb4' })}
+    <path fill="none" stroke="#000" stroke-opacity=".16" stroke-width=".6" d="M2 19h15M2 25h15"/>
+    ${win(4.4, 15.4, 3.4, 3.4)}${win(11, 15.4, 3.4, 3.4)}${win(4.4, 21.2, 3.4, 3.4, true)}${win(11, 21.2, 3.4, 3.4)}
+    ${rc(4, 28, 11, 6, '#7d8490', 1.2)}${bolt(9.5, 31)}
+    <path stroke="#5d6470" stroke-width="1.6" stroke-linecap="round" d="M10 12.4V4M5.4 6.4h9.2M6.4 9.2h7.2"/><path fill="none" stroke="${INK}" stroke-opacity=".5" stroke-width=".5" d="M5.4 6.4q4.6 2.4 9.2 0"/>
+    ${rc(16, 26.4, 6.4, 2.6, '#9aa3ac', 1)}
+    <path fill="var(--river-edge, #59b2d4)" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round" d="M17.5 33.2h22.5v5.8H20.5a3 3 0 0 1-3-3z"/>
+    <path fill="var(--river-fill, #70c7e6)" d="M20 34.4h20v3.6H22a2 2 0 0 1-2-2z"/>
     <g class="wheel">
       <g fill="#4f7f9c">${paddles}</g>
-      <circle cx="28" cy="23" r="9.6" fill="none" stroke="#5d6f7d" stroke-width="2.2"/>
+      <circle cx="28" cy="23" r="9.6" fill="none" stroke="${INK}" stroke-width="3.2"/>
+      <circle cx="28" cy="23" r="9.6" fill="none" stroke="#6f7f8c" stroke-width="2"/>
       <circle cx="28" cy="23" r="5.4" fill="none" stroke="#8fa1ae" stroke-width="1.2"/>
-      <g stroke="#8fa1ae" stroke-width="1.2">${spokes}</g>
+      <g stroke="#8fa1ae" stroke-width="1.3">${spokes}</g>
     </g>
-    <circle cx="28" cy="23" r="2.6" fill="var(--city)" stroke="#fff" stroke-width=".9"/>
-    <path fill="var(--river-fill, #70c7e6)" opacity=".8" d="M19 32.6q3.5-1.6 7 0t7 0 7 0v2.8H19z"/>
-    <path class="pond-glint" stroke="#fff" stroke-width="1.1" stroke-linecap="round" fill="none" opacity=".9" d="M21 33.4c1.6-.8 3-.8 4.6 0M31 34.4c1.4-.7 2.6-.7 4 0"/>
+    <circle cx="28" cy="23" r="2.6" fill="var(--city)" stroke="${INK}" stroke-width="1.2"/>
+    <path fill="var(--river-fill, #70c7e6)" opacity=".85" d="M22 33.2q3-1.5 6 0t6 0t5 0v3H22z"/>
+    <path class="pond-glint" stroke="#fff" stroke-width="1.1" stroke-linecap="round" fill="none" opacity=".9" d="M22 35.6c1.6-.8 3-.8 4.6 0M31 36.8c1.4-.7 2.6-.7 4 0"/>
   </g>`;
 }
 
 // Like the farm and the mine, these leave the front of the tile open.
 function deepmine() {
   return `
-    <ellipse cx="21.5" cy="32.8" rx="17.5" ry="3.4" fill="#1e231e" opacity=".2"/>
-    <path fill="#a39a8c" d="M2.5 31.5 7 22l6-4 7-3 8 3 5 5 4.5 8.5z"/>
-    <path fill="#000" opacity=".12" d="M20 15l8 3 5 5 4.5 8.5H24z"/>
-    <path class="snow-cap" fill="#f7fbff" d="M13 18l7-3 8 3c-2 1.2-3.6-.2-5.6.5-3 1-6 .9-9.4-.5z"/>
-    <path fill="none" stroke="#5d6470" stroke-width="2" stroke-linecap="round" d="M11 31 17.5 6.5h5L29 31"/>
-    <path fill="none" stroke="#7d8490" stroke-width="1.1" d="M16 12.5h8M14.6 18h10.8M16 12.5l9.4 5.5M24 12.5 14.6 18"/>
-    <path stroke="#3b3631" stroke-width=".8" d="M20 6.5V26"/>
-    <path fill="#3b3631" d="M13.4 31.5V26a6.6 5 0 0 1 13.2 0v5.5z"/>
-    <path fill="var(--city)" d="M13.8 6.8 20 1l6.2 5.8z"/>
-    <circle cx="20" cy="9" r="3.4" fill="#f7cf55" stroke="#8a6a1c" stroke-width="1"/>
-    <circle cx="20" cy="9" r="1" fill="#8a6a1c"/>
-    <rect x="13.4" y="20.6" width="13.2" height="3.4" rx=".9" fill="var(--city)"/>
-    <circle cx="16.4" cy="27.2" r="1.1" fill="#ffe188"/>
-    <circle cx="23.6" cy="27.2" r="1.1" fill="#ffe188"/>
-    <path stroke="#7d8490" stroke-width="1" d="M3 34h34M6 32.4V35M11 32.4V35M16 32.4V35M21 32.4V35M26 32.4V35M31 32.4V35"/>
-    ${[4.5, 26].map((x) => `
-      <path fill="#4a4642" d="M${x + 0.4} 27l1.8-2.6 2.4-.9 2.4 1 2 2.5z"/>
-      <path fill="var(--city)" d="M${x} 26.8h9.4l-1.3 5.4h-6.8z"/>
-      <circle cx="${x + 2.6}" cy="33" r="1.3" fill="#4b4f58"/>
-      <circle cx="${x + 6.8}" cy="33" r="1.3" fill="#4b4f58"/>`).join('')}`;
+    ${groundShadow(4, 36, 33.4)}
+    ${poly([[2.6, 33.4], [5, 24], [11, 16.4], [19, 12], [28, 14], [34, 21], [37.6, 33.4]], '#8e8a82', 1.6)}
+    ${tint([[28, 14], [34, 21], [37.6, 33.4], [26, 33.4]], '#000', 0.2)}${tint([[5, 24], [11, 16.4], [19, 12], [16, 22]], '#fff', 0.18)}
+    <path class="snow-cap" fill="#f7fbff" d="M11 16.4 19 12l9 2 3 3.4c-2 .9-3.4-.2-5.4.4-2.5.9-5 .8-8.4-.3-2.2-.6-3.6.8-5.2.2z"/>
+    ${poly([[18, 33.4], [30, 33.4], [30, 25.4], [24, 21.4], [18, 25.4]], '#2c2620', 1.2)}<path fill="#000" d="M19.6 33.2V26.2l4.4-3 4.4 3v7z"/>
+    <path fill="none" stroke="#4d5560" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M16.4 33 22 5.6h4L31.6 33"/>
+    <path fill="none" stroke="#8a95a0" stroke-width="1.1" d="M19 20h10M17.8 26.4h12.4M19 20l10 6.4M29 20l-10 6.4"/>
+    <path fill="none" stroke="${INK}" stroke-opacity=".5" stroke-width=".5" d="M22 5.6 16.4 33M26 5.6 31.6 33"/>
+    <circle cx="24" cy="9" r="4.2" fill="#f7cf55" stroke="${INK}" stroke-width="1.3"/><circle cx="24" cy="9" r="1.2" fill="#8a6a1c"/>
+    <path fill="none" stroke="#8a6a1c" stroke-width=".7" d="M24 5.2v7.6M20.2 9h7.6"/>
+    ${poly([[19.6, 5.6], [28.4, 5.6], [24, 1]], 'var(--city)', 1.4)}
+    ${blk({ x: 2.4, w: 13, top: 22.4, bot: 34.4, wall: '#cfc6b4', side: '#9a9282' })}
+    ${win(4.6, 25, 3.4, 3.4, true)}${rc(9.6, 27.4, 4.2, 7, '#5d6470', 1)}
+    <path fill="#6f6a60" stroke="${INK}" stroke-width=".7" stroke-linejoin="round" d="M19.6 33.4h8.8l5.6 6H14z"/>
+    <path stroke="#3d3a35" stroke-width="1.1" d="M21 33.8 16.4 39.2M27 33.8 31.6 39.2"/>
+    <path stroke="#8f8576" stroke-width=".9" d="M19.6 35.4h8.8M17.6 37.4h12.8"/>
+    ${poly([[31.2, 31], [38, 31], [37, 36.4], [32.2, 36.4]], 'var(--city)', 1.2)}
+    <path fill="#3b3631" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M31.8 31l1.2-1.8 2-.7 1.8.8 1.4 1.7z"/>
+    <circle cx="33.2" cy="37" r="1.2" fill="#4b4740" stroke="${INK}" stroke-width=".7"/><circle cx="36.4" cy="37" r="1.2" fill="#4b4740" stroke="${INK}" stroke-width=".7"/>`;
 }
 
 function greenhouse() {
-  const plants = [18, 22.4, 26.8, 31.2, 35].map((x) => `
-      <path stroke="#4f8a35" stroke-width="1" stroke-linecap="round" d="M${x} 31v-4.6"/>
-      <circle cx="${x}" cy="25.8" r="1.5" fill="#6fb04a"/>
-      <circle cx="${x + 0.6}" cy="27.8" r=".9" fill="#f2cc4d"/>`).join('');
+  const front = [[3, 18.6], [27, 18.6], [27, 34], [3, 34]];
+  const plants = [5.4, 9.4, 13.4, 17.4, 21.4, 25].map((x, i) => `
+      <path stroke="#4f8a35" stroke-width="1.1" stroke-linecap="round" d="M${x} 33.6v-5"/>
+      <circle cx="${x}" cy="27.6" r="2" fill="${i % 2 ? '#7bbd52' : '#5fa447'}"/><circle cx="${x + 0.8}" cy="29.4" r="1" fill="#f2cc4d"/>`).join('');
+  const roofLines = [0.25, 0.5, 0.75].map((t) => `M${r1(3 + 24 * t)} 18.6L${r1(3 + 24 * t + 3 * t)} 11`).join('');
   return `
-    <ellipse cx="21.5" cy="32.8" rx="18" ry="3.4" fill="#1e231e" opacity=".2"/>
-    <rect x="15" y="4.5" width="6.6" height="24" rx="1.3" fill="#d9dde0"/>
-    <rect x="18.4" y="4.5" width="3.2" height="24" rx="1.1" fill="#bfc5ca"/>
-    <path fill="var(--city)" d="M14.5 6a3.8 4.6 0 0 1 7.6 0z"/>
-    <rect x="22.6" y="8.5" width="6.6" height="20" rx="1.3" fill="#d9dde0"/>
-    <rect x="26" y="8.5" width="3.2" height="20" rx="1.1" fill="#bfc5ca"/>
-    <path fill="var(--city)" d="M22.1 10a3.8 4.6 0 0 1 7.6 0z"/>
-    <path fill="#b9503d" d="M2 31.5V18.5L6 12h6.5l4 6.5v13z"/>
-    <path fill="var(--city)" d="M.7 19 5.4 10.6h7.7L17.8 19l-1.7 1-4.4-7.2H6.8L2.4 20z"/>
-    <path class="snow-cap" fill="#f7fbff" d="M4.2 12.8l1.2-2.2h7.7l1.2 2.2c-1.8.6-3.4-.2-5.4 0-1.7.2-3.1.5-4.7 0z"/>
-    <rect x="5.4" y="22.5" width="7.6" height="9" fill="#8f3a2b" stroke="#fff" stroke-width="1"/>
-    <path stroke="#fff" stroke-width=".9" d="M5.4 22.5l7.6 9M13 22.5l-7.6 9"/>
-    <path fill="#dff3f6" d="M15.5 32V22.5q0-6.5 11.2-6.5T38 22.5V32z"/>
+    ${groundShadow(4, 27, 34.2)}
+    ${poly([[27, 34], [33.5, 29.8], [33.5, 13.6], [27, 18]], '#a9d3de', 1.3)}<path fill="url(#side-shade)" d="M27 34 33.5 29.8 33.5 13.6 27 18z"/>
+    <path fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".8" d="M27 25.6 33.5 21.6M30.2 15.8V31.9"/>
+    ${poly(front, '#dcf1f4', 1.5)}
     ${plants}
-    <path fill="#a9dcea" opacity=".4" d="M15.5 32V22.5q0-6.5 11.2-6.5T38 22.5V32z"/>
-    <path fill="none" stroke="#fff" stroke-width="1.2" d="M15.5 32V22.5q0-6.5 11.2-6.5T38 22.5V32M15.5 22.8H38M21 17.3V32M26.7 16v16M32.4 17.3V32"/>
-    <path fill="none" stroke="#7fa9b5" stroke-width=".5" d="M15 32V22.5Q15 15.4 26.7 15.4T38.5 22.5V32"/>
-    <rect x="14.8" y="30.8" width="24" height="1.8" rx=".6" fill="var(--city)"/>`;
+    ${tint(front, '#a9dcea', 0.38)}${tint([[3, 18.6], [14, 18.6], [3, 29]], '#fff', 0.4)}
+    <path fill="none" stroke="#fff" stroke-width="1.1" d="M9 18.6V34M15 18.6V34M21 18.6V34M3 26.2H27"/>
+    ${poly([[3, 18.6], [27, 18.6], [33.5, 13.6], [9.6, 13.6]], '#c4e6ee', 1.5)}
+    <path fill="none" stroke="#fff" stroke-width=".9" d="${roofLines}"/>
+    ${tint([[3, 18.6], [14, 18.6], [20.5, 13.6], [9.6, 13.6]], '#fff', 0.35)}
+    ${poly([[3, 18.6], [27, 18.6], [33.5, 13.6], [9.6, 13.6]], 'none', 1.5)}
+    ${rc(2, 18, 25.6, 2, 'var(--city)', 1.2)}
+    ${rc(3, 32, 24, 2.2, 'var(--city)', 1.2)}
+    ${rc(31.4, 33.2, 4.4, 3.6, '#a4623f', 1)}${bush(33.6, 32.6, 2.4)}${rc(0.8, 35.4, 3.2, 2.6, '#c28b5a', 1)}`;
 }
+
 
 function levelUpIcon() {
   return `

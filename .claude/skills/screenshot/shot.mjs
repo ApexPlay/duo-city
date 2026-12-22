@@ -168,5 +168,17 @@ for (const [name, w, h, mobile] of [['desktop', 1366, 768, false], ['phone', 390
   await setNight(false);
   await setView('flat'); await run('__duo.centerOnBridge()'); await wait(500); await shot(`${name}-flat`);
 }
+// every building picture at 42px and 84px, on both banks of the river, over the page
+await size(1366, 768, false); await setView('flat');
+await run(`(async () => {
+  const a = await import('/src/art.js');
+  const types = ['windmill', 'waterwheel', 'farm', 'mine', 'megaturbine', 'hydroplant', 'deepmine', 'greenhouse'];
+  const cell = (t, px, cls) => '<div class="' + cls + '" style="display:inline-block;width:' + px + 'px;height:' + px + 'px;margin:4px;vertical-align:bottom">' + a.picture(t) + '</div>';
+  const g = document.createElement('div');
+  g.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#9bc873;padding:10px;overflow:auto';
+  g.innerHTML = types.map((t) => cell(t, 160, '') + cell(t, 42, '') + (t === 'waterwheel' || t === 'hydroplant' ? cell(t, 160, 'river-left') : '')).join('');
+  document.body.append(g);
+})()`);
+await wait(500); await shot('gallery');
 console.log('errors:', errors.length ? errors : 'none');
 stop(errors.length ? 1 : 0);
