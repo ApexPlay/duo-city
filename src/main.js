@@ -9,6 +9,7 @@ import {
   ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
+import { createPeople } from './people.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +29,7 @@ const TOOL_TABS = [
 ];
 const TAB_OF = Object.fromEntries(TOOL_TABS.flatMap((t) => t.tools.map((id) => [id, t.id])));
 const CAR_COLORS = ['#2e6bd9', '#d9532f', '#e8b325', '#f2f0e6', '#3d9970'];
+const CAR_SPACE = 0.55; // Tiles to keep between people and the middle of a car. Fits a semi-truck.
 const SEMI_CHANCE = 0.15; // The rest of the traffic is cars.
 
 const SEASONS = [
@@ -57,6 +59,7 @@ let fresh = []; // Tiles that just changed, which pop into view.
 let bounced = [];
 let carsKey = '';
 const semis = new Map(); // Which spots in traffic hold a semi-truck right now.
+let traffic = []; // The trip of each car, in the order they are drawn.
 let barsHtml = '';
 let message = '';
 let monthMs = 0; // How much of the current month has gone by.
@@ -69,7 +72,6 @@ let selectedSeed = null;
 let night = false;
 let selectedHouse = null;
 let boatsKey = '';
-let walkersKey = '';
 let weatherSeason = '';
 let lastEventYear = null;
 const drawn = []; // The HTML now inside each tile.
@@ -95,6 +97,12 @@ const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   return tile;
 });
 $('map').addEventListener('pointerleave', () => setHovered(null));
+// Inside the map, so that buildings in front can cover people in 2.5D.
+const peopleLayer = document.createElement('div');
+peopleLayer.className = 'people-layer';
+peopleLayer.setAttribute('aria-hidden', 'true');
+$('map').append(peopleLayer);
+const people = createPeople(peopleLayer, roadIsClear);
 $('game').style.setProperty('--cols', COLS);
 
 const tabButtons = TOOL_TABS.map((tab) => {
@@ -171,8 +179,8 @@ function start(mode) {
   fresh = [];
   bounced = [];
   carsKey = '';
+  people.clear();
   boatsKey = '';
-  walkersKey = '';
   weatherSeason = '';
   lastEventYear = null;
   scoreHistory = state.money.map(() => [0]);
@@ -630,6 +638,7 @@ function renderCars() {
   carsKey = nextKey;
 
   const cars = [];
+  traffic = [];
   const mainRow = Math.floor(ROWS / 2);
 
   // Find contiguous horizontal runs (main road plus any player-built horizontal streets >= 3 tiles).
@@ -665,6 +674,7 @@ function renderCars() {
         const [x1, y1] = pct(rev ? startC : endC, laneR);
         const dur = (span / COLS) * (9 + i * 2.1);
         const delay = -(i * 2.6 + row * 0.9);
+        traffic.push({ row: row + (rev ? 0.36 : 0.64), from: rev ? endC : startC, to: rev ? startC : endC, seconds: dur });
         cars.push(
           `<span ${vehicleAttrs(`row-${row}-${c0}-${i}`, 'car-iso', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
         );
@@ -679,6 +689,7 @@ function renderCars() {
       const [x0, y0] = pct(laneC, rev ? endR : startR);
       const [x1, y1] = pct(laneC, rev ? startR : endR);
       const dur = (span / ROWS) * (9 + (col % 3) * 1.8);
+      traffic.push({ col: col + (rev ? 0.38 : 0.62), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
       const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
       cars.push(
         `<span ${vehicleAttrs(`col-${col}-${r0}`, 'car-iso', rev ? 'right' : 'left')} style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:-26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
@@ -697,6 +708,7 @@ function renderCars() {
         const laneY = ((row + (rev ? 0.36 : 0.64)) / ROWS) * 100;
         const dur = (span / COLS) * (9 + i * 2.1);
         const delay = -(i * 2.6 + row * 0.9);
+        traffic.push({ row: row + (rev ? 0.36 : 0.64), from: rev ? endC : startC, to: rev ? startC : endC, seconds: dur });
         cars.push(
           `<span ${vehicleAttrs(`row-${row}-${c0}-${i}`, 'car-h', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};top:${laneY}%;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-x ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
         );
@@ -711,6 +723,7 @@ function renderCars() {
       const rev = col % 2 === 1;
       const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
       const dur = (span / ROWS) * (9 + (col % 3) * 1.8);
+      traffic.push({ col: col + (rev ? 0.38 : 0.62), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
       const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
       cars.push(
         `<span ${vehicleAttrs(`col-${col}-${r0}`, 'car-v', rev ? 'top' : 'bottom')} style="--car-color:${color};left:${laneX}%;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-y ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
@@ -718,6 +731,22 @@ function renderCars() {
     });
   }
   $('cars').innerHTML = cars.join('');
+}
+
+// Whether someone can cross from a to b in this many seconds without a car coming by.
+function roadIsClear(a, b, seconds) {
+  const crossesRow = Math.abs(b.row - a.row) > Math.abs(b.col - a.col);
+  const [along, across] = crossesRow ? ['col', 'row'] : ['row', 'col'];
+  return traffic.every((car, i) => {
+    const lane = car[across];
+    if (lane === undefined || lane < Math.min(a[across], b[across]) || lane > Math.max(a[across], b[across])) return true;
+    const trip = $('cars').children[i].getAnimations()[0]?.effect.getComputedTiming().progress ?? 0;
+    for (let later = 0; later <= seconds + 0.1; later += 0.1) {
+      const done = (trip + later / car.seconds) % 1;
+      if (Math.abs(car.from + (car.to - car.from) * done - a[along]) < CAR_SPACE) return false;
+    }
+    return true;
+  });
 }
 
 function render() {
@@ -733,8 +762,8 @@ function render() {
   renderBars();
   renderProgress();
   renderCars();
+  people.sync(state, view);
   renderBoats();
-  renderWalkers();
   renderWeather();
   updateRangeHighlight();
   updateUpgradeBtn();
@@ -812,31 +841,6 @@ function renderBoats() {
   $('boats').innerHTML = `
     <span class="boat" style="left:${left};animation:boat-drift 18s linear -4s infinite"></span>
     <span class="boat boat-b" style="left:${left};animation:boat-drift-up 24s linear -11s infinite"></span>`;
-}
-
-function renderWalkers() {
-  if (view === 'iso') {
-    if (walkersKey !== 'iso') {
-      walkersKey = 'iso';
-      $('walkers').innerHTML = '';
-    }
-    return;
-  }
-  const spots = [];
-  state.tiles.forEach((t, i) => {
-    if (t && isBuilt(state, t) && ['shop', 'park', 'school'].includes(t.type)) spots.push(i);
-  });
-  const nextKey = spots.join(',');
-  if (nextKey === walkersKey) return;
-  walkersKey = nextKey;
-  const colors = ['#d9532f', '#2e6bd9', '#e6a817', '#7b4fa6', '#3d9970'];
-  $('walkers').innerHTML = spots.slice(0, 8).map((idx, n) => {
-    const col = idx % COLS;
-    const row = Math.floor(idx / COLS);
-    const x = ((col + 0.2 + (n % 3) * 0.25) / COLS) * 100;
-    const y = ((row + 0.86) / ROWS) * 100;
-    return `<span class="walker" style="left:${x}%;top:${y}%;--wc:${colors[n % colors.length]};animation-delay:-${n * 0.7}s"></span>`;
-  }).join('');
 }
 
 function renderWeather() {

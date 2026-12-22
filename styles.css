@@ -727,6 +727,52 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   100% { top: var(--end); opacity: 0; }
 }
 
+/* People on the sidewalks. The layer has no z-index, so each person can go behind buildings. */
+.people-layer { position: absolute; inset: 0; pointer-events: none; }
+.person {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transition: opacity 260ms ease;
+}
+.person.inside { opacity: 0; }
+.person svg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--person, 10px);
+  height: auto;
+  transform: translate(-50%, 4%) scaleX(var(--face, 1));
+  overflow: visible;
+}
+.map-wrap { container-type: inline-size; }
+.person { --person: max(6px, 1.5cqw); }
+[data-view="iso"] .person { --person: max(5.5px, 1.2cqw); }
+.leg { transform-box: fill-box; transform-origin: 50% 0; }
+.walking .leg { animation: walk 440ms ease-in-out infinite alternate; }
+.walking .leg + .leg { animation-direction: alternate-reverse; }
+@keyframes walk {
+  from { transform: rotate(-24deg); }
+  to { transform: rotate(24deg); }
+}
+.person.admiring::after {
+  content: '\2665';
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--person) * 1.9);
+  color: #d6336c;
+  font-size: max(10px, calc(var(--person) * 1.15));
+  line-height: 1;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff;
+  animation: admire 1.3s ease-in-out infinite;
+}
+@keyframes admire {
+  0%, 100% { transform: translate(-50%, 0) scale(.85); }
+  50% { transform: translate(-50%, -20%) scale(1.1); }
+}
+
 /* Ambient SVG micro-animations */
 .steam circle {
   transform-box: fill-box;
@@ -815,7 +861,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
   }
-  .cloud-layer, .car { display: none; }
+  .cloud-layer, .car, .people-layer { display: none; }
 }
 
 /* On phones the date and season go on their own line, so the bar fits the screen. */
@@ -1386,10 +1432,9 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 [data-theme="night"] .map-wrap::after { content: ""; position: absolute; inset: 0; z-index: 5; background: rgb(18 28 58 / .34); pointer-events: none; border-radius: 13px; }
 [data-theme="night"] .car { box-shadow: 0 0 6px 2px rgb(255 230 130 / .75); }
 
-/* Boats, walkers, and weather overlays */
-.boats-layer, .walkers-layer, .weather-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* Boats and weather overlays */
+.boats-layer, .weather-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .boats-layer { z-index: 2; }
-.walkers-layer { z-index: 3; }
 .weather-layer { z-index: 7; }
 
 .boat {
@@ -1399,12 +1444,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .boat-b { box-shadow: 0 1px 2px rgb(0 0 0 / .28), inset 0 -3px 0 #2359bd; }
 @keyframes boat-drift { from { top: -4%; } to { top: 104%; } }
 @keyframes boat-drift-up { from { top: 104%; } to { top: -4%; } }
-
-.walker {
-  position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--wc, #d9532f);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / .6); animation: stroll 3.6s ease-in-out infinite alternate;
-}
-@keyframes stroll { from { transform: translateX(-6px); } to { transform: translateX(8px); } }
 
 .drop { position: absolute; top: -5%; pointer-events: none; animation: fall linear infinite; }
 .flake { width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: .82; }
@@ -1417,5 +1456,5 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boat, .walker, .weather-layer { display: none; }
+  .boat, .weather-layer { display: none; }
 }
