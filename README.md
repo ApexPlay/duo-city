@@ -11,12 +11,16 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - The clock stops while a pop-up is open or the page is out of sight.
 - Each year you can build up to 3 things, always next to a road.
 - Things you don't have enough money for yet are gray, and light up when you can pay for them.
-- Buildings take time: a park 2 months, a home, windmill, or farm 3, a shop 4, a school, mine, or bank 5, and a factory or an apartment 6. A bar under
+- Buildings take time: a park 2 months, a home, windmill, or farm 3, a shop or water wheel 4, a school, mine, or bank 5, and a factory or an apartment 6. A bar under
   each one shows how far along it is, and it does nothing until it is ready. Roads and bridges are ready right
   away. Anything unfinished when the game ends is finished for the final score.
 - Homes bring people: a house has room for 4 and costs $50, an apartment has room for 8 and costs $140.
-- Shops, windmills, factories, schools, farms, mines, and banks give them jobs. People and jobs both earn money, paid a little every month.
+- Shops, windmills, water wheels, factories, schools, farms, mines, and banks give them jobs. People and jobs both earn money, paid a little every month.
 - Parks (+2), schools (+1), and windmills (+1) add people to homes within 2 tiles, and factories (-2) take some away, no matter who owns them.
+- A water wheel costs $80 and goes on land right beside the river, next to a road. It makes hydro power, has 2 jobs that pay
+  $6 a year each, and adds 2 people to every home that touches one of its sides, no matter who owns it.
+- Windmills and water wheels grind wheat: each one earns $5 a year extra for every farm on the map.
+  With 2 players the cities share the wheat, whoever built the farm.
 - A bank costs $250 and has 4 jobs that pay $5 a year each. It changes nothing for homes nearby.
 - Build a road across the river to place a bridge. Buildings cannot sit on water.
 - Town News highlights fun milestones as your city grows.
@@ -36,7 +40,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - **2 players:** share the screen for 12 years. Blue City builds from January to June and
   Red City from July to December. The most points wins.
 
-Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and the number row from `1` to `0`, `-`, and `=` picks a tool. Use the **Town / Work / Civic** tabs to switch tool groups, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
+Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and the number row from `1` to `0`, `-`, `=`, and `Backspace` picks a tool. Use the **Town / Work / Civic** tabs to switch tool groups, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
 
 ## Work on it
 
