@@ -3,7 +3,7 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST,
-  act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working,
+  act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, unlockLevel,
 } from './game.js';
 import {
   ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterIso, waterPicture,
@@ -62,6 +62,8 @@ const semis = new Map(); // Which spots in traffic hold a semi-truck right now.
 let traffic = []; // The trip of each car, in the order they are drawn.
 let barsHtml = '';
 let message = '';
+let paused = false; // The player pressed Pause.
+let held = true; // A new game waits for the first building (or Pause/Resume) before the timer runs.
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
 let scoreHistory = [];
@@ -174,6 +176,8 @@ function start(mode) {
   const seed = selectedSeed ?? Math.floor(Math.random() * 2 ** 32);
   state = newGame(mode, seed);
   monthMs = 0;
+  paused = false;
+  held = true;
   history = [];
   dug = false;
   tool = 'house';
@@ -301,6 +305,7 @@ function build(index) {
       history.push(state);
     }
     state = move.state;
+    held = false;
     fresh = [index];
     bounced = changedHomes(earlier, state);
     const tile = state.tiles[index];
@@ -455,6 +460,7 @@ function tick() {
   const passed = Math.min(now - lastTick, 1000);
   lastTick = now;
   if (!state || state.over || $('game').hidden || $('dialog').open || document.hidden) return;
+  if (paused || held) return;
   monthMs += passed;
   if (monthMs >= MONTH_MS) {
     monthMs -= MONTH_MS;
@@ -463,6 +469,13 @@ function tick() {
     renderClock();
     renderProgress();
   }
+}
+
+function togglePause() {
+  if (!state || state.over) return;
+  held = false;
+  paused = !paused;
+  renderClock();
 }
 
 function nextMonth() {
@@ -793,10 +806,25 @@ function render() {
     if (locked) button.setAttribute('aria-description', locked);
     const tooCostly = !state.over && !locked && !canAfford(state, TOOLS[i]);
     button.classList.toggle('too-costly', tooCostly);
-    if (tooCostly) button.setAttribute('aria-description', 'Not enough money yet');
+    const short = tooCostly ? moneyShort(state, TOOLS[i]) : 0;
+    if (tooCostly) button.setAttribute('aria-description', `Not enough money yet: need $${short} more`);
     else if (!locked) button.removeAttribute('aria-description');
     // Upgrades can change what a city pays.
     if (BUILDINGS[TOOLS[i]]) button.querySelector('small').textContent = `$${costOf(TOOLS[i], state.upgrades[state.current])}`;
+    // A lock and the level on locked buttons; a "need $X more" line when only money is missing.
+    let note = button.querySelector('.state-note');
+    if (!locked && !tooCostly) {
+      if (note) note.hidden = true;
+    } else {
+      if (!note) {
+        note = document.createElement('span');
+        button.append(note);
+      }
+      note.hidden = false;
+      note.className = `state-note ${locked ? 'lock-note' : 'need-note'}`;
+      note.textContent = locked ? `\u{1F512} Level ${unlockLevel(TOOLS[i])}` : `need $${short} more`;
+    }
+    button.title = `${helpFor(TOOLS[i])}${locked ? ` (needs city level ${unlockLevel(TOOLS[i])})` : ''}${tooCostly ? ` (need $${short} more)` : ''} (key ${TOOL_KEYS[i] === 'u' ? 'U' : TOOL_KEYS[i]})`;
   });
   renderUpgrades();
   $('undo').disabled = !history.length;
@@ -808,6 +836,18 @@ function render() {
   endBtn.classList.toggle('not-ready', !state.over && canStillBuild);
   endBtn.classList.toggle('ready-pulse', doneBuilding);
   $('game').classList.toggle('zero-builds', doneBuilding);
+  // The same build-slot dots as the city card, right by the button.
+  let dots = $('end-pips');
+  if (!dots) {
+    dots = document.createElement('span');
+    dots.id = 'end-pips';
+    dots.className = 'pips end-pips';
+    dots.setAttribute('role', 'img');
+    endBtn.append(dots);
+  }
+  dots.setAttribute('aria-label', `${state.buildsLeft} of ${BUILDS_PER_TURN} builds left`);
+  dots.innerHTML = Array.from({ length: BUILDS_PER_TURN }, (_, i) => `<i class="pip${!state.over && i < state.buildsLeft ? ' full' : ''}"></i>`).join('');
+  renderClock();
 }
 
 function toggleNight() {
@@ -969,7 +1009,14 @@ function renderClock() {
 
   const seconds = Math.ceil((monthsLeft(state) * MONTH_MS - monthMs) / 1000);
   const next = state.mode === 'duo' && state.current === 0 ? `${CITY_NAMES[1]}'s turn` : 'New year';
-  $('countdown').textContent = state.over ? 'All years are done' : `${next} in ${seconds}s`;
+  $('countdown').textContent = state.over ? 'All years are done' : paused ? 'Paused' : `${next} in ${seconds}s`;
+  $('clock-hint').hidden = !(held && !paused && !state.over);
+  $('clock-hint').textContent = 'Timer starts when you build your first building.';
+  $('pause').disabled = state.over;
+  $('pause').textContent = paused ? 'Resume' : 'Pause';
+  $('pause').setAttribute('aria-pressed', String(paused));
+  $('pause').title = `${paused ? 'Resume' : 'Pause'} the timer (key P)`;
+  document.querySelector('.clock').classList.toggle('paused', paused);
   monthMarks.forEach((mark, month) => {
     mark.className = month < state.month || state.over ? 'past' : month === state.month ? 'now' : '';
   });
@@ -1384,6 +1431,7 @@ document.querySelectorAll('[data-mode]').forEach((button) => {
 $('map').addEventListener('keydown', onMapKey);
 $('cars').addEventListener('animationiteration', onTripEnd);
 $('undo').addEventListener('click', undo);
+$('pause').addEventListener('click', togglePause);
 $('end-turn').addEventListener('click', finishTurn);
 $('map-toggle').addEventListener('click', toggleMinimap);
 $('view-toggle').addEventListener('click', toggleView);
@@ -1422,6 +1470,11 @@ document.addEventListener('keydown', (event) => {
   if (event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault();
     centerOnBridge();
+    return;
+  }
+  if (event.key.toLowerCase() === 'p' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault();
+    togglePause();
     return;
   }
   if (event.key.toLowerCase() === 'z' && !event.altKey) {
