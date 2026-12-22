@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, BUILDS_PER_TURN, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, SECOND_PLAYER_BONUS, STAR_GOALS,
+  BUILDINGS, BUILDS_PER_TURN, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS,
   START_MONEY, START_YEAR, act, advanceMonth, endTurn, monthsLeft, neighbors, newGame, problemWith,
-  residents, result, stats, undoTo,
+  residents, result, stats,
 } from '../src/game.js';
 
 const ROAD_ROW = ROWS / 2;
@@ -24,7 +24,7 @@ function must(move) {
 test('a new game has one shared road and money for each player', () => {
   assert.deepEqual(newGame('solo').money, [START_MONEY]);
   const duo = newGame('duo');
-  assert.deepEqual(duo.money, [START_MONEY, START_MONEY + SECOND_PLAYER_BONUS]);
+  assert.deepEqual(duo.money, [START_MONEY, START_MONEY]);
   const roads = duo.tiles.filter(Boolean);
   assert.equal(roads.length, COLS);
   assert.ok(roads.every((tile) => tile.type === 'road' && tile.owner === null));
@@ -84,10 +84,8 @@ test('people pay tax and fill the better paid jobs first', () => {
   });
 });
 
-test('ending a turn pays that player and passes play in 2 player games', () => {
-  const state = withTiles({ ...newGame('duo'), buildsLeft: 0 }, [[3, 0, 'house', 0]]);
-  const next = endTurn(state);
-  assert.deepEqual(next.money, [START_MONEY + 8, START_MONEY + SECOND_PLAYER_BONUS]);
+test('ending a turn passes play in 2 player games', () => {
+  const next = endTurn({ ...newGame('duo'), buildsLeft: 0 });
   assert.equal(next.current, 1);
   assert.equal(next.year, START_YEAR);
   assert.equal(next.buildsLeft, BUILDS_PER_TURN);
@@ -113,12 +111,12 @@ test('the clock starts in January 1900 and a year takes 60 seconds', () => {
   assert.equal(MONTHS.length * SECONDS_PER_MONTH, 60);
 });
 
-test('a solo year pays once, after December, and loops back to January', () => {
+test('a solo year pays a twelfth each month and loops back to January', () => {
   let state = withTiles({ ...newGame('solo'), buildsLeft: 0 }, [[3, 0, 'house']]);
   for (let month = 1; month < 12; month++) {
     state = advanceMonth(state);
     assert.equal(state.month, month);
-    assert.equal(state.money[0], START_MONEY);
+    assert.equal(state.money[0], START_MONEY + Math.floor((8 * month) / 12));
     assert.equal(state.buildsLeft, 0);
   }
   state = advanceMonth(state);
@@ -149,10 +147,13 @@ test('the clock stops in December of the last year', () => {
   }
 });
 
-test('undo takes back a build but not the time that went by', () => {
-  const before = newGame('solo');
-  const later = advanceMonth(must(act(before, 'house', at(ROAD_ROW - 1, 0))));
-  assert.deepEqual(undoTo(later, before), { ...before, month: 1 });
+test('both cities are paid every month, whoever is building', () => {
+  const start = withTiles(newGame('duo'), [[3, 0, 'house', 0], [3, 8, 'house', 1], [3, 9, 'shop', 1]]);
+  const yearly = [0, 1].map((player) => stats(start, player).income);
+  let state = start;
+  for (let month = 0; month < 12; month++) state = advanceMonth(state);
+  assert.deepEqual(state.money, start.money.map((money, player) => money + yearly[player]));
+  assert.deepEqual(state.change, [0, 0]);
 });
 
 test('results give stars in solo and a winner or a tie with 2 players', () => {

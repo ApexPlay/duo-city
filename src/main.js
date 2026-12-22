@@ -3,7 +3,7 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
-  act, advanceMonth, monthsLeft, newGame, problemWith, residents, result, stats, undoTo,
+  act, advanceMonth, monthsLeft, newGame, problemWith, residents, result, stats,
 } from './game.js';
 import { meadow, menuDiorama, picture } from './art.js';
 
@@ -40,6 +40,7 @@ let carsKey = '';
 let message = '';
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
+const drawn = []; // The HTML now inside each tile.
 
 $('menu-scene').innerHTML = menuDiorama();
 
@@ -184,15 +185,15 @@ function describeChange(before, after) {
 
 function undo() {
   if (!history.length) return;
-  state = undoTo(state, history.pop());
+  state = history.pop();
   lastBuilt = null;
   bounced = new Set();
   message = 'Took that back.';
   render();
 }
 
-function showPayoutPop(player, income) {
-  if (income <= 0) return;
+function showPayoutPop(player, paid) {
+  if (paid <= 0) return;
   const targets = [];
   state.tiles.forEach((tile, idx) => {
     if (tile?.owner === player && ['house', 'shop', 'factory'].includes(tile.type)) {
@@ -204,7 +205,7 @@ function showPayoutPop(player, income) {
   const row = Math.floor(anchor / COLS);
   const pop = document.createElement('span');
   pop.className = 'float-pop';
-  pop.textContent = `+$${income}`;
+  pop.textContent = `+$${paid}`;
   pop.style.left = `${((col + 0.5) / COLS) * 100}%`;
   pop.style.top = `${((row + 0.35) / ROWS) * 100}%`;
   pop.addEventListener('animationend', () => pop.remove());
@@ -229,21 +230,23 @@ function tick() {
 
 function nextMonth() {
   const turnEnds = monthsLeft(state) === 1;
-  const player = state.current;
-  const { income } = stats(state, player);
+  const before = state.money;
   state = advanceMonth(state);
+  state.money.forEach((money, player) => showPayoutPop(player, money - before[player]));
   if (!turnEnds) {
-    renderClock();
+    // Undo must not turn back the clock or keep pay from a building that was taken back,
+    // so the months also pass in the cities it can go back to.
+    history = history.map(advanceMonth);
+    render();
     return;
   }
-  showPayoutPop(player, income);
   history = [];
   lastBuilt = null;
   bounced = new Set();
   hovered = null;
   message = state.mode === 'duo'
-    ? `${CITY_NAMES[player]} earned $${income}. ${CITY_NAMES[state.current]}, your turn.`
-    : `Happy ${state.year}! Your city earned $${income}.`;
+    ? `${CITY_NAMES[state.current]}, your turn. You have ${BUILDS_PER_TURN} new builds.`
+    : `Happy ${state.year}! You have ${BUILDS_PER_TURN} new builds.`;
   if (state.over) message = 'That was the last year.';
   render();
   if (state.over) showResult();
@@ -352,7 +355,8 @@ function renderCars() {
 function render() {
   $('game').dataset.player = state.current;
   renderClock();
-  $('message').textContent = message;
+  // Setting the same text again would make screen readers repeat it every month.
+  if ($('message').textContent !== message) $('message').textContent = message;
   renderPlayers();
   tiles.forEach(renderTile);
   renderCars();
@@ -402,7 +406,7 @@ function renderPlayers() {
         </div>
         <p class="builds-row">${pips}<span>${builds}</span></p>
         <dl>
-          <div><dt>Money</dt><dd>$${money} <small>+$${income}</small></dd></div>
+          <div><dt>Money</dt><dd>$${money} <small>+$${income}/year</small></dd></div>
           <div><dt>People</dt><dd>${people}</dd></div>
           <div><dt>Jobs</dt><dd>${jobs}</dd></div>
           <div><dt>Points</dt><dd>${score}</dd></div>
@@ -448,7 +452,11 @@ function renderTile(element, index) {
     ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${picture(tool, links, 4)}</span>`
     : '';
   const nextHtml = ground + picked + count + ghost;
-  if (element.innerHTML !== nextHtml) element.innerHTML = nextHtml;
+  // Redraw only real changes, so a new month does not interrupt a tap or replay an animation.
+  if (drawn[index] !== nextHtml) {
+    drawn[index] = nextHtml;
+    element.innerHTML = nextHtml;
+  }
 
   let label = tile ? BUILDINGS[tile.type].name : 'Empty land';
   if (tile?.type === 'house') label += `, ${people} people`;
