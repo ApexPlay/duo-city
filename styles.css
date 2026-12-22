@@ -1862,3 +1862,137 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .delta-badge.good { animation: badge-float 1.4s ease-in-out infinite; }
 }
 @keyframes badge-float { 50% { transform: translateY(-2px); } }
+
+/* ===== Ink and wash look =====
+   Flat terrain has no outline and is blended; objects carry a crisp charcoal outline in their art.
+   Everything here is plain CSS: one grain overlay, no filters per tile. */
+:root {
+  --grass: #87a368;
+  --grass-alt: #82a064;
+  --grass-edge: #6c8854;
+  --win: #6f9aa8;
+  --river-bank: #87a368;
+  --river-edge: #5d90ae;
+  --river-fill: #6fa3c2;
+}
+[data-season="spring"] { --grass: #8aa86a; --grass-alt: #85a467; }
+[data-season="summer"] { --grass: #7f9d62; --grass-alt: #7b9a5f; }
+[data-theme="night"] { --win: #ffe17d; }
+[data-season="winter"] { --win: #ffdf82; }
+
+/* Painted-looking blotches instead of a checkerboard: two soft patches per tile, placed differently on alternate tiles. */
+.tile {
+  box-shadow: none;
+  background:
+    radial-gradient(ellipse 62% 48% at 28% 30%, rgb(255 250 210 / .13), transparent 72%),
+    radial-gradient(ellipse 55% 42% at 76% 78%, rgb(45 75 40 / .11), transparent 72%),
+    var(--grass);
+}
+.tile.alt {
+  background:
+    radial-gradient(ellipse 58% 44% at 72% 26%, rgb(255 250 210 / .1), transparent 72%),
+    radial-gradient(ellipse 60% 46% at 24% 74%, rgb(45 75 40 / .12), transparent 72%),
+    var(--grass-alt);
+}
+.game .tile { transition: box-shadow 180ms ease; }
+/* Grid lines are hidden, and fade in on the tiles you can build on while a tool is picked. */
+.tile.allowed { box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .38); }
+.tile.allowed:hover,
+.tile.allowed:focus-visible { box-shadow: inset 0 0 0 2px var(--city); }
+.tile.pair-right, .tile.pair-left { box-shadow: none; }
+
+/* Soft rounded shadows and crisp outlines on drawn objects */
+.tile svg [stroke="#2a2b2e"] { stroke-linecap: round; }
+.car {
+  border: 1.5px solid #2a2b2e;
+  box-shadow: 1.5px 2px 2px rgb(30 35 30 / .2), inset 0 1.5px 0 rgb(255 248 230 / .45);
+}
+:not([data-view="iso"]) .tile:not(.road):not(.water):not(.empty) > svg:last-of-type {
+  filter: none;
+}
+
+/* Trees sway a little. Only some trees move, and only by a cheap rotation. */
+.tile .plants.sway { transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .tile:nth-child(3n) .plants.sway { animation: sway 5.5s ease-in-out infinite; }
+  .tile:nth-child(6n) .plants.sway { animation-delay: -2.1s; animation-duration: 6.4s; }
+  .tile:nth-child(9n) .plants.sway { animation-delay: -3.6s; }
+}
+@keyframes sway {
+  0%, 100% { rotate: -1.3deg; }
+  50% { rotate: 1.5deg; }
+}
+
+/* Smoke curls up from factories */
+@keyframes steam-rise {
+  0% { transform: translate(0, 1px) scale(.7); opacity: .75; }
+  35% { transform: translate(-1.6px, -2px) scale(1); opacity: .6; }
+  70% { transform: translate(2px, -4.6px) scale(1.25); opacity: .35; }
+  100% { transform: translate(.4px, -7.2px) scale(1.5); opacity: 0; }
+}
+
+/* A new building bounces in from its base */
+.tile.just-built svg:not(.meadow-deco):not(.water-svg) {
+  transform-origin: 50% 88%;
+  animation: pop-in 380ms cubic-bezier(.3, 1.3, .5, 1);
+}
+@keyframes pop-in {
+  0% { transform: scale(.5) translateY(14%); opacity: .4; }
+  45% { transform: scale(1.1, .93) translateY(0); opacity: 1; }
+  72% { transform: scale(.97, 1.04); }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.paper-grain { opacity: .04; }
+
+/* Floating cards: dark slate, thin crisp borders, warm cream text. Inner buttons use the same palette through
+   these variables. Cream #f3efe6 on slate #232a32 is about 11:1. */
+.game > .bar,
+.game > .players,
+.game > .news,
+.game > .panel,
+.minimap-card {
+  --ink: #f3efe6;
+  --soft: #cdc7b8;
+  --card: #2d353e;
+  --card-warm: #38424d;
+  --line: #55606b;
+  --line-dark: #7b8793;
+  --city-soft: color-mix(in srgb, var(--city) 30%, #232a32);
+  color: var(--ink);
+}
+.game > .bar,
+.game > .panel,
+.minimap-card {
+  background: rgb(35 42 50 / .88);
+  border-color: rgb(243 239 230 / .22);
+}
+.game > .players .player,
+.game > .news {
+  background: rgb(35 42 50 / .88);
+  border: 1px solid rgb(243 239 230 / .24);
+  border-radius: 12px;
+}
+.game > .bar { border-width: 0 0 1px; }
+.game > .panel { border-width: 1px 0 0; }
+.minimap-card { border: 1px solid rgb(243 239 230 / .26); }
+.game > .players .player[data-active] {
+  border-color: var(--city);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--city) 38%, #232a32) 0, rgb(35 42 50 / .9) 62%);
+  box-shadow: 0 3px 10px rgb(0 0 0 / .3);
+}
+/* Player colours are dark, so names and the picked tool are written in cream and keep their colour in a swatch or border. */
+.game .player h2,
+.game .tool[aria-pressed="true"] span { color: var(--ink); }
+.game .player dd small { color: #a9d98f; }
+.game .tool.locked, .game .tool.too-costly { background: #3a4048; }
+.game .tool.locked span, .game .tool.locked small,
+.game .tool.too-costly span { color: #bdb8ac; }
+.game .tool.too-costly small, .game .tool .need-note { color: #ffb3a3; }
+.game .tool .lock-note, .game .clock-hint { color: #d8d2c2; }
+.game .pause-btn[aria-pressed="true"] { background: #fff3c4; color: #352f24; }
+.game .clock.paused #countdown { color: #ffd979; }
+.game .months .past { background: #8b95a0; color: #1d242b; }
+.game .months .now { color: #fff; }
+.game .tip { border-color: var(--line-dark); box-shadow: 0 3px 10px rgb(0 0 0 / .35); }
+.game .map-toggle[aria-pressed="true"] { color: #fff; }
