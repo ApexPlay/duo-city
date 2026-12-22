@@ -3,10 +3,10 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, LAND, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS,
-  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
+  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, isWater, milestones, monthsLeft, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
 } from './game.js';
 import {
-  ISO, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, picture,
+  ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, picture, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
@@ -49,6 +49,8 @@ let message = '';
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
 let scoreHistory = [];
+let seenMilestones = new Set();
+let newsTimer = null;
 const drawn = []; // The HTML now inside each tile.
 
 $('menu-scene').innerHTML = menuDiorama();
@@ -101,6 +103,9 @@ function start(mode) {
   bounced = [];
   carsKey = '';
   scoreHistory = state.money.map(() => [0]);
+  seenMilestones = new Set();
+  clearTimeout(newsTimer);
+  $('news').hidden = true;
   $('pops').innerHTML = '';
   message = 'Pick a building, then tap a bright spot beside the road.';
   $('menu').hidden = true;
@@ -138,7 +143,7 @@ function updateRangeHighlight() {
     el.querySelector('.delta-badge')?.remove();
   });
   if (!state || state.over || hovered == null) return;
-  if (tool !== 'park' && tool !== 'factory' && tool !== 'school') return;
+  if (tool !== 'park' && tool !== 'factory' && tool !== 'school' && tool !== 'windmill') return;
   const preview = act(state, tool, hovered);
   if (!preview.ok) return;
   // The badges show what happens once everything is ready.
@@ -541,6 +546,7 @@ function render() {
   renderProgress();
   renderCars();
   updateRangeHighlight();
+  checkNews();
   toolButtons.forEach((button, i) => {
     button.setAttribute('aria-pressed', TOOLS[i] === tool);
     button.disabled = state.over;
@@ -551,6 +557,22 @@ function render() {
     else button.removeAttribute('aria-description');
   });
   $('undo').disabled = !history.length;
+}
+
+function checkNews() {
+  for (let player = 0; player < state.money.length; player++) {
+    for (const m of milestones(state, player)) {
+      const key = `${player}:${m.id}`;
+      if (seenMilestones.has(key)) continue;
+      seenMilestones.add(key);
+      const prefix = state.mode === 'duo' ? `${CITY_NAMES[player]} — ` : '';
+      $('news').textContent = `${prefix}${m.text}`;
+      $('news').hidden = false;
+      clearTimeout(newsTimer);
+      newsTimer = setTimeout(() => { $('news').hidden = true; }, 4500);
+      return;
+    }
+  }
 }
 
 function renderDemand() {
@@ -682,11 +704,14 @@ function renderTile(element, index) {
       : '';
     nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${count}${ghost}`;
   } else {
-    const ground = kind ? land(kind) : tile ? '' : meadow(index);
-    const art = tile ? picture(tile.type, links, size) : '';
+    const wet = isWater(index);
+    if (wet) classes.push('water');
+    element.className = classes.join(' ');
+    const ground = wet && !tile ? waterPicture(index) : kind ? land(kind) : tile ? '' : meadow(index);
+    const art = tile ? (wet && tile.type === 'road' ? bridgePicture(links) : picture(tile.type, links, size)) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = allowed
-      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${picture(tool, links, 4)}</span>`
+      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgePicture(links) : picture(tool, links, 4)}</span>`
       : '';
     nextHtml = ground + picked + count + ghost;
   }
@@ -696,7 +721,10 @@ function renderTile(element, index) {
     element.innerHTML = nextHtml;
   }
 
-  let label = tile ? BUILDINGS[tile.type].name : kind ? LAND[kind].name : 'Empty land';
+  const labelTile = tile
+    ? (isWater(index) && tile.type === 'road' ? 'Bridge' : BUILDINGS[tile.type].name)
+    : (isWater(index) ? 'River water' : kind ? LAND[kind].name : 'Empty land');
+  let label = labelTile;
   if (tile && kind) label += ` on ${LAND[kind].name.toLowerCase()}`;
   if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
   else if (tile?.type === 'house') label += `, ${people} people`;
