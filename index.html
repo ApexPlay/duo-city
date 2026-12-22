@@ -40,11 +40,13 @@
       <h1>Duo City</h1>
       <p class="year-pill"><strong id="date"></strong> <span id="year"></span></p>
       <span id="season" class="season-pill"></span>
+      <button type="button" id="view-toggle" class="quiet view-toggle" aria-pressed="true" title="Switch between 2.5D diorama and flat map">2.5D</button>
       <button type="button" id="quit" class="quiet">New game</button>
     </header>
     <div id="players" class="players"></div>
     <div class="map-frame">
       <div class="map-wrap">
+        <div id="iso-slab" class="iso-slab" aria-hidden="true"></div>
         <div id="map" class="map" role="group" aria-label="City map. Use the arrow keys to move around."></div>
         <div id="cars" class="cars-layer" aria-hidden="true"></div>
         <div class="cloud-layer" aria-hidden="true"></div>

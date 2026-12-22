@@ -301,3 +301,183 @@ export function menuDiorama() {
     <g transform="translate(348,54) scale(1.1)" data-player="1">${factory()}</g>
   </svg>`;
 }
+
+// 2:1 isometric tabletop diorama geometry (single source of truth for art.js and main.js).
+export const ISO = {
+  tw: 100,
+  th: 50,
+  originX: 416,
+  originY: 48,
+  slabDepth: 36,
+  viewW: 932,
+  viewH: 556,
+};
+
+// Returns the SVG coordinates of the top vertex of tile (col, row), or fractional positions.
+export function isoPoint(col, row) {
+  return {
+    x: ISO.originX + (col - row) * (ISO.tw / 2),
+    y: ISO.originY + (col + row) * (ISO.th / 2),
+  };
+}
+
+// Thick beveled earthy/stone diorama island base drawn beneath the isometric tiles.
+export function isoSlab(cols, rows) {
+  const n = isoPoint(0, 0);
+  const e = isoPoint(cols, 0);
+  const s = isoPoint(cols, rows);
+  const w = isoPoint(0, rows);
+  const d = ISO.slabDepth;
+  const lip = 9;
+  const mid = 22;
+
+  const strataTicks = [];
+  for (let i = 1; i < rows; i++) {
+    const t = i / rows;
+    const x = w.x + (s.x - w.x) * t;
+    const y = w.y + (s.y - w.y) * t;
+    strataTicks.push(`<line x1="${x}" y1="${y + lip}" x2="${x}" y2="${y + d - 2}" stroke="#4e3b2d" stroke-opacity=".16" stroke-width="1"/>`);
+  }
+  for (let i = 1; i < cols; i++) {
+    const t = i / cols;
+    const x = s.x + (e.x - s.x) * t;
+    const y = s.y + (e.y - s.y) * t;
+    strataTicks.push(`<line x1="${x}" y1="${y + lip}" x2="${x}" y2="${y + d - 2}" stroke="#352a20" stroke-opacity=".18" stroke-width="1"/>`);
+  }
+
+  return `<svg class="iso-slab-svg" viewBox="0 0 ${ISO.viewW} ${ISO.viewH}" aria-hidden="true">
+    <defs>
+      <filter id="diorama-shadow" x="-10%" y="-10%" width="120%" height="130%">
+        <feGaussianBlur stdDeviation="8"/>
+      </filter>
+    </defs>
+    <!-- Soft tabletop cast shadow -->
+    <polygon points="${n.x},${n.y + d + 12} ${e.x + 8},${e.y + d + 14} ${s.x},${s.y + d + 20} ${w.x - 8},${w.y + d + 14}" fill="#2c3526" opacity=".22" filter="url(#diorama-shadow)"/>
+    <!-- Bottom rim bevel shadow -->
+    <polygon points="${w.x},${w.y + d} ${s.x},${s.y + d} ${e.x},${e.y + d} ${e.x},${e.y + d + 3} ${s.x},${s.y + d + 4} ${w.x},${w.y + d + 3}" fill="#3d3a34" opacity=".45"/>
+
+    <!-- Left cliff face (West -> South, sunlit) -->
+    <polygon points="${w.x},${w.y} ${s.x},${s.y} ${s.x},${s.y + lip} ${w.x},${w.y + lip}" fill="var(--grass-edge)"/>
+    <polygon points="${w.x},${w.y + lip} ${s.x},${s.y + lip} ${s.x},${s.y + mid} ${w.x},${w.y + mid}" fill="#9e7350"/>
+    <polygon points="${w.x},${w.y + mid} ${s.x},${s.y + mid} ${s.x},${s.y + d} ${w.x},${w.y + d}" fill="#767168"/>
+
+    <!-- Right cliff face (South -> East, shaded) -->
+    <polygon points="${s.x},${s.y} ${e.x},${e.y} ${e.x},${e.y + lip} ${s.x},${s.y + lip}" fill="var(--grass-edge)"/>
+    <polygon points="${s.x},${s.y + lip} ${e.x},${e.y + lip} ${e.x},${e.y + mid} ${s.x},${s.y + mid}" fill="#825c3e"/>
+    <polygon points="${s.x},${s.y + mid} ${e.x},${e.y + mid} ${e.x},${e.y + d} ${s.x},${s.y + d}" fill="#5b5750"/>
+    <polygon points="${s.x},${s.y} ${e.x},${e.y} ${e.x},${e.y + d} ${s.x},${s.y + d}" fill="#000" opacity=".12"/>
+
+    <!-- Handcrafted strata lines & corner bevel -->
+    <line x1="${w.x}" y1="${w.y + lip}" x2="${s.x}" y2="${s.y + lip}" stroke="#5f3f26" stroke-opacity=".28" stroke-width="1.2"/>
+    <line x1="${s.x}" y1="${s.y + lip}" x2="${e.x}" y2="${e.y + lip}" stroke="#3e2a1b" stroke-opacity=".3" stroke-width="1.2"/>
+    <line x1="${w.x}" y1="${w.y + mid}" x2="${s.x}" y2="${s.y + mid}" stroke="#4e4942" stroke-opacity=".35" stroke-width="1.1"/>
+    <line x1="${s.x}" y1="${s.y + mid}" x2="${e.x}" y2="${e.y + mid}" stroke="#33302b" stroke-opacity=".4" stroke-width="1.1"/>
+    ${strataTicks.join('')}
+    <line x1="${s.x}" y1="${s.y}" x2="${s.x}" y2="${s.y + d}" stroke="#fff" stroke-opacity=".18" stroke-width="1.2"/>
+
+    <!-- Base grass surface fill (prevents hairline gaps between diamonds) -->
+    <polygon points="${n.x},${n.y} ${e.x},${e.y} ${s.x},${s.y} ${w.x},${w.y}" fill="var(--grass)"/>
+    <!-- Crisp sunlit edge bevel around top rim -->
+    <polyline points="${w.x},${w.y} ${n.x},${n.y} ${e.x},${e.y}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.6"/>
+    <polyline points="${w.x},${w.y} ${s.x},${s.y} ${e.x},${e.y}" fill="none" stroke="#2c3327" stroke-opacity=".14" stroke-width="1.2"/>
+    <!-- Winter frost rim along the slab overhang -->
+    <g class="snow-cap">
+      <polygon points="${w.x},${w.y} ${s.x},${s.y} ${s.x},${s.y + 4.5} ${w.x},${w.y + 4.5}" fill="#f2f8fc"/>
+      <polygon points="${s.x},${s.y} ${e.x},${e.y} ${e.x},${e.y + 4.5} ${s.x},${s.y + 4.5}" fill="#dceaf2"/>
+    </g>
+  </svg>`;
+}
+
+// 2:1 isometric road arms: up (NE), right (SE), down (SW), left (NW).
+const ISO_ROAD_ARMS = [
+  'M50 25L75 12.5',
+  'M50 25L75 37.5',
+  'M50 25L25 37.5',
+  'M50 25L25 12.5',
+];
+
+function roadIso(links) {
+  const arms = ISO_ROAD_ARMS.filter((_, side) => links[side]).join('') || 'M50 25h.01';
+  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
+    <path fill="none" stroke="#ddd5c0" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#c4baa2" stroke-width="29" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#606675" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#737988" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#f7e7ae" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="5.5 6.5" d="${arms}"/>
+  </svg>`;
+}
+
+function parkGroundIso() {
+  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
+    <polygon points="50,1 98,25 50,49 2,25" fill="var(--park-grass, #bfe39c)"/>
+    <polygon points="50,4.5 91,25 50,45.5 9,25" fill="none" stroke="var(--city)" stroke-width="1.8" stroke-opacity=".55" stroke-dasharray="5 4"/>
+    <path fill="#ede2c4" d="M26 37Q48 31 56 20T77 14l8 4Q64 21 56 31T34 41z"/>
+    <ellipse cx="64" cy="30" rx="14" ry="7.2" fill="var(--pond-edge, #6dc1df)"/>
+    <ellipse cx="64" cy="30" rx="11.2" ry="5.4" fill="var(--pond-fill, #8ad5ed)"/>
+    <path class="pond-glint" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".82" d="M58 28.4c2.8-.9 5.5-.9 8.2 0"/>
+    <path class="pond-glint pond-glint-b" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".6" d="M62 31.6c2-.5 3.6-.5 5.4 0"/>
+    <circle cx="30" cy="24" r="2" fill="#ff9bb0"/>
+    <circle cx="48" cy="38" r="1.9" fill="#ffe066"/>
+    <circle cx="77" cy="24" r="1.8" fill="#ffa870"/>
+    <circle cx="40" cy="14" r="1.7" fill="#fff"/>
+  </svg>`;
+}
+
+function parkTreesIso() {
+  return `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">
+    <ellipse cx="13.5" cy="30" rx="5.5" ry="2" fill="#2c3327" opacity=".18"/>
+    <rect x="12" y="21.5" width="3" height="8.5" rx=".9" fill="#7a5436"/>
+    <circle cx="13.5" cy="16.5" r="7.5" fill="var(--leaf-dark, #3a8745)"/>
+    <circle cx="12" cy="14.5" r="5.3" fill="var(--leaf-mid, #52a858)"/>
+    <circle cx="10.7" cy="13" r="2.3" fill="var(--leaf-light, #7bc670)"/>
+    <path class="snow-cap" fill="#f7fbff" d="M7.6 15.2c1.3-3.7 4.4-5.7 7.4-5.2 2.4.4 4.2 2.4 5 4.8-1.9-1.2-3.6-.7-5.5-.3-2.2.4-4.5-.4-6.9.7z"/>
+    <ellipse cx="26.5" cy="27" rx="4.2" ry="1.6" fill="#2c3327" opacity=".16"/>
+    <rect x="25.2" y="19.5" width="2.6" height="7" rx=".7" fill="#7a5436"/>
+    <path fill="var(--pine-dark, #2f7d49)" d="M26.5 9.5 32 21.5h-11z"/>
+    <path fill="var(--pine-mid, #459d5c)" d="M26.5 9.5 30.2 17.5h-7.4z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M26.5 9.5 29.4 15.2c-1.2.5-2-.2-2.9.1-.9.4-1.7.5-2.8-.1z"/>
+  </svg>`;
+}
+
+// Returns { ground, sprite } for isometric tiles so ground lies flush on the diamond
+// and buildings/trees stand upright above the footprint.
+export function isoPicture(type, links = [false, true, false, true], people = 4) {
+  if (type === 'road') return { ground: roadIso(links), sprite: '' };
+  if (type === 'park') return { ground: parkGroundIso(), sprite: parkTreesIso() };
+  const shapes = type === 'house' ? housePicture(people) : PICTURES[type]();
+  return {
+    ground: '',
+    sprite: `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${shapes}</svg>`,
+  };
+}
+
+// Deterministic tiny grass details centered inside the isometric diamond.
+export function meadowIso(index) {
+  const seed = (index * 37 + 13) % 19;
+  if (seed === 0 || seed === 7) {
+    const x = 32 + (index * 11) % 36;
+    const y = 18 + (index * 7) % 15;
+    return `<svg viewBox="0 0 100 50" aria-hidden="true" class="meadow-deco">
+      <circle cx="${x}" cy="${y}" r="2.2" fill="#fffdf2" opacity=".78"/>
+      <circle cx="${x}" cy="${y}" r="1" fill="#f0c84b" opacity=".9"/>
+    </svg>`;
+  }
+  if (seed === 3 || seed === 11 || seed === 15) {
+    const x = 30 + (index * 13) % 40;
+    const y = 18 + (index * 9) % 16;
+    return `<svg viewBox="0 0 100 50" aria-hidden="true" class="meadow-deco">
+      <path fill="none" stroke="var(--tuft-color, #7fb063)" stroke-width="1.8" stroke-linecap="round" opacity=".58"
+        d="M${x} ${y + 4}l-2.2-4.2M${x + 3} ${y + 4}l.3-4.8M${x + 6} ${y + 4}l2.1-3.6"/>
+    </svg>`;
+  }
+  if (seed === 5) {
+    const x = 32 + (index * 19) % 34;
+    const y = 17 + (index * 11) % 15;
+    return `<svg viewBox="0 0 100 50" aria-hidden="true" class="meadow-deco">
+      <circle cx="${x}" cy="${y}" r="2" fill="var(--petal-color, #f7a8b8)" opacity=".75"/>
+      <circle cx="${x + 6}" cy="${y + 2.5}" r="1.6" fill="#ffe680" opacity=".78"/>
+    </svg>`;
+  }
+  return '';
+}
+

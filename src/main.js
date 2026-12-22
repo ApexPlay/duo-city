@@ -5,7 +5,9 @@ import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
   act, advanceMonth, monthsLeft, newGame, problemWith, residents, result, stats, undoTo,
 } from './game.js';
-import { meadow, menuDiorama, picture } from './art.js';
+import {
+  ISO, isoPicture, isoPoint, isoSlab, meadow, meadowIso, menuDiorama, picture,
+} from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const CITY_NAMES = ['Blue City', 'Red City'];
@@ -32,6 +34,7 @@ const SEASONS = [
 let state = null;
 let history = [];
 let tool = 'house';
+let view = 'iso';
 let focused = 0;
 let hovered = null;
 let lastBuilt = null;
@@ -42,6 +45,7 @@ let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
 
 $('menu-scene').innerHTML = menuDiorama();
+$('iso-slab').innerHTML = isoSlab(COLS, ROWS);
 
 const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   const tile = document.createElement('button');
@@ -191,6 +195,15 @@ function undo() {
   render();
 }
 
+function toggleView() {
+  view = view === 'iso' ? 'flat' : 'iso';
+  const btn = $('view-toggle');
+  btn.textContent = view === 'iso' ? '2.5D' : 'Flat';
+  btn.setAttribute('aria-pressed', view === 'iso');
+  carsKey = '';
+  render();
+}
+
 function showPayoutPop(player, income) {
   if (income <= 0) return;
   const targets = [];
@@ -205,8 +218,14 @@ function showPayoutPop(player, income) {
   const pop = document.createElement('span');
   pop.className = 'float-pop';
   pop.textContent = `+$${income}`;
-  pop.style.left = `${((col + 0.5) / COLS) * 100}%`;
-  pop.style.top = `${((row + 0.35) / ROWS) * 100}%`;
+  if (view === 'iso') {
+    const pt = isoPoint(col + 0.5, row + 0.2);
+    pop.style.left = `${(pt.x / ISO.viewW) * 100}%`;
+    pop.style.top = `${(pt.y / ISO.viewH) * 100}%`;
+  } else {
+    pop.style.left = `${((col + 0.5) / COLS) * 100}%`;
+    pop.style.top = `${((row + 0.35) / ROWS) * 100}%`;
+  }
   pop.addEventListener('animationend', () => pop.remove());
   $('pops').append(pop);
 }
@@ -315,35 +334,70 @@ function onMapKey(event) {
 }
 
 function renderCars() {
-  const nextKey = state.tiles.map((t) => (t?.type === 'road' ? 'R' : '.')).join('');
+  const nextKey = `${view}:${state.tiles.map((t) => (t?.type === 'road' ? 'R' : '.')).join('')}`;
   if (nextKey === carsKey) return;
   carsKey = nextKey;
 
   const cars = [];
   const mainRow = Math.floor(ROWS / 2);
-  // 4 lively cars cruising the main highway in opposite lanes.
-  for (let i = 0; i < 4; i++) {
-    const rev = i % 2 === 1;
-    const laneY = ((mainRow + (rev ? 0.36 : 0.64)) / ROWS) * 100;
-    const dur = 9 + i * 2.2;
-    const delay = -(i * 3.1);
-    cars.push(
-      `<span class="car" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};top:${laneY}%;animation:${rev ? 'drive-x-rev' : 'drive-x'} ${dur}s linear ${delay}s infinite"></span>`,
-    );
-  }
-  // Extra vertical road columns spanning at least 4 tiles get a little commuter car too.
-  for (let col = 0; col < COLS; col++) {
-    let run = 0;
-    for (let row = 0; row < ROWS; row++) {
-      if (isRoad(row * COLS + col)) run++;
-    }
-    if (run >= 4) {
-      const rev = col % 2 === 1;
-      const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
-      const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+
+  if (view === 'iso') {
+    const pct = (c, r) => {
+      const p = isoPoint(c, r);
+      return [`${(p.x / ISO.viewW) * 100}%`, `${(p.y / ISO.viewH) * 100}%`];
+    };
+    for (let i = 0; i < 4; i++) {
+      const rev = i % 2 === 1;
+      const laneR = mainRow + (rev ? 0.36 : 0.64);
+      const [x0, y0] = pct(rev ? COLS + 0.05 : -0.05, laneR);
+      const [x1, y1] = pct(rev ? -0.05 : COLS + 0.05, laneR);
+      const dur = 9 + i * 2.2;
+      const delay = -(i * 3.1);
       cars.push(
-        `<span class="car car-v" style="--car-color:${color};left:${laneX}%;animation:${rev ? 'drive-y-rev' : 'drive-y'} ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+        `<span class="car car-iso" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:26.5deg;animation:drive-iso ${dur}s linear ${delay}s infinite"></span>`,
       );
+    }
+    for (let col = 0; col < COLS; col++) {
+      let run = 0;
+      for (let row = 0; row < ROWS; row++) {
+        if (isRoad(row * COLS + col)) run++;
+      }
+      if (run >= 4) {
+        const rev = col % 2 === 1;
+        const laneC = col + (rev ? 0.38 : 0.62);
+        const [x0, y0] = pct(laneC, rev ? ROWS + 0.05 : -0.05);
+        const [x1, y1] = pct(laneC, rev ? -0.05 : ROWS + 0.05);
+        const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+        cars.push(
+          `<span class="car car-iso" style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:-26.5deg;animation:drive-iso ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+        );
+      }
+    }
+  } else {
+    // 4 lively cars cruising the main highway in opposite lanes.
+    for (let i = 0; i < 4; i++) {
+      const rev = i % 2 === 1;
+      const laneY = ((mainRow + (rev ? 0.36 : 0.64)) / ROWS) * 100;
+      const dur = 9 + i * 2.2;
+      const delay = -(i * 3.1);
+      cars.push(
+        `<span class="car" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};top:${laneY}%;animation:${rev ? 'drive-x-rev' : 'drive-x'} ${dur}s linear ${delay}s infinite"></span>`,
+      );
+    }
+    // Extra vertical road columns spanning at least 4 tiles get a little commuter car too.
+    for (let col = 0; col < COLS; col++) {
+      let run = 0;
+      for (let row = 0; row < ROWS; row++) {
+        if (isRoad(row * COLS + col)) run++;
+      }
+      if (run >= 4) {
+        const rev = col % 2 === 1;
+        const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
+        const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+        cars.push(
+          `<span class="car car-v" style="--car-color:${color};left:${laneX}%;animation:${rev ? 'drive-y-rev' : 'drive-y'} ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+        );
+      }
     }
   }
   $('cars').innerHTML = cars.join('');
@@ -351,6 +405,7 @@ function renderCars() {
 
 function render() {
   $('game').dataset.player = state.current;
+  $('game').dataset.view = view;
   renderClock();
   $('message').textContent = message;
   renderPlayers();
@@ -441,13 +496,40 @@ function renderTile(element, index) {
   if (tile?.owner == null) delete element.dataset.player;
   else element.dataset.player = tile.owner;
 
-  const ground = tile ? '' : meadow(index);
-  const picked = tile ? picture(tile.type, links, people) : '';
-  const count = tile?.type === 'house' ? `<b>${people}</b>` : '';
-  const ghost = allowed
-    ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${picture(tool, links, 4)}</span>`
-    : '';
-  const nextHtml = ground + picked + count + ghost;
+  if (view === 'iso') {
+    const pt = isoPoint(col, row);
+    element.style.left = `${((pt.x - ISO.tw / 2) / ISO.viewW) * 100}%`;
+    element.style.top = `${(pt.y / ISO.viewH) * 100}%`;
+    element.style.width = `${(ISO.tw / ISO.viewW) * 100}%`;
+    element.style.height = `${(ISO.th / ISO.viewH) * 100}%`;
+    element.style.zIndex = String(row + col + 2);
+  } else {
+    element.style.left = '';
+    element.style.top = '';
+    element.style.width = '';
+    element.style.height = '';
+    element.style.zIndex = '';
+  }
+
+  let nextHtml;
+  if (view === 'iso') {
+    const ground = tile ? '' : meadowIso(index);
+    const art = tile ? isoPicture(tile.type, links, people) : { ground: '', sprite: '' };
+    const count = tile?.type === 'house' ? `<b>${people}</b>` : '';
+    const ghostArt = allowed ? isoPicture(tool, links, 4) : null;
+    const ghost = allowed
+      ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
+      : '';
+    nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${art.ground}${art.sprite}${count}${ghost}`;
+  } else {
+    const ground = tile ? '' : meadow(index);
+    const picked = tile ? picture(tile.type, links, people) : '';
+    const count = tile?.type === 'house' ? `<b>${people}</b>` : '';
+    const ghost = allowed
+      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${picture(tool, links, 4)}</span>`
+      : '';
+    nextHtml = ground + picked + count + ghost;
+  }
   if (element.innerHTML !== nextHtml) element.innerHTML = nextHtml;
 
   let label = tile ? BUILDINGS[tile.type].name : 'Empty land';
@@ -462,6 +544,7 @@ document.querySelectorAll('[data-mode]').forEach((button) => {
 });
 $('map').addEventListener('keydown', onMapKey);
 $('undo').addEventListener('click', undo);
+$('view-toggle').addEventListener('click', toggleView);
 $('quit').addEventListener('click', quit);
 $('dialog-cancel').addEventListener('click', () => $('dialog').close());
 document.addEventListener('keydown', (event) => {
