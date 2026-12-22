@@ -77,6 +77,11 @@ export function isBuilt(state, tile) {
   return state.over || tile.ready === undefined || monthsPlayed(state) >= tile.ready;
 }
 
+// The same city with everything finished, to preview what a build will do.
+export function whenFinished(state) {
+  return { ...state, tiles: state.tiles.map((tile) => tile && { type: tile.type, owner: tile.owner }) };
+}
+
 // How much of a building is done, from 0 to 1. monthPart is how much of this month has gone by.
 export function progress(state, tile, monthPart = 0) {
   if (isBuilt(state, tile)) return 1;

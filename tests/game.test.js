@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, SECOND_PLAYER_BONUS, STAR_GOALS,
   START_MONEY, START_YEAR, act, advanceMonth, endTurn, homeSize, isBuilt, monthsLeft, neighbors, newGame, problemWith, progress,
-  residents, result, stats, undoTo,
+  residents, result, stats, undoTo, whenFinished,
 } from '../src/game.js';
 
 const ROAD_ROW = ROWS / 2;
@@ -184,6 +184,7 @@ test('a building does nothing until it is finished', () => {
   let state = must(act(newGame('solo'), 'house', spot));
   assert.deepEqual(stats(state, 0), nothing);
   assert.equal(homeSize(state, spot), 4);
+  assert.equal(stats(whenFinished(state), 0).people, 4);
   for (let month = 0; month < BUILDINGS.house.months; month++) state = advanceMonth(state);
   assert.equal(stats(state, 0).people, 4);
 

@@ -3,7 +3,7 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
-  act, advanceMonth, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, undoTo,
+  act, advanceMonth, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, undoTo, whenFinished,
 } from './game.js';
 import { meadow, menuDiorama, picture } from './art.js';
 
@@ -12,6 +12,22 @@ const CITY_NAMES = ['Blue City', 'Red City'];
 const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
 const TOOLS = [...Object.keys(BUILDINGS), 'clear'];
+const CAR_COLORS = ['#2e6bd9', '#d9532f', '#e8b325', '#f2f0e6', '#3d9970'];
+
+const SEASONS = [
+  { id: 'winter', label: 'Winter' },
+  { id: 'winter', label: 'Winter' },
+  { id: 'spring', label: 'Spring' },
+  { id: 'spring', label: 'Spring' },
+  { id: 'spring', label: 'Spring' },
+  { id: 'summer', label: 'Summer' },
+  { id: 'summer', label: 'Summer' },
+  { id: 'summer', label: 'Summer' },
+  { id: 'autumn', label: 'Autumn' },
+  { id: 'autumn', label: 'Autumn' },
+  { id: 'autumn', label: 'Autumn' },
+  { id: 'winter', label: 'Winter' },
+];
 
 let state = null;
 let history = [];
@@ -19,6 +35,8 @@ let tool = 'house';
 let focused = 0;
 let hovered = null;
 let fresh = []; // Tiles that just changed, which pop into view.
+let bounced = [];
+let carsKey = '';
 let message = '';
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
@@ -70,6 +88,9 @@ function start(mode) {
   tool = 'house';
   hovered = null;
   fresh = [];
+  bounced = [];
+  carsKey = '';
+  $('pops').innerHTML = '';
   message = 'Pick a building, then tap a bright spot beside the road.';
   $('menu').hidden = true;
   $('game').hidden = false;
@@ -101,10 +122,17 @@ function setHovered(index) {
 }
 
 function updateRangeHighlight() {
-  tiles.forEach((el) => el.classList.remove('range-good', 'range-bad'));
+  tiles.forEach((el) => {
+    el.classList.remove('range-good', 'range-bad');
+    el.querySelector('.delta-badge')?.remove();
+  });
   if (!state || state.over || hovered == null) return;
   if (tool !== 'park' && tool !== 'factory') return;
-  if (problemWith(state, tool, hovered)) return;
+  const preview = act(state, tool, hovered);
+  if (!preview.ok) return;
+  // The badges show what happens once everything is ready.
+  const without = whenFinished(state);
+  const withIt = whenFinished(preview.state);
 
   const col = hovered % COLS;
   const row = Math.floor(hovered / COLS);
@@ -112,7 +140,18 @@ function updateRangeHighlight() {
   for (let r = Math.max(0, row - EFFECT_RANGE); r <= Math.min(ROWS - 1, row + EFFECT_RANGE); r++) {
     for (let c = Math.max(0, col - EFFECT_RANGE); c <= Math.min(COLS - 1, col + EFFECT_RANGE); c++) {
       const idx = r * COLS + c;
-      if (idx !== hovered) tiles[idx].classList.add(cls);
+      if (idx === hovered) continue;
+      tiles[idx].classList.add(cls);
+      if (state.tiles[idx]?.type === 'house') {
+        const diff = homeSize(withIt, idx) - homeSize(without, idx);
+        if (diff !== 0) {
+          const badge = document.createElement('span');
+          badge.className = `delta-badge ${diff > 0 ? 'good' : 'bad'}`;
+          badge.setAttribute('aria-hidden', 'true');
+          badge.textContent = diff > 0 ? `+${diff}` : `${diff}`;
+          tiles[idx].append(badge);
+        }
+      }
     }
   }
 }
@@ -122,18 +161,30 @@ function build(index) {
   if (move.ok) {
     const before = stats(state, state.current);
     const after = stats(move.state, state.current);
+    const earlier = state;
     history.push(state);
     state = move.state;
     fresh = [index];
+    bounced = changedHomes(earlier, state);
     const tile = state.tiles[index];
     message = tile && !isBuilt(state, tile)
       ? `Building a ${BUILDINGS[tool].name.toLowerCase()}. It will be ready in ${readyMonth(tile)}.`
       : `Done${describeChange(before, after)}.`;
   } else {
     fresh = [];
+    bounced = [];
     message = move.reason;
   }
   render();
+}
+
+// Homes that were there already and got bigger or smaller.
+function changedHomes(before, after) {
+  return tiles.map((_, index) => index).filter((index) => {
+    const tile = before.tiles[index];
+    return tile?.type === 'house' && isBuilt(before, tile) && after.tiles[index]
+      && residents(after, index) !== residents(before, index);
+  });
 }
 
 const readyMonth = (tile) => MONTHS[tile.ready % MONTHS.length];
@@ -152,8 +203,29 @@ function undo() {
   if (!history.length) return;
   state = undoTo(state, history.pop());
   fresh = [];
+  bounced = [];
   message = 'Took that back.';
   render();
+}
+
+function showPayoutPop(player, income) {
+  if (income <= 0) return;
+  const targets = [];
+  state.tiles.forEach((tile, idx) => {
+    if (tile?.owner === player && ['house', 'shop', 'factory'].includes(tile.type)) {
+      targets.push(idx);
+    }
+  });
+  const anchor = targets.length ? targets[Math.floor(targets.length / 2)] : Math.floor(ROWS / 2) * COLS + Math.floor(COLS / 2);
+  const col = anchor % COLS;
+  const row = Math.floor(anchor / COLS);
+  const pop = document.createElement('span');
+  pop.className = 'float-pop';
+  pop.textContent = `+$${income}`;
+  pop.style.left = `${((col + 0.5) / COLS) * 100}%`;
+  pop.style.top = `${((row + 0.35) / ROWS) * 100}%`;
+  pop.addEventListener('animationend', () => pop.remove());
+  $('pops').append(pop);
 }
 
 // Time stands still in the menu, behind a dialog, and while the page is out of sight.
@@ -190,6 +262,7 @@ function nextMonth() {
     }
     return;
   }
+  showPayoutPop(player, income);
   history = [];
   hovered = null;
   message = state.mode === 'duo'
@@ -203,6 +276,7 @@ function nextMonth() {
 
 // Says which buildings were finished since the earlier state, and pops them into view.
 function describeOpenings(before) {
+  bounced = changedHomes(before, state);
   fresh = tiles.map((_, index) => index).filter((index) => {
     const tile = state.tiles[index];
     return tile && isBuilt(state, tile) && !isBuilt(before, tile);
@@ -283,6 +357,41 @@ function onMapKey(event) {
   if (next !== false) tiles[next].focus();
 }
 
+function renderCars() {
+  const nextKey = state.tiles.map((t) => (t?.type === 'road' ? 'R' : '.')).join('');
+  if (nextKey === carsKey) return;
+  carsKey = nextKey;
+
+  const cars = [];
+  const mainRow = Math.floor(ROWS / 2);
+  // 4 lively cars cruising the main highway in opposite lanes.
+  for (let i = 0; i < 4; i++) {
+    const rev = i % 2 === 1;
+    const laneY = ((mainRow + (rev ? 0.36 : 0.64)) / ROWS) * 100;
+    const dur = 9 + i * 2.2;
+    const delay = -(i * 3.1);
+    cars.push(
+      `<span class="car" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};top:${laneY}%;animation:${rev ? 'drive-x-rev' : 'drive-x'} ${dur}s linear ${delay}s infinite"></span>`,
+    );
+  }
+  // Extra vertical road columns spanning at least 4 tiles get a little commuter car too.
+  for (let col = 0; col < COLS; col++) {
+    let run = 0;
+    for (let row = 0; row < ROWS; row++) {
+      if (isRoad(row * COLS + col)) run++;
+    }
+    if (run >= 4) {
+      const rev = col % 2 === 1;
+      const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
+      const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+      cars.push(
+        `<span class="car car-v" style="--car-color:${color};left:${laneX}%;animation:${rev ? 'drive-y-rev' : 'drive-y'} ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+      );
+    }
+  }
+  $('cars').innerHTML = cars.join('');
+}
+
 function render() {
   $('game').dataset.player = state.current;
   renderClock();
@@ -290,6 +399,7 @@ function render() {
   renderPlayers();
   tiles.forEach(renderTile);
   renderProgress();
+  renderCars();
   updateRangeHighlight();
   toolButtons.forEach((button, i) => {
     button.setAttribute('aria-pressed', TOOLS[i] === tool);
@@ -299,6 +409,9 @@ function render() {
 }
 
 function renderClock() {
+  const season = SEASONS[state.month];
+  $('game').dataset.season = season.id;
+  $('season').textContent = season.label;
   $('date').textContent = `${MONTHS[state.month]} ${state.year}`;
   $('year').textContent = `Year ${state.year - START_YEAR + 1} of ${MODES[state.mode].years}`;
 
@@ -366,6 +479,7 @@ function renderTile(element, index) {
   if (alt) classes.push('alt');
   if (allowed) classes.push('allowed');
   if (fresh.includes(index)) classes.push('just-built');
+  if (bounced.includes(index)) classes.push('neighbor-bounce');
   element.className = classes.join(' ');
 
   if (tile?.owner == null) delete element.dataset.player;

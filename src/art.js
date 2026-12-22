@@ -1,6 +1,6 @@
 // Tile pictures, drawn on a 40 by 40 grid. "var(--city)" is the owner's color.
-// Every building uses soft contact shadows, warm sunlit walls, and shaded trim
-// for a cozy tabletop diorama feel.
+// Every building uses soft contact shadows, warm sunlit walls, and seasonal CSS
+// variables for foliage and winter snow caps so the town lives through the year.
 
 function houseCottage() {
   // Small humble cottage (0-2 people, near factories).
@@ -11,6 +11,7 @@ function houseCottage() {
     <rect x="11" y="31" width="18" height="2" fill="#b7ad96"/>
     <path fill="var(--city)" d="M7.5 22 20 11.5 32.5 22a1.2 1.2 0 0 1-.8 2.1H8.3a1.2 1.2 0 0 1-.8-2.1z"/>
     <path fill="#000" opacity=".14" d="M20 11.5 32.5 22a1.2 1.2 0 0 1-.8 2.1H20z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M7.8 21.8 20 11.6l12.2 10.2c-.8.8-2.1.7-3.1.1-1.3-.8-2.6.4-4 .3-1.4-.1-2.8-1-4.1-.4-1.4.6-2.9-.5-4.3.1-1.2.5-2.6.9-4.1.2-1.1-.5-2.2-.8-3.4-.3-.6.3-1.1.3-1.4 0z"/>
     <path fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1" stroke-linecap="round" d="M9.5 21 20 12.6"/>
     <rect x="17.5" y="25.5" width="5" height="7.5" rx="1" fill="#8b6240"/>
     <circle cx="21.2" cy="29.4" r=".7" fill="#f7d56c"/>
@@ -30,24 +31,27 @@ function houseFamily() {
     <rect x="8.5" y="31.5" width="23" height="2.5" fill="#d5cbb6"/>
     <rect x="24.5" y="8" width="4.2" height="8" rx=".8" fill="#9c5a44"/>
     <rect x="23.8" y="7.5" width="5.6" height="1.8" rx=".6" fill="#7c4331"/>
-    <circle cx="26.6" cy="5.2" r="1.4" fill="#fff" opacity=".65"/>
-    <circle cx="28.8" cy="3.6" r="1" fill="#fff" opacity=".45"/>
+    <g class="chimney-puff">
+      <circle cx="26.6" cy="5.2" r="1.4" fill="#fff" opacity=".7"/>
+      <circle cx="28.8" cy="3.5" r="1.05" fill="#fff" opacity=".48"/>
+    </g>
     <path fill="var(--city)" d="M5 20.5 20 8l15 12.5a1.3 1.3 0 0 1-.8 2.3H5.8a1.3 1.3 0 0 1-.8-2.3z"/>
     <path fill="#000" opacity=".16" d="M20 8 35 20.5a1.3 1.3 0 0 1-.8 2.3H20z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M5.4 20.3 20 8.2l14.6 12.1c-.9.9-2.4.7-3.6.1-1.5-.8-3 .4-4.7.2-1.7-.2-3.2-1-4.8-.3-1.6.7-3.3-.6-5 .1-1.5.6-3.1.8-4.8.1-1.3-.5-2.7-.8-4.1-.2-.9.4-1.7.5-2.2 0z"/>
     <path fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.1" stroke-linecap="round" d="M7.5 19.6 20 9.4"/>
     <rect x="17" y="25" width="6" height="9" rx="1.2" fill="#825636"/>
     <rect x="18" y="26.2" width="4" height="2.4" rx=".5" fill="#ffe6a0"/>
     <circle cx="21.7" cy="30" r=".75" fill="#f7d56c"/>
     <path fill="#7c5638" d="M15.8 24.4h8.4v1.4h-8.4z"/>
-    <rect x="10.6" y="23.5" width="4.8" height="4.8" rx=".9" fill="#9bd5eb" stroke="#fff" stroke-width=".9"/>
+    <rect x="10.6" y="23.5" width="4.8" height="4.8" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".9"/>
     <path stroke="#fff" stroke-width=".7" d="M13 23.5v4.8M10.6 25.9h4.8"/>
-    <rect x="24.6" y="23.5" width="4.8" height="4.8" rx=".9" fill="#9bd5eb" stroke="#fff" stroke-width=".9"/>
+    <rect x="24.6" y="23.5" width="4.8" height="4.8" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".9"/>
     <path stroke="#fff" stroke-width=".7" d="M27 23.5v4.8M24.6 25.9h4.8"/>
-    <rect x="10.4" y="28.3" width="5.2" height="1.6" rx=".6" fill="#5e9c49"/>
+    <rect x="10.4" y="28.3" width="5.2" height="1.6" rx=".6" fill="var(--leaf-mid, #5e9c49)"/>
     <circle cx="11.6" cy="28.5" r=".8" fill="#ff8f9c"/>
     <circle cx="14.2" cy="28.5" r=".8" fill="#ffd95a"/>
-    <circle cx="7.5" cy="32.5" r="2.6" fill="#4b9950"/>
-    <circle cx="32.8" cy="32.5" r="2.4" fill="#3f8746"/>`;
+    <circle cx="7.5" cy="32.5" r="2.6" fill="var(--leaf-mid, #4b9950)"/>
+    <circle cx="32.8" cy="32.5" r="2.4" fill="var(--leaf-dark, #3f8746)"/>`;
 }
 
 function houseTownhouse() {
@@ -60,18 +64,19 @@ function houseTownhouse() {
     <rect x="7" y="32" width="26" height="2.5" fill="#d0c5ad"/>
     <path fill="var(--city)" d="M4.5 14 20 4.5 35.5 14a1.2 1.2 0 0 1-.7 2.2H5.2a1.2 1.2 0 0 1-.7-2.2z"/>
     <path fill="#000" opacity=".16" d="M20 4.5 35.5 14a1.2 1.2 0 0 1-.7 2.2H20z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M4.9 13.8 20 4.7l15.1 9.1c-1 .8-2.5.6-3.7.1-1.6-.7-3.1.4-4.8.2-1.7-.2-3.3-.9-4.9-.3-1.7.6-3.4-.5-5.1.1-1.5.5-3.2.7-4.9.1-1.4-.4-2.8-.7-4.3-.2-.9.3-1.8.4-2.5 0z"/>
     <path fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.1" stroke-linecap="round" d="M7.5 13.4 20 6"/>
-    <rect x="10.2" y="17.5" width="4.8" height="4.4" rx=".8" fill="#9bd5eb" stroke="#fff" stroke-width=".8"/>
-    <rect x="17.6" y="17.5" width="4.8" height="4.4" rx=".8" fill="#9bd5eb" stroke="#fff" stroke-width=".8"/>
-    <rect x="25" y="17.5" width="4.8" height="4.4" rx=".8" fill="#9bd5eb" stroke="#fff" stroke-width=".8"/>
+    <rect x="10.2" y="17.5" width="4.8" height="4.4" rx=".8" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
+    <rect x="17.6" y="17.5" width="4.8" height="4.4" rx=".8" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
+    <rect x="25" y="17.5" width="4.8" height="4.4" rx=".8" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
     <rect x="10.2" y="26" width="4.8" height="4.4" rx=".8" fill="#ffe7a6" stroke="#fff" stroke-width=".8"/>
     <rect x="25" y="26" width="4.8" height="4.4" rx=".8" fill="#ffe7a6" stroke="#fff" stroke-width=".8"/>
     <rect x="17.2" y="26.2" width="5.6" height="8.3" rx="1.1" fill="#825636"/>
     <circle cx="21.4" cy="30.5" r=".75" fill="#f7d56c"/>
     <rect x="15.8" y="24.5" width="8.4" height="2" rx=".9" fill="var(--city)"/>
-    <circle cx="6.2" cy="33" r="2.7" fill="#46964c"/>
+    <circle cx="6.2" cy="33" r="2.7" fill="var(--leaf-mid, #46964c)"/>
     <circle cx="7.4" cy="32.2" r=".9" fill="#ff94a8"/>
-    <circle cx="33.8" cy="33" r="2.7" fill="#3f8746"/>
+    <circle cx="33.8" cy="33" r="2.7" fill="var(--leaf-dark, #3f8746)"/>
     <circle cx="32.8" cy="32.1" r=".9" fill="#ffe066"/>`;
 }
 
@@ -89,10 +94,11 @@ function houseVilla() {
     <path fill="#000" opacity=".12" d="M20 10.5h10V16H20z"/>
     <rect x="16" y="4.5" width="8" height="6" rx="1" fill="#fffaf2"/>
     <path fill="var(--city)" d="M14.5 5.5 20 1.8l5.5 3.7z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M14.8 5.2 20 2l5.2 3.2c-1.7.7-3.4.2-5.2.3-1.8.1-3.5.4-5.2-.3zM3.8 15.6 12 7.4l4.5 4.5-3.2 1.2-9.5 2.5zm19.7-3.7L28 7.4l8.2 8.2-9.5-2.5z"/>
     <circle cx="20" cy="7.5" r="1.7" fill="#ffe699" stroke="#fff" stroke-width=".7"/>
-    <rect x="8" y="18.2" width="5" height="4.5" rx=".9" fill="#9bd5eb" stroke="#fff" stroke-width=".8"/>
+    <rect x="8" y="18.2" width="5" height="4.5" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
     <rect x="17.5" y="18.2" width="5" height="4.5" rx=".9" fill="#ffe8aa" stroke="#fff" stroke-width=".8"/>
-    <rect x="27" y="18.2" width="5" height="4.5" rx=".9" fill="#9bd5eb" stroke="#fff" stroke-width=".8"/>
+    <rect x="27" y="18.2" width="5" height="4.5" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
     <rect x="6.5" y="23.4" width="27" height="1.4" rx=".6" fill="#d9cfb8"/>
     <rect x="8" y="26.3" width="5" height="4.6" rx=".9" fill="#ffe8aa" stroke="#fff" stroke-width=".8"/>
     <rect x="27" y="26.3" width="5" height="4.6" rx=".9" fill="#ffe8aa" stroke="#fff" stroke-width=".8"/>
@@ -102,9 +108,9 @@ function houseVilla() {
     <circle cx="21" cy="30.8" r=".65" fill="#f7d56c"/>
     <circle cx="14.6" cy="28" r="1" fill="#ffd95c"/>
     <circle cx="25.4" cy="28" r="1" fill="#ffd95c"/>
-    <circle cx="5.2" cy="33.5" r="2.7" fill="#46964c"/>
+    <circle cx="5.2" cy="33.5" r="2.7" fill="var(--leaf-mid, #46964c)"/>
     <circle cx="6.2" cy="32.2" r=".9" fill="#ff8ea4"/>
-    <circle cx="34.8" cy="33.5" r="2.7" fill="#3b8343"/>
+    <circle cx="34.8" cy="33.5" r="2.7" fill="var(--leaf-dark, #3b8343)"/>
     <circle cx="33.6" cy="32.2" r=".9" fill="#ffe066"/>`;
 }
 
@@ -116,12 +122,13 @@ function shop() {
     <rect x="22" y="10" width="12" height="24" rx="1.2" fill="#efe6d2"/>
     <rect x="5" y="7.5" width="30" height="4" rx="1" fill="#d8cfc0"/>
     <rect x="7" y="8.5" width="26" height="1.8" rx=".6" fill="#e9e2d4"/>
+    <rect class="snow-cap" x="5.5" y="6.8" width="29" height="2.4" rx="1.1" fill="#f7fbff"/>
     <rect x="9" y="5.5" width="6" height="2.4" rx=".6" fill="#a8b5bf"/>
     <rect x="22" y="6" width="8" height="1.8" rx=".5" fill="#c7d0d6"/>
     <path fill="var(--city)" d="M3.5 13h33v6a4.1 4.1 0 0 1-8.2 0 4.1 4.1 0 0 1-8.3 0 4.1 4.1 0 0 1-8.2 0 4.1 4.1 0 0 1-8.3 0z"/>
     <path fill="#fffaf0" d="M11.8 13h4.1v6a2 2 0 0 1-4.1 0zM20 13h4.2v6a2.1 2.1 0 0 1-4.2 0zM28.3 13h4.1v6a2 2 0 0 1-4.1 0z"/>
     <path fill="none" stroke="#000" stroke-opacity=".12" stroke-width="1" d="M3.5 13.5h33"/>
-    <rect x="8.5" y="23.5" width="13.5" height="8" rx="1" fill="#9cd5ea" stroke="#fff" stroke-width="1"/>
+    <rect x="8.5" y="23.5" width="13.5" height="8" rx="1" fill="var(--win, #9cd5ea)" stroke="#fff" stroke-width="1"/>
     <path fill="#fff" opacity=".45" d="M10 24.5h3l-2.5 6H9z"/>
     <circle cx="13.5" cy="29.4" r="1.5" fill="#ff9e64"/>
     <circle cx="16.8" cy="29.4" r="1.4" fill="#ffd95a"/>
@@ -130,7 +137,7 @@ function shop() {
     <rect x="25.6" y="24.8" width="4.6" height="3.6" rx=".6" fill="#ffe6a0"/>
     <circle cx="29.8" cy="30" r=".7" fill="#f7d56c"/>
     <rect x="2" y="21" width="4" height="3.2" rx=".7" fill="var(--city)"/>
-    <circle cx="5.2" cy="33" r="2.2" fill="#4f9c54"/>
+    <circle cx="5.2" cy="33" r="2.2" fill="var(--leaf-mid, #4f9c54)"/>
     <rect x="3.9" y="33.5" width="2.6" height="2" rx=".4" fill="#b7724d"/>`;
 }
 
@@ -138,15 +145,18 @@ function factory() {
   return `
     <ellipse cx="20" cy="35" rx="17" ry="3.6" fill="#2c3327" opacity=".22"/>
     <rect x="4" y="32" width="32" height="3.5" rx="1" fill="#b7bcc6"/>
-    <circle cx="30" cy="4.2" r="2.6" fill="#fff" opacity=".82"/>
-    <circle cx="33.6" cy="3" r="2" fill="#fff" opacity=".68"/>
-    <circle cx="27.5" cy="6.8" r="1.8" fill="#fff" opacity=".75"/>
+    <g class="steam">
+      <circle cx="30" cy="4.8" r="2.5" fill="#fff" opacity=".82"/>
+      <circle cx="33.5" cy="3.1" r="1.9" fill="#fff" opacity=".68"/>
+      <circle cx="27.8" cy="6.8" r="1.7" fill="#fff" opacity=".75"/>
+    </g>
     <rect x="25.5" y="7" width="6.5" height="16" rx=".8" fill="#7a808d"/>
     <rect x="29.2" y="7" width="2.8" height="16" rx=".6" fill="#646a76"/>
     <rect x="25" y="7" width="7.5" height="3.5" rx=".5" fill="var(--city)"/>
     <rect x="25.5" y="13" width="6.5" height="1.8" fill="#fff" opacity=".75"/>
     <path fill="#c8cdd6" d="M5 34V19.5l8-6.5v6.5l8-6.5v6.5h14V34z"/>
     <path fill="#b2b8c4" d="M21 19.5h14V34H21z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M5.2 19.3 13 13.2v1.8l-7.2 5.4zm8 0 7.8-6.1v1.8l-7.2 5.4zm8 0H35v1.6H21.2z"/>
     <path fill="var(--city)" d="M5 31h30v3.2H5z"/>
     <path fill="#9bd0e6" d="M7.5 19.8l4.5-3.6v3.6zM15.5 19.8l4.5-3.6v3.6z"/>
     <rect x="8" y="23.5" width="4.8" height="5" rx="1" fill="#ffe188" stroke="#6d7380" stroke-width=".8"/>
@@ -159,20 +169,23 @@ function factory() {
 
 function park() {
   return `
-    <rect x="2.5" y="2.5" width="35" height="35" rx="5.5" fill="#bfe39c"/>
+    <rect x="2.5" y="2.5" width="35" height="35" rx="5.5" fill="var(--park-grass, #bfe39c)"/>
     <rect x="3.5" y="3.5" width="33" height="33" rx="4.5" fill="none" stroke="var(--city)" stroke-width="1.4" stroke-opacity=".55" stroke-dasharray="4 3"/>
     <path fill="#ede2c4" d="M3 25Q17 24 22 14T37 12v6Q27 18 22 25T3 31z"/>
-    <ellipse cx="27.5" cy="27.5" rx="6.5" ry="4.5" fill="#6dc1df"/>
-    <ellipse cx="27.5" cy="27.5" rx="5.2" ry="3.2" fill="#8ad5ed"/>
-    <path stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".7" d="M24.8 26.3c1.2-.5 2.4-.5 3.6 0"/>
+    <ellipse cx="27.5" cy="27.5" rx="6.5" ry="4.5" fill="var(--pond-edge, #6dc1df)"/>
+    <ellipse cx="27.5" cy="27.5" rx="5.2" ry="3.2" fill="var(--pond-fill, #8ad5ed)"/>
+    <path class="pond-glint" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".8" d="M24.6 26.3c1.3-.6 2.6-.6 3.9 0"/>
+    <path class="pond-glint pond-glint-b" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".6" d="M27.2 28.6c.9-.3 1.7-.3 2.6 0"/>
     <ellipse cx="13" cy="23.5" rx="5.5" ry="1.8" fill="#2c3327" opacity=".16"/>
     <rect x="11.6" y="16.5" width="2.8" height="7.5" rx=".8" fill="#7a5436"/>
-    <circle cx="13" cy="12.5" r="6.8" fill="#3a8745"/>
-    <circle cx="11.5" cy="10.8" r="4.8" fill="#52a858"/>
-    <circle cx="10.3" cy="9.4" r="2.1" fill="#7bc670"/>
+    <circle cx="13" cy="12.5" r="6.8" fill="var(--leaf-dark, #3a8745)"/>
+    <circle cx="11.5" cy="10.8" r="4.8" fill="var(--leaf-mid, #52a858)"/>
+    <circle cx="10.3" cy="9.4" r="2.1" fill="var(--leaf-light, #7bc670)"/>
+    <path class="snow-cap" fill="#f7fbff" d="M7.5 11.4c1.2-3.4 4.1-5.2 6.8-4.7 2.2.4 3.9 2.2 4.6 4.4-1.7-1.1-3.3-.6-5-.3-2 .4-4.1-.4-6.4.6z"/>
     <rect x="24" y="12.5" width="2.3" height="5.5" rx=".6" fill="#7a5436"/>
-    <path fill="#2f7d49" d="M25.2 4.5 29.8 14h-9.2z"/>
-    <path fill="#459d5c" d="M25.2 4.5 28.4 11h-6.4z"/>
+    <path fill="var(--pine-dark, #2f7d49)" d="M25.2 4.5 29.8 14h-9.2z"/>
+    <path fill="var(--pine-mid, #459d5c)" d="M25.2 4.5 28.4 11h-6.4z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M25.2 4.5 27.6 9.2c-1 .4-1.7-.2-2.4.1-.7.3-1.4.4-2.3-.1z"/>
     <rect x="8.5" y="29.5" width="9" height="2" rx=".7" fill="#9c6a41"/>
     <rect x="9.5" y="31.5" width="1.3" height="2" fill="#69462a"/>
     <rect x="15.2" y="31.5" width="1.3" height="2" fill="#69462a"/>
@@ -235,15 +248,15 @@ export function meadow(index) {
     const x = 8 + (index * 11) % 24;
     const y = 10 + (index * 17) % 20;
     return `<svg viewBox="0 0 40 40" aria-hidden="true" class="meadow-deco">
-      <circle cx="${x}" cy="${y}" r="1.4" fill="#fffdf2" opacity=".7"/>
-      <circle cx="${x}" cy="${y}" r=".6" fill="#f0c84b" opacity=".85"/>
+      <circle cx="${x}" cy="${y}" r="1.4" fill="#fffdf2" opacity=".75"/>
+      <circle cx="${x}" cy="${y}" r=".6" fill="#f0c84b" opacity=".88"/>
     </svg>`;
   }
   if (seed === 3 || seed === 11 || seed === 15) {
     const x = 7 + (index * 13) % 26;
     const y = 12 + (index * 7) % 20;
     return `<svg viewBox="0 0 40 40" aria-hidden="true" class="meadow-deco">
-      <path fill="none" stroke="#7fb063" stroke-width="1.3" stroke-linecap="round" opacity=".55"
+      <path fill="none" stroke="var(--tuft-color, #7fb063)" stroke-width="1.3" stroke-linecap="round" opacity=".55"
         d="M${x} ${y + 3}l-1.5-3M${x + 2} ${y + 3}l.2-3.5M${x + 4} ${y + 3}l1.5-2.6"/>
     </svg>`;
   }
@@ -251,8 +264,8 @@ export function meadow(index) {
     const x = 9 + (index * 19) % 22;
     const y = 11 + (index * 23) % 18;
     return `<svg viewBox="0 0 40 40" aria-hidden="true" class="meadow-deco">
-      <circle cx="${x}" cy="${y}" r="1.2" fill="#f7a8b8" opacity=".65"/>
-      <circle cx="${x + 4}" cy="${y + 2}" r="1" fill="#ffe680" opacity=".7"/>
+      <circle cx="${x}" cy="${y}" r="1.2" fill="var(--petal-color, #f7a8b8)" opacity=".7"/>
+      <circle cx="${x + 4}" cy="${y + 2}" r="1" fill="#ffe680" opacity=".72"/>
     </svg>`;
   }
   return '';
@@ -268,7 +281,7 @@ export function menuDiorama() {
       </linearGradient>
     </defs>
     <rect width="420" height="124" rx="18" fill="url(#sky)"/>
-    <g fill="#fff" opacity=".82">
+    <g class="cloud-drift" fill="#fff" opacity=".82">
       <ellipse cx="78" cy="28" rx="22" ry="8"/>
       <ellipse cx="92" cy="24" rx="14" ry="8"/>
       <ellipse cx="328" cy="30" rx="24" ry="8"/>
