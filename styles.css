@@ -1303,3 +1303,62 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .tool-tab, .bar .quiet, .turn button { min-height: 44px; }
   .keycap { display: none; }
 }
+
+/* Menu starter map picker */
+.map-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin-bottom: .9rem; }
+.map-opt { padding: .28rem .7rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card-warm); color: var(--soft); font-size: .82rem; font-weight: 700; }
+.map-opt[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+/* Upgrade button next to message */
+.msg-wrap { display: flex; align-items: stretch; gap: .4rem; }
+.msg-wrap .message { flex: 1; }
+.upgrade-btn { padding: .35rem .65rem; border-radius: 10px; border: 2px solid var(--city); background: var(--city); color: #fff; font-size: .8rem; font-weight: 800; white-space: nowrap; }
+.upgrade-btn:disabled { background: #d7ddd0; border-color: #b5beab; color: #596351; opacity: 1; }
+
+/* Star crown badge */
+.crown { margin-left: .25rem; color: var(--gold); font-size: .85em; letter-spacing: -.05em; }
+
+/* Cozy neighborhood lawn blend for adjacent homes */
+.tile.pair-right { box-shadow: inset 1px 0 0 transparent; border-right: 0; }
+.tile.pair-left { box-shadow: inset -1px 0 0 transparent; border-left: 0; }
+
+/* Night mode toggle & warm glowing atmosphere */
+.bar .night-toggle { padding: .24rem .6rem; font-size: .82rem; border-radius: 999px; }
+.bar .night-toggle[aria-pressed="true"] { background: #24304d; border-color: #24304d; color: #ffe388; }
+[data-theme="night"] { --win: #ffe17d; }
+[data-theme="night"] .map-wrap::after { content: ""; position: absolute; inset: 0; z-index: 5; background: rgb(18 28 58 / .34); pointer-events: none; border-radius: 13px; }
+[data-theme="night"] .car { box-shadow: 0 0 6px 2px rgb(255 230 130 / .75); }
+
+/* Boats, walkers, and weather overlays */
+.boats-layer, .walkers-layer, .weather-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.boats-layer { z-index: 2; }
+.walkers-layer { z-index: 3; }
+.weather-layer { z-index: 7; }
+
+.boat {
+  position: absolute; width: 1.5%; height: 2.6%; transform: translate(-50%, -50%);
+  border-radius: 40% 40% 60% 60%; background: #fffaf0; box-shadow: 0 1px 2px rgb(0 0 0 / .28), inset 0 -3px 0 #c94820;
+}
+.boat-b { box-shadow: 0 1px 2px rgb(0 0 0 / .28), inset 0 -3px 0 #2359bd; }
+@keyframes boat-drift { from { top: -4%; } to { top: 104%; } }
+@keyframes boat-drift-up { from { top: 104%; } to { top: -4%; } }
+
+.walker {
+  position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--wc, #d9532f);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .6); animation: stroll 3.6s ease-in-out infinite alternate;
+}
+@keyframes stroll { from { transform: translateX(-6px); } to { transform: translateX(8px); } }
+
+.drop { position: absolute; top: -5%; pointer-events: none; animation: fall linear infinite; }
+.flake { width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: .82; }
+.petal { width: 6px; height: 4px; border-radius: 60% 0 60% 0; background: #ffabc0; opacity: .75; }
+.leaf { width: 7px; height: 4px; border-radius: 50% 0 50% 0; background: #e68a30; opacity: .75; }
+@keyframes fall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(12px, 52vh) rotate(160deg); }
+  100% { transform: translate(-8px, 108vh) rotate(320deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boat, .walker, .weather-layer { display: none; }
+}
