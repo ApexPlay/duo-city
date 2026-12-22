@@ -21,6 +21,9 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
   $6 a year each, and adds 2 people to every home that touches one of its sides, no matter who owns it.
 - Windmills and water wheels grind wheat: each one earns $5 a year extra for every farm on the map.
   With 2 players the cities share the wheat, whoever built the farm.
+- Cities have levels. A city grows from level 1 to 4 as more people live in it (12, 30, and 60 people), and each level unlocks
+  buildings: schools, windmills, mines, and water wheels at level 2; factories, apartments, and Level Up at level 3; banks at level 4.
+  Locked buttons stay readable and say what they need.
 - Level up your finished windmills, water wheels, mines, and farms for $100 and one build each. The old building keeps
   working until the new one is ready:
 

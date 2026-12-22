@@ -3,7 +3,7 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST,
-  act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, grinding, harmsGreenery, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working,
+  act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working,
 } from './game.js';
 import {
   ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterIso, waterPicture,
@@ -773,10 +773,13 @@ function render() {
     button.setAttribute('aria-pressed', TOOLS[i] === tool);
     button.disabled = state.over;
     // Still pickable, so players can read what it does while they save up.
-    const tooCostly = !state.over && !canAfford(state, TOOLS[i]);
+    const locked = !state.over && TOOLS[i] !== 'clear' && lockedReason(state, TOOLS[i]);
+    button.classList.toggle('locked', Boolean(locked));
+    if (locked) button.setAttribute('aria-description', locked);
+    const tooCostly = !state.over && !locked && !canAfford(state, TOOLS[i]);
     button.classList.toggle('too-costly', tooCostly);
     if (tooCostly) button.setAttribute('aria-description', 'Not enough money yet');
-    else button.removeAttribute('aria-description');
+    else if (!locked) button.removeAttribute('aria-description');
     // Upgrades can change what a city pays.
     if (BUILDINGS[TOOLS[i]]) button.querySelector('small').textContent = `$${costOf(TOOLS[i], state.upgrades[state.current])}`;
   });
@@ -785,7 +788,7 @@ function render() {
   const endBtn = $('end-turn');
   endBtn.textContent = state.mode === 'duo' ? 'End turn' : 'End year';
   endBtn.disabled = state.over;
-  const canStillBuild = state.buildsLeft > 0 && TOOLS.some((id) => id !== 'clear' && canAfford(state, id));
+  const canStillBuild = state.buildsLeft > 0 && TOOLS.some((id) => id !== 'clear' && !lockedReason(state, id) && canAfford(state, id));
   const doneBuilding = !state.over && !canStillBuild;
   endBtn.classList.toggle('not-ready', !state.over && canStillBuild);
   endBtn.classList.toggle('ready-pulse', doneBuilding);
@@ -969,7 +972,7 @@ function renderPlayers() {
     return `
       <section class="player" data-player="${player}" ${active ? 'data-active' : ''}>
         <div class="player-head">
-          <h2><span class="city-swatch" aria-hidden="true"></span>${name}${crown}</h2>
+          <h2><span class="city-swatch" aria-hidden="true"></span>${name}${crown} <small class="city-level">Level ${cityLevel(state, player)}</small></h2>
           <span class="status-tag">${tag}</span>
         </div>
         <p class="builds-row">${pips}<span>${builds}</span></p>

@@ -53,6 +53,16 @@ export const NEXT_LEVEL = Object.fromEntries(
 const kindOf = (type) => BUILDINGS[type]?.from ?? type;
 export const CLEAR_COST = 10;
 
+// City levels. A city's level comes from how many people live in it, and each level unlocks buildings.
+// Level Up (the tool) is unlocked too. Everything not listed here is there from level 1.
+export const CITY_LEVELS = [0, 12, 30, 60]; // people needed for levels 1, 2, 3, 4
+export const UNLOCKS = {
+  school: 2, windmill: 2, mine: 2, waterwheel: 2,
+  factory: 3, apartment: 3, levelup: 3,
+  bank: 4,
+};
+export const unlockLevel = (tool) => UNLOCKS[tool] ?? 1;
+
 // Upgrades in the skill tree. Each city buys its own, once, and keeps it for the whole game.
 // They don't use up a build. costs: new prices for things to build.
 export const UPGRADES = {
@@ -200,6 +210,8 @@ export function newGame(mode, seed = null) {
   }
   return {
     mode,
+    // Like the bare land, a game without a seed has every building unlocked, which keeps tests simple.
+    allUnlocked: seed === null,
     year: START_YEAR,
     month: 0,
     current: 0,
@@ -448,6 +460,21 @@ export function buyUpgrade(state, id) {
   return { ok: true, state: { ...state, money, upgrades } };
 }
 
+// The level of a player's city, from 1 up to CITY_LEVELS.length.
+export function cityLevel(state, player) {
+  if (state.allUnlocked) return CITY_LEVELS.length;
+  const { people } = stats(state, player);
+  return CITY_LEVELS.filter((needed) => people >= needed).length;
+}
+
+// Why a player can't use this tool yet because their city is too small, or null.
+export function lockedReason(state, tool, player = state.current) {
+  const need = unlockLevel(tool);
+  if (cityLevel(state, player) >= need) return null;
+  const name = tool === 'levelup' ? 'Level Up' : BUILDINGS[tool].name;
+  return `${name} unlocks at city level ${need}, when ${CITY_LEVELS[need - 1]} people live in your city.`;
+}
+
 // Simple R/C/I demand levels (0-100) showing what a city needs most, counting what is still being built.
 export function demand(state, player) {
   const { people, jobs } = stats(whenFinished(state), player);
@@ -487,6 +514,8 @@ export function problemWith(state, tool, index) {
   }
 
   if (tool === 'levelup') {
+    const locked = lockedReason(state, tool);
+    if (locked) return locked;
     if (!NEXT_LEVEL[kindOf(tile?.type)]) return 'Only a windmill, water wheel, mine or farm can level up.';
     if (tile.owner !== state.current) return 'That belongs to the other player.';
     if (!isBuilt(state, tile)) return 'Wait until this is finished.';
@@ -497,6 +526,8 @@ export function problemWith(state, tool, index) {
 
   const building = BUILDINGS[tool];
   if (!building || building.from) return 'Pick something to build first.';
+  const locked = lockedReason(state, tool);
+  if (locked) return locked;
   if (tile) return 'That spot is taken.';
   if (building.riverside && !isRiverside(index)) return 'Water wheels go on land right beside the river.';
   if (isWater(index) && tool !== 'road') return 'Build a road here for a bridge.';

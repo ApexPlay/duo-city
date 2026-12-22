@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, ORES, ORE_ODDS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS, UPGRADES,
   START_MONEY, START_YEAR, UPGRADE_COST, act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains,
-  PLANTS, WITHER_MONTHS, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
+  CITY_LEVELS, PLANTS, WITHER_MONTHS, cityLevel, lockedReason, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
 } from '../src/game.js';
 
 const ROAD_ROW = ROWS / 2;
@@ -759,4 +759,19 @@ test('clearing while it levels up removes the building, and the patch stays', ()
   state = must(act(must(act(state, 'levelup', spot)), 'clear', spot));
   assert.equal(state.tiles[spot], null);
   assert.equal(problemWith(state, 'farm', spot), null);
+});
+
+test('buildings unlock as a city grows, per player', () => {
+  const base = { ...newGame('duo'), allUnlocked: false };
+  assert.equal(cityLevel(base, 0), 1);
+  assert.match(problemWith(base, 'factory', at(ROAD_ROW - 1, 0)), /unlocks at city level 3, when 30 people/);
+  assert.equal(problemWith(base, 'house', at(ROAD_ROW - 1, 0)), null);
+  assert.match(lockedReason(base, 'levelup'), /Level Up unlocks at city level 3/);
+  // Player 0 grows to 12 people (3 houses); player 1 stays small.
+  const grown = withTiles(base, [[ROAD_ROW - 1, 0, 'house'], [ROAD_ROW - 1, 1, 'house'], [ROAD_ROW - 1, 2, 'house']]);
+  const done = { ...grown, year: grown.year + 1 };
+  assert.equal(cityLevel(done, 0), 2);
+  assert.equal(cityLevel(done, 1), 1);
+  assert.equal(problemWith(done, 'school', at(ROAD_ROW - 1, 4)), null);
+  assert.equal(CITY_LEVELS.length, 4);
 });
