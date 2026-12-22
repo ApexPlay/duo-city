@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, BUILDS_PER_TURN, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS,
-  START_MONEY, START_YEAR, act, advanceMonth, demand, endTurn, homeSize, isBuilt, monthsLeft, neighbors, newGame, problemWith, progress,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS,
+  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, homeSize, isBuilt, monthsLeft, neighbors, newGame, problemWith, progress,
   residents, result, stats, whenFinished,
 } from '../src/game.js';
 
@@ -33,6 +33,15 @@ test('a new game has one shared road and money for each player', () => {
 test('neighbors do not wrap around the edges of the map', () => {
   assert.deepEqual(neighbors(at(0, 0)), [at(0, 1), at(1, 0)]);
   assert.deepEqual(neighbors(at(1, COLS - 1)), [at(0, COLS - 1), at(2, COLS - 1), at(1, COLS - 2)]);
+});
+
+test('a tool is affordable from its exact cost, for the player whose turn it is', () => {
+  const state = newGame('duo');
+  const { cost } = BUILDINGS.shop;
+  assert.equal(canAfford({ ...state, money: [cost, 0] }, 'shop'), true);
+  assert.equal(canAfford({ ...state, money: [cost - 1, 999] }, 'shop'), false);
+  assert.equal(canAfford({ ...state, money: [cost - 1, 999], current: 1 }, 'shop'), true);
+  assert.equal(canAfford({ ...state, money: [CLEAR_COST - 1, 0] }, 'clear'), false);
 });
 
 test('building spends money and a build, and leaves the old state alone', () => {

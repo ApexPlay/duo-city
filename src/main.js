@@ -2,8 +2,8 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
-  act, advanceMonth, demand, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, whenFinished,
+  BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
+  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, whenFinished,
 } from './game.js';
 import {
   ISO, isoPicture, isoPoint, isoSlab, meadow, meadowIso, menuDiorama, picture,
@@ -71,12 +71,12 @@ $('map').addEventListener('pointerleave', () => setHovered(null));
 $('game').style.setProperty('--cols', COLS);
 
 const toolButtons = TOOLS.map((id, i) => {
-  const { name, cost } = BUILDINGS[id] ?? { name: 'Clear', cost: CLEAR_COST };
+  const { name } = BUILDINGS[id] ?? { name: 'Clear' };
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tool';
   button.title = `${helpFor(id)} (key ${i + 1})`;
-  button.innerHTML = `${picture(id)}<span>${name}</span><small>$${cost}</small>`;
+  button.innerHTML = `${picture(id)}<span>${name}</span><small>$${costOf(id)}</small>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
   return button;
@@ -482,6 +482,11 @@ function render() {
   toolButtons.forEach((button, i) => {
     button.setAttribute('aria-pressed', TOOLS[i] === tool);
     button.disabled = state.over;
+    // Still pickable, so players can read what it does while they save up.
+    const tooCostly = !state.over && !canAfford(state, TOOLS[i]);
+    button.classList.toggle('too-costly', tooCostly);
+    if (tooCostly) button.setAttribute('aria-description', 'Not enough money yet');
+    else button.removeAttribute('aria-description');
   });
   $('undo').disabled = !history.length;
 }

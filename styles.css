@@ -463,6 +463,9 @@ button:disabled { cursor: default; opacity: .5; }
   box-shadow: 0 3px 0 var(--city);
 }
 .tool[aria-pressed="true"] span { color: var(--city); }
+.tool.too-costly { border-style: dashed; background: #e6e6e2; }
+.tool.too-costly svg { filter: grayscale(1); opacity: .45; }
+.tool.too-costly span, .tool.too-costly small { color: #5c5f59; }
 
 .turn { display: flex; align-items: stretch; gap: .55rem; }
 .clock {
