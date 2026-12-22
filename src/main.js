@@ -28,7 +28,7 @@ const TOOL_TABS = [
   { id: 'upgrades', label: 'Upgrades', tools: [] }, // Shows the skill tree instead.
 ];
 const TAB_OF = Object.fromEntries(TOOL_TABS.flatMap((t) => t.tools.map((id) => [id, t.id])));
-const CAR_COLORS = ['#2e6bd9', '#d9532f', '#e8b325', '#f2f0e6', '#3d9970'];
+const CAR_COLORS = ['#c0674a', '#8da586', '#6b7f9e', '#ece3c8', '#d3a24e']; // Terracotta, sage, slate, cream, ochre.
 const CAR_SPACE = 0.55; // Tiles to keep between people and the middle of a car. Fits a semi-truck.
 const SEMI_CHANCE = 0.15; // The rest of the traffic is cars.
 
