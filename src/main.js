@@ -6,7 +6,7 @@ import {
   act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working,
 } from './game.js';
 import {
-  ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterIso, waterPicture,
+  ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { createPeople } from './people.js';
@@ -1084,11 +1084,11 @@ function renderTile(element, index) {
   } else {
     if (wet) classes.push('water');
     element.className = classes.join(' ');
-    const ground = wet && !tile ? waterPicture(index) : mountain ? mountainPicture() : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : '';
-    const art = tile ? (wet && tile.type === 'road' ? bridgePicture(links) : picture(shown, links, size)) : '';
+    const ground = wet ? waterPicture(index) : mountain ? mountainPicture() : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : '';
+    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : picture(shown, links, size)) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = allowed
-      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgePicture(links) : picture(offered, links, 4)}</span>`
+      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : picture(offered, links, 4)}</span>`
       : '';
     nextHtml = ground + picked + (edged ? parkEdge() : '') + count + ghost;
   }

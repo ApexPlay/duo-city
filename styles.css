@@ -341,7 +341,8 @@ button:disabled { cursor: default; opacity: .5; }
   background: #eef8d4;
   box-shadow: inset 0 0 0 2px var(--city);
 }
-.tile:focus-visible { outline-offset: -3px; z-index: 3; }
+.tile:focus-visible { outline-offset: -3px; }
+.tile:not(.water):focus-visible { z-index: 3; }
 
 /* Ghost building preview when hovering/focusing an allowed tile */
 .tile .ghost {
@@ -429,8 +430,16 @@ button:disabled { cursor: default; opacity: .5; }
 }
 .progress em { position: absolute; inset: 0; font-style: normal; }
 
+/* Bridge deck sits above drifting river boats (z-index: 2) while water stays beneath (z-index: 1). */
+.tile > svg.bridge-deck {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
 /* Pop animation for newly placed buildings */
-.tile.just-built svg:not(.meadow-deco) {
+.tile.just-built svg:not(.meadow-deco):not(.water-svg) {
   animation: pop-in 240ms cubic-bezier(.22, 1.35, .42, 1);
 }
 @keyframes pop-in {

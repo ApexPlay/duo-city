@@ -587,15 +587,10 @@ export function waterPicture(index = 0) {
   </svg>`;
 }
 
-export function bridgePicture(links = [false, true, false, true]) {
+function bridgeDeckShapes(links = [false, true, false, true]) {
   const arms = ROAD_ARMS.filter((_, side) => links[side]).join('') || 'M20 20h.01';
   const across = links[1] || links[3];
-  return `<svg viewBox="0 0 40 40" aria-hidden="true">
-    <rect width="40" height="40" fill="var(--river-bank, #7d9e58)"/>
-    <rect x="4" width="32" height="40" fill="var(--river-edge, #569ab8)"/>
-    <rect x="7" width="26" height="40" fill="var(--river-fill, #70b2ce)"/>
-    <path fill="none" stroke="${INK}" stroke-width=".6" opacity=".34" d="M4 0v40M36 0v40"/>
-    ${across ? '<ellipse cx="20" cy="36.2" rx="13.5" ry="3.2" fill="#1e3c4c" opacity=".32"/>' : ''}
+  return `${across ? '<ellipse cx="20" cy="36.2" rx="13.5" ry="3.2" fill="#1e3c4c" opacity=".32"/>' : ''}
     <path fill="none" stroke="${INK}" stroke-width="31" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
     <path fill="none" stroke="#d8ccb0" stroke-width="27.5" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
     <path fill="none" stroke="#c3b497" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
@@ -608,7 +603,22 @@ export function bridgePicture(links = [false, true, false, true]) {
       <rect x="4" y="4.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width=".55"/>
       <rect x="32.6" y="4.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width=".55"/>
       <rect x="4" y="32.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width=".55"/>
-      <rect x="32.6" y="32.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width=".55"/>` : ''}
+      <rect x="32.6" y="32.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width=".55"/>` : ''}`;
+}
+
+export function bridgeDeck(links = [false, true, false, true]) {
+  return `<svg viewBox="0 0 40 40" aria-hidden="true" class="bridge-deck">
+    ${bridgeDeckShapes(links)}
+  </svg>`;
+}
+
+export function bridgePicture(links = [false, true, false, true]) {
+  return `<svg viewBox="0 0 40 40" aria-hidden="true">
+    <rect width="40" height="40" fill="var(--river-bank, #7d9e58)"/>
+    <rect x="4" width="32" height="40" fill="var(--river-edge, #569ab8)"/>
+    <rect x="7" width="26" height="40" fill="var(--river-fill, #70b2ce)"/>
+    <path fill="none" stroke="${INK}" stroke-width=".6" opacity=".34" d="M4 0v40M36 0v40"/>
+    ${bridgeDeckShapes(links)}
   </svg>`;
 }
 
