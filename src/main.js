@@ -1111,7 +1111,7 @@ function renderPlayers() {
       ? `${state.buildsLeft} of ${BUILDS_PER_TURN} builds left`
       : state.over ? 'All done' : 'Next up';
     return `
-      <section class="player" data-player="${player}" ${active ? 'data-active' : ''}>
+      <section class="player" data-player="${player}" ${active ? 'data-active' : ''} title="${[mines, wheat].map((h) => h.replace(/<[^>]+>/g, '')).filter(Boolean).join(' | ')}">
         <div class="player-head">
           <div class="city-title">
             <h2><span class="city-swatch" aria-hidden="true"></span>${name}${crown}</h2>
@@ -1323,7 +1323,7 @@ const ZOOM_MAX = 68;
 let tilePx = 52;
 let justDragged = false;
 
-let minimapOpen = true;
+let minimapOpen = window.innerWidth >= 600; // Phones start with the minimap tucked away; the Map button brings it back.
 
 function updateZoomButtons() {
   $('zoom-out').disabled = tilePx <= ZOOM_MIN;
@@ -1519,6 +1519,13 @@ $('undo').addEventListener('click', undo);
 $('pause').addEventListener('click', togglePause);
 $('end-turn').addEventListener('click', finishTurn);
 $('map-toggle').addEventListener('click', toggleMinimap);
+$('minimap-card').hidden = !minimapOpen;
+$('map-toggle').setAttribute('aria-pressed', String(minimapOpen));
+$('bar-menu').addEventListener('click', () => {
+  const bar = document.querySelector('.game > .bar');
+  const open = bar.classList.toggle('menu-open');
+  $('bar-menu').setAttribute('aria-expanded', String(open));
+});
 $('view-toggle').addEventListener('click', toggleView);
 $('night-toggle').addEventListener('click', toggleNight);
 $('sound-toggle').addEventListener('click', toggleSound);

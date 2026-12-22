@@ -2046,6 +2046,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 [data-view="iso"] .map .tile.allowed:focus-visible .hit {
   background: rgb(255 255 238 / .6);
   filter: drop-shadow(0 0 2px var(--city));
+}
 
 /* ===== Storybook cars: boxy 1905-1920s silhouettes, drawn with gradients and two pseudo-elements ===== */
 .car {
@@ -2108,3 +2109,62 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 @media (prefers-reduced-motion: reduce) {
   .walking .bob, .car::before { animation: none; }
 }
+
+/* ===== v1.17.1 touch-ups: compact HUD, phone header, night, backdrop ===== */
+.bar-menu { display: none; }
+
+/* Player cards: the mine and mill lines live in the card's tooltip, so less of the map is covered. */
+.game > .players .mines-row { display: none; }
+.game > .players .player:not([data-active]) .builds-row { display: none; }
+.game > .players .player { padding: .22rem .55rem; }
+.game > .players .player dl { margin-top: .2rem; padding-top: .2rem; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.game > .players { max-width: min(22rem, calc(100vw - 1.2rem)); }
+@media (min-width: 860px) {
+  .game > .news { right: 11.6rem; max-width: min(22rem, calc(100vw - 25rem)); }
+}
+
+/* Soft painted backdrop around the 2.5D island instead of a flat grey-green void. */
+[data-view="iso"] .map-frame {
+  background: radial-gradient(ellipse at 50% 42%, #c6dfcb 0, #9cc4b4 38%, #6f9fa6 72%, #5a8895 100%);
+}
+[data-view="iso"] .tile .mountain-sprite { width: 128%; bottom: 14%; }
+
+/* Tile counters: bigger, with a light outline so they read at any zoom. */
+.tile b, [data-view="iso"] .tile b {
+  font-size: .72rem;
+  border: 1.5px solid rgb(255 255 255 / .85);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .35);
+}
+[data-view="iso"] .tile b { font-size: .74rem; padding: 0 .3em; }
+
+/* Night: a clearly dusky blue-grey over the map, windows kept warm, cars with headlights. */
+[data-theme="night"] .map-wrap::after { background: linear-gradient(180deg, rgb(24 34 78 / .5), rgb(14 24 60 / .58)); }
+[data-theme="night"] { --win: #fff0a8; }
+[data-theme="night"] .car { box-shadow: 0 0 3px 1px rgb(255 214 120 / .35); filter: brightness(.8) saturate(.9); }
+[data-theme="night"] .game[data-view="iso"] .car { box-shadow: 0 1px 2px rgb(0 0 0 / .4); }
+[data-theme="night"] .map-frame { background: radial-gradient(ellipse at 50% 42%, #5a7a8c 0, #3a566d 45%, #26384f 100%); }
+
+/* Phone: one slim header row with a Menu button, two narrow player cards, the map gets the height. */
+@media (max-width: 600px) {
+  .game > .bar { flex-wrap: wrap; padding: .3rem .6rem; gap: .3rem .4rem; }
+  .game > .bar .brand { margin-right: 0; }
+  .game > .bar .year-pill { order: 0; margin-right: auto; margin-left: .2rem; font-size: .8rem; padding: .15rem .5rem; min-width: 0; overflow: hidden; }
+  .game > .bar .year-pill #year { display: none; }
+  .game > .bar .bar-menu { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; order: 0; }
+  .game > .bar > :not(.brand):not(.year-pill):not(.bar-menu) { display: none; }
+  .game > .bar.menu-open > :not(.brand):not(.year-pill):not(.bar-menu) { display: inline-flex; order: 2; min-height: 44px; align-items: center; }
+  .game > .bar.menu-open .zoom-controls button { min-height: 40px; min-width: 44px; }
+  .game > .players { top: 3.55rem; left: .4rem; right: .4rem; max-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
+  .game > .players .player { padding: .2rem .4rem; min-width: 0; }
+  .game > .players .crown, .game > .players .status-tag, .game > .players .builds-row { display: none; }
+  .game > .players .player h2 { font-size: .85rem; }
+  .game > .players .city-title { flex-wrap: wrap; gap: 0 .3rem; }
+  .game > .players .player dl { grid-template-columns: 1fr; margin-top: .15rem; padding-top: .15rem; }
+  .game > .players .player dl div:nth-child(n+3) { display: none; }
+  .game > .players .player dd small { display: none; }
+  .game .map-frame { padding: 3.4rem 1rem 12.5rem; }
+  .game[data-view="iso"] .map-frame { padding: 3.4rem 0 12rem; }
+  .minimap-card { top: 7.6rem; right: .4rem; }
+  .minimap-card canvas { width: 80px; height: 80px; }
+}
+.game[data-view="iso"] { max-width: none; }

@@ -120,7 +120,7 @@ export function territorySvg(tiles, players, iso) {
   const at = iso ? (c, r) => { const p = isoPoint(c, r); return [p.x, p.y]; } : (c, r) => [c, r];
   // Line widths below are written for the 2.5D picture and scaled down for the flat one, where a tile is 1 unit.
   const w = (n) => (n * (iso ? 1 : 0.02)).toFixed(3);
-  const post = iso ? 21 : 0.42;
+  const post = iso ? 16 : 0.32;
   let body = '';
   for (let p = 0; p < players; p++) {
     const own = loops(owner, p);
@@ -128,13 +128,12 @@ export function territorySvg(tiles, players, iso) {
     const d = own.map((loop) => roundedPath(loop, at)).join('');
     const posts = own.flatMap((loop) => postsOf(loop, at)).sort((a, b) => a[1] - b[1]);
     const color = COLORS[p];
-    body += `<path d="${d}" fill="${color}" fill-opacity=".09" fill-rule="evenodd"/>`
-      + `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w(11.5)}" stroke-linejoin="round"/>`
-      + `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w(7)}" stroke-linejoin="round"/>`
-      + `<path d="${d}" fill="none" stroke="#fff" stroke-opacity="${p ? 0.7 : 0.3}" stroke-width="${w(1.6)}" stroke-linejoin="round"${p ? ` stroke-dasharray="${w(8)} ${w(8)}"` : ''}/>`;
-    body += posts.map(([x, y]) => `<path d="M${x.toFixed(1)} ${y.toFixed(1)}v${-post}" stroke="${INK}" stroke-width="${w(9.4)}" stroke-linecap="round"/>`
-      + `<path d="M${x.toFixed(1)} ${y.toFixed(1)}v${-post}" stroke="#d9b27a" stroke-width="${w(5)}" stroke-linecap="round"/>`
-      + `<circle cx="${x.toFixed(1)}" cy="${(y - post).toFixed(1)}" r="${w(3.4)}" fill="${color}" stroke="${INK}" stroke-width="${w(1.5)}"/>`).join('');
+    body += `<g opacity=".72"><path d="${d}" fill="${color}" fill-opacity=".07" fill-rule="evenodd"/>`
+      + `<path d="${d}" fill="none" stroke="${INK}" stroke-opacity=".55" stroke-width="${w(5)}" stroke-linejoin="round" stroke-dasharray="${w(14)} ${w(9)}" stroke-linecap="round"/>`
+      + `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w(3.2)}" stroke-linejoin="round" stroke-dasharray="${w(14)} ${w(9)}" stroke-linecap="round"/></g>`;
+    body += posts.map(([x, y]) => `<path d="M${x.toFixed(1)} ${y.toFixed(1)}v${-post}" stroke="${INK}" stroke-width="${w(6)}" stroke-linecap="round"/>`
+      + `<path d="M${x.toFixed(1)} ${y.toFixed(1)}v${-post}" stroke="#d9b27a" stroke-width="${w(3)}" stroke-linecap="round"/>`
+      + `<circle cx="${x.toFixed(1)}" cy="${(y - post).toFixed(1)}" r="${w(2.6)}" fill="${color}" stroke="${INK}" stroke-width="${w(1.5)}"/>`).join('');
   }
   if (!body) return '';
   const box = iso ? `0 0 ${ISO.viewW} ${ISO.viewH}` : `0 0 ${COLS} ${ROWS}`;
