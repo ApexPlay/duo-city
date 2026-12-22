@@ -9,7 +9,6 @@ import {
   ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
-import { territorySvg } from './territory.js';
 import { createPeople } from './people.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
 
@@ -835,7 +834,6 @@ function render() {
   renderPlayers();
   renderDemand();
   tiles.forEach(renderTile);
-  renderTerritory();
   renderBars();
   renderProgress();
   renderCars();
@@ -1044,7 +1042,7 @@ function renderDemand() {
       <span class="demand-label">${label}</span>
       <span class="demand-track" aria-hidden="true"><i class="demand-mark" style="left:50%"></i><i class="demand-mark" style="left:85%"></i><i class="demand-fill ${cls}" style="width:${value}%"></i></span>
     </div>`).join('') + `
-    <button type="button" class="demand-help" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">What do the bars mean?</button>
+    <button type="button" class="demand-help" title="What do the bars mean?" aria-label="What do the bars mean?" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">?</button>
     <p id="demand-legend" class="demand-legend" ${demandHelpOpen ? '' : 'hidden'}>${DEMAND_HELP}</p>`;
   $('demand').setAttribute('aria-label', `City demand: Homes ${homes}%, Shops ${shops}%, Factories ${factories}%`);
   if (refocus) $('demand').querySelector('.demand-help').focus();
@@ -1291,15 +1289,6 @@ function renderTile(element, index) {
     labelled[index] = ariaLabel;
     element.setAttribute('aria-label', ariaLabel);
   }
-}
-
-// Each city's border. It depends only on who owns what, so it is drawn again only when that changes.
-let territoryKey = null;
-function renderTerritory() {
-  const key = `${view}|${state.tiles.map((tile) => tile?.owner ?? '-').join('')}`;
-  if (key === territoryKey) return;
-  territoryKey = key;
-  $('territory').innerHTML = territorySvg(state.tiles, MODES[state.mode].players, view === 'iso');
 }
 
 // The bars have a layer of their own, so the tiles in front never cover them.

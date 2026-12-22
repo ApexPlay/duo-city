@@ -745,9 +745,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   pointer-events: none;
 }
 .cars-layer { z-index: 4; }
-/* Each city's border: a bold colored line with posts, drawn from its buildings by src/territory.js. */
-.territory-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
-.territory-svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .cloud-layer {
   z-index: 5;
   background: radial-gradient(ellipse 26% 18% at 20% 30%, rgb(255 255 255 / .12), transparent 70%);
@@ -2220,3 +2217,22 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 
 /* Scenery beside a road stays small, so no tree or rock canopy covers the road behind it. */
 .tile.shy .plants, .tile.shy .props { transform: scale(.6); transform-origin: 50% 100%; }
+
+/* Lighter HUD chrome: see-through cards and a slimmer dock so more map shows */
+.game > .bar,
+.game > .players .player,
+.game > .news,
+.game > .panel {
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  backdrop-filter: blur(10px) saturate(1.1);
+  border-color: color-mix(in srgb, var(--line) 55%, transparent);
+  box-shadow: 0 2px 8px rgb(30 38 34 / .12);
+}
+.game > .panel { padding: .3rem .7rem calc(.32rem + env(safe-area-inset-bottom, 0px)); max-height: 30dvh; }
+@media (min-width: 860px) { .game > .panel { gap: .18rem .7rem; } }
+.demand-help {
+  grid-column: auto; justify-self: end; width: 1.35rem; height: 1.35rem; border-radius: 50%;
+  display: inline-grid; place-items: center; text-align: center; text-decoration: none;
+  font-size: .78rem; line-height: 1; background: color-mix(in srgb, var(--card-warm) 85%, transparent);
+  border: 1.5px solid var(--line);
+}
