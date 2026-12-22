@@ -60,18 +60,21 @@
         <div id="progress" class="progress-layer" aria-hidden="true"></div>
         <div class="cloud-layer" aria-hidden="true"></div>
         <div id="pops" class="pops-layer" aria-hidden="true"></div>
+        <p id="turn-banner" class="turn-banner" role="status" hidden></p>
       </div>
     </div>
     <div class="panel">
       <p id="message" class="message" role="status"></p>
       <div id="demand" class="demand" role="group" aria-label="City demand meter"></div>
+      <div id="tool-tabs" class="tool-tabs" role="tablist" aria-label="Building categories"></div>
       <div id="tools" class="tools" role="group" aria-label="Things to build"></div>
       <div class="turn">
         <button type="button" id="undo" class="quiet">Undo</button>
-        <div class="clock">
-          <p id="countdown"></p>
-          <div id="months" class="months" aria-hidden="true"></div>
-        </div>
+        <button type="button" id="end-turn" class="primary">End year</button>
+      </div>
+      <div class="clock">
+        <p id="countdown"></p>
+        <div id="months" class="months" aria-hidden="true"></div>
       </div>
     </div>
   </main>

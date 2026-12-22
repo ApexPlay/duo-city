@@ -1096,11 +1096,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .tool span, .tool small { font-size: .72rem; }
 }
 
-/* Clear is alone on the last row, so it is one wide, low button. */
-.tool:last-child { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: .4rem; }
-.tool:last-child svg { width: 1.6rem; height: 1.6rem; margin: 0; }
-.tool:last-child span { margin: 0; }
-
 /* Coal and iron mines, and mills with wheat, below a city's numbers */
 .mines-row { margin-top: .25rem; font-size: .82rem; color: var(--soft); }
 .mines-row strong { color: #2f6b31; }
@@ -1162,4 +1157,106 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   font-weight: 800;
   text-align: center;
   box-shadow: 0 2px 0 #d9b44a;
+}
+
+/* Categorized tool tabs */
+.tool-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .35rem;
+}
+.tool-tab {
+  min-height: 2.2rem;
+  padding: .28rem .5rem;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--card-warm);
+  color: var(--soft);
+  font-size: .84rem;
+  font-weight: 800;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.tool-tab[aria-selected="true"] {
+  background: var(--city);
+  border-color: var(--city);
+  color: #fff;
+  box-shadow: 0 2px 0 var(--city-dark);
+}
+
+/* Tool keycap hint */
+.tool { position: relative; min-height: 44px; }
+.keycap {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-family: inherit;
+  font-size: .62rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: var(--card-warm);
+  color: var(--soft);
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+.tool[aria-pressed="true"] .keycap {
+  background: #fff;
+  color: var(--city);
+  border-color: var(--city);
+}
+
+/* End year / End turn button emphasis when builds run out */
+.turn .primary { flex: 1; }
+.primary.ready-pulse {
+  animation: end-pulse 1.5s ease-in-out infinite;
+}
+@keyframes end-pulse {
+  0%, 100% { filter: brightness(1); box-shadow: 0 3px 0 var(--city-dark); }
+  50% { filter: brightness(1.1); box-shadow: 0 3px 0 var(--city-dark), 0 0 0 4px rgb(35 89 189 / .22); }
+}
+.zero-builds .clock {
+  border-color: var(--city);
+  box-shadow: 0 3px 0 var(--city);
+}
+
+/* 2-player turn handoff banner */
+.turn-banner {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: .45rem 1.1rem;
+  border-radius: 999px;
+  background: var(--city);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 var(--city-dark), 0 8px 20px rgb(0 0 0 / .24);
+  pointer-events: none;
+  animation: banner-in 1.9s ease forwards;
+}
+@keyframes banner-in {
+  0% { opacity: 0; transform: translate(-50%, -10px) scale(.92); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+  80% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -8px) scale(.98); }
+}
+
+/* Highlight matching resource patches when Farm or Mine is picked */
+.tile.patch-hint {
+  box-shadow: inset 0 0 0 2.5px #e6a817;
+  animation: patch-glow 1.3s ease-in-out infinite;
+}
+@keyframes patch-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); }
+}
+
+/* Comfortable touch targets on phones */
+@media (max-width: 34rem) {
+  .tool-tab, .bar .quiet, .turn button { min-height: 44px; }
+  .keycap { display: none; }
 }

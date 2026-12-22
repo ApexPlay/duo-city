@@ -17,6 +17,12 @@ const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
 const TOOLS = [...Object.keys(BUILDINGS), 'clear'];
 const TOOL_KEYS = [...'1234567890-=', 'Backspace']; // In the order of the number row.
+const TOOL_TABS = [
+  { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank'] },
+  { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel'] },
+  { id: 'civic', label: 'Civic', tools: ['park', 'school', 'clear'] },
+];
+const TAB_OF = Object.fromEntries(TOOL_TABS.flatMap((t) => t.tools.map((id) => [id, t.id])));
 const CAR_COLORS = ['#2e6bd9', '#d9532f', '#e8b325', '#f2f0e6', '#3d9970'];
 const SEMI_CHANCE = 0.15; // The rest of the traffic is cars.
 
@@ -38,6 +44,7 @@ const SEASONS = [
 let state = null;
 let history = [];
 let tool = 'house';
+let activeTab = 'town';
 let view = 'flat';
 let focused = 0;
 let hovered = null;
@@ -52,6 +59,7 @@ let lastTick = 0;
 let scoreHistory = [];
 let seenMilestones = new Set();
 let newsTimer = null;
+let turnTimer = null;
 const drawn = []; // The HTML now inside each tile.
 
 $('game-version').textContent = $('version').textContent;
@@ -76,13 +84,28 @@ const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
 $('map').addEventListener('pointerleave', () => setHovered(null));
 $('game').style.setProperty('--cols', COLS);
 
+const tabButtons = TOOL_TABS.map((tab) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.role = 'tab';
+  button.className = 'tool-tab';
+  button.textContent = tab.label;
+  button.addEventListener('click', () => {
+    activeTab = tab.id;
+    renderTabs();
+  });
+  $('tool-tabs').append(button);
+  return button;
+});
+
 const toolButtons = TOOLS.map((id, i) => {
   const { name } = BUILDINGS[id] ?? { name: 'Clear' };
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tool';
+  button.dataset.tool = id;
   button.title = `${helpFor(id)} (key ${TOOL_KEYS[i]})`;
-  button.innerHTML = `${picture(id)}<span>${name}</span><small>$${costOf(id)}</small>`;
+  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${TOOL_KEYS[i] === 'Backspace' ? '⌫' : TOOL_KEYS[i]}</kbd>${picture(id)}<span>${name}</span><small>$${costOf(id)}</small>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
   return button;
@@ -100,6 +123,7 @@ function start(mode) {
   monthMs = 0;
   history = [];
   tool = 'house';
+  activeTab = 'town';
   hovered = null;
   fresh = [];
   bounced = [];
@@ -107,7 +131,9 @@ function start(mode) {
   scoreHistory = state.money.map(() => [0]);
   seenMilestones = new Set();
   clearTimeout(newsTimer);
+  clearTimeout(turnTimer);
   $('news').hidden = true;
+  $('turn-banner').hidden = true;
   $('pops').innerHTML = '';
   message = 'Pick a building, then tap a bright spot beside the road.';
   $('menu').hidden = true;
@@ -129,8 +155,19 @@ function helpFor(id) {
 
 function pickTool(id) {
   tool = id;
+  activeTab = TAB_OF[id] ?? activeTab;
   message = helpFor(id);
   render();
+}
+
+function renderTabs() {
+  tabButtons.forEach((button, i) => {
+    button.setAttribute('aria-selected', TOOL_TABS[i].id === activeTab);
+  });
+  const allowedTools = new Set(TOOL_TABS.find((t) => t.id === activeTab)?.tools ?? []);
+  toolButtons.forEach((button, i) => {
+    button.hidden = !allowedTools.has(TOOLS[i]);
+  });
 }
 
 function setHovered(index) {
@@ -184,9 +221,27 @@ function build(index) {
   } else {
     fresh = [];
     bounced = [];
-    message = move.reason;
+    const existing = state.tiles[index];
+    message = existing && tool !== 'clear' ? inspectTile(index) : move.reason;
   }
   render();
+}
+
+function inspectTile(index) {
+  const tile = state.tiles[index];
+  if (!tile) return 'Empty land.';
+  const b = BUILDINGS[tile.type];
+  if (!isBuilt(state, tile)) return `${b.name}: being built, ready in ${readyMonth(tile)}.`;
+  if (isHome(tile)) {
+    const people = residents(state, index);
+    const kind = tile.owner != null && state.mode === 'duo' ? `${CITY_NAMES[tile.owner]}'s ` : '';
+    return `${kind}${b.name}: ${people} people living here (${b.help})`;
+  }
+  if (tile.type === 'factory') {
+    const extra = supply(state, tile.owner).supplied > 0 ? ` Coal & iron bonus +$${SUPPLY_BONUS}/yr!` : '';
+    return `Factory: ${b.jobs} jobs at $${b.pay}/yr.${extra}`;
+  }
+  return `${b.name}: ${b.help}`;
 }
 
 // Homes that were there already and got bigger or smaller.
@@ -309,10 +364,30 @@ function nextMonth() {
     if (state.mode === 'solo' || state.current === 0) {
       scoreHistory.forEach((arr, i) => arr.push(stats(state, i).score));
     }
+    if (state.mode === 'duo') showTurnBanner(state.current);
     playTurn();
   }
   render();
   if (state.over) showResult();
+}
+
+function finishTurn() {
+  if (!state || state.over) return;
+  monthMs = 0;
+  const remaining = monthsLeft(state);
+  for (let i = 0; i < remaining; i++) {
+    nextMonth();
+    if (state.over) break;
+  }
+}
+
+function showTurnBanner(player) {
+  const banner = $('turn-banner');
+  banner.textContent = `${CITY_NAMES[player]}'s turn!`;
+  banner.dataset.player = player;
+  banner.hidden = false;
+  clearTimeout(turnTimer);
+  turnTimer = setTimeout(() => { banner.hidden = true; }, 1900);
 }
 
 // Says which buildings were finished since the earlier state, and pops them into view.
@@ -547,6 +622,7 @@ function render() {
   renderCars();
   updateRangeHighlight();
   checkNews();
+  renderTabs();
   toolButtons.forEach((button, i) => {
     button.setAttribute('aria-pressed', TOOLS[i] === tool);
     button.disabled = state.over;
@@ -557,6 +633,12 @@ function render() {
     else button.removeAttribute('aria-description');
   });
   $('undo').disabled = !history.length;
+  const endBtn = $('end-turn');
+  endBtn.textContent = state.mode === 'duo' ? 'End turn' : 'End year';
+  endBtn.disabled = state.over;
+  const doneBuilding = !state.over && state.buildsLeft === 0;
+  endBtn.classList.toggle('ready-pulse', doneBuilding);
+  $('game').classList.toggle('zero-builds', doneBuilding);
 }
 
 function checkNews() {
@@ -656,6 +738,7 @@ function renderTile(element, index) {
   const row = Math.floor(index / COLS);
   const alt = (row + col) % 2 === 1;
   const allowed = !problemWith(state, tool, index);
+  const kind = state.land[index];
   const people = residents(state, index);
 
   // Roads run off the edge of the map, so the town feels connected to the world.
@@ -670,6 +753,7 @@ function renderTile(element, index) {
   if (alt) classes.push('alt');
   if (col > 0 && isWater(index - 1)) classes.push('river-left'); // Turns water wheels to the river.
   if (allowed) classes.push('allowed');
+  if (!tile && BUILDINGS[tool]?.on?.includes(kind)) classes.push('patch-hint');
   if (fresh.includes(index)) classes.push('just-built');
   if (bounced.includes(index)) classes.push('neighbor-bounce');
   element.className = classes.join(' ');
@@ -692,7 +776,6 @@ function renderTile(element, index) {
     element.style.zIndex = '';
   }
 
-  const kind = state.land[index];
   const wet = isWater(index);
   const waiting = tile && !isBuilt(state, tile);
   const size = homeSize(state, index);
@@ -774,12 +857,18 @@ document.querySelectorAll('[data-mode]').forEach((button) => {
 $('map').addEventListener('keydown', onMapKey);
 $('cars').addEventListener('animationiteration', onTripEnd);
 $('undo').addEventListener('click', undo);
+$('end-turn').addEventListener('click', finishTurn);
 $('view-toggle').addEventListener('click', toggleView);
 $('sound-toggle').addEventListener('click', toggleSound);
 $('quit').addEventListener('click', quit);
 $('dialog-cancel').addEventListener('click', () => $('dialog').close());
 document.addEventListener('keydown', (event) => {
   if ($('game').hidden || $('dialog').open || state.over) return;
+  if (event.key.toLowerCase() === 'z' && !event.altKey) {
+    event.preventDefault();
+    undo();
+    return;
+  }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const picked = TOOLS[TOOL_KEYS.indexOf(event.key)];
   if (picked) pickTool(picked);

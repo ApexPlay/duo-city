@@ -35,7 +35,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - **2 players:** share the screen for 12 years. Blue City builds from January to June and
   Red City from July to December. The most points wins.
 
-Keys: arrows move around the map, Enter builds, and the number row from 1 to 0 and then -, = and Backspace picks a tool. Use the header toggles to switch `Flat` / `2.5D` view or `SFX` / `Muted`.
+Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and the number row from `1` to `0`, `-`, `=`, and `Backspace` picks a tool. Use the **Town / Work / Civic** tabs to switch tool groups, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
 
 ## Work on it
 
