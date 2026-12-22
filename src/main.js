@@ -3,7 +3,7 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
-  act, advanceMonth, demand, monthsLeft, newGame, problemWith, residents, result, stats,
+  act, advanceMonth, demand, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, whenFinished,
 } from './game.js';
 import {
   ISO, isoPicture, isoPoint, isoSlab, meadow, meadowIso, menuDiorama, picture,
@@ -39,9 +39,10 @@ let tool = 'house';
 let view = 'iso';
 let focused = 0;
 let hovered = null;
-let lastBuilt = null;
-let bounced = new Set();
+let fresh = []; // Tiles that just changed, which pop into view.
+let bounced = [];
 let carsKey = '';
+let barsHtml = '';
 let message = '';
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
@@ -67,16 +68,14 @@ const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   return tile;
 });
 $('map').addEventListener('pointerleave', () => setHovered(null));
-$('map').style.setProperty('--cols', COLS);
+$('game').style.setProperty('--cols', COLS);
 
 const toolButtons = TOOLS.map((id, i) => {
-  const { name, cost, help } = BUILDINGS[id] ?? {
-    name: 'Clear', cost: CLEAR_COST, help: 'Removes one of your own buildings.',
-  };
+  const { name, cost } = BUILDINGS[id] ?? { name: 'Clear', cost: CLEAR_COST };
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tool';
-  button.title = `${help} (key ${i + 1})`;
+  button.title = `${helpFor(id)} (key ${i + 1})`;
   button.innerHTML = `${picture(id)}<span>${name}</span><small>$${cost}</small>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
@@ -96,8 +95,8 @@ function start(mode) {
   history = [];
   tool = 'house';
   hovered = null;
-  lastBuilt = null;
-  bounced = new Set();
+  fresh = [];
+  bounced = [];
   carsKey = '';
   scoreHistory = state.money.map(() => [0]);
   $('pops').innerHTML = '';
@@ -113,9 +112,15 @@ function showMenu() {
   $('menu').hidden = false;
 }
 
+function helpFor(id) {
+  if (id === 'clear') return 'Removes one of your own buildings.';
+  const { help, months } = BUILDINGS[id];
+  return months ? `${help} Takes ${months} months to build.` : help;
+}
+
 function pickTool(id) {
   tool = id;
-  message = BUILDINGS[id]?.help ?? 'Removes one of your own buildings.';
+  message = helpFor(id);
   render();
 }
 
@@ -134,6 +139,9 @@ function updateRangeHighlight() {
   if (tool !== 'park' && tool !== 'factory' && tool !== 'school') return;
   const preview = act(state, tool, hovered);
   if (!preview.ok) return;
+  // The badges show what happens once everything is ready.
+  const without = whenFinished(state);
+  const withIt = whenFinished(preview.state);
 
   const col = hovered % COLS;
   const row = Math.floor(hovered / COLS);
@@ -144,7 +152,7 @@ function updateRangeHighlight() {
       if (idx === hovered) continue;
       tiles[idx].classList.add(cls);
       if (state.tiles[idx]?.type === 'house') {
-        const diff = residents(preview.state, idx) - residents(state, idx);
+        const diff = homeSize(withIt, idx) - homeSize(without, idx);
         if (diff !== 0) {
           const badge = document.createElement('span');
           badge.className = `delta-badge ${diff > 0 ? 'good' : 'bad'}`;
@@ -158,29 +166,38 @@ function updateRangeHighlight() {
 }
 
 function build(index) {
-  const move = act(state, tool, index);
+  const move = act(state, tool, index, monthMs / MONTH_MS);
   if (move.ok) {
     const before = stats(state, state.current);
     const after = stats(move.state, state.current);
-    const nextBounced = new Set();
-    state.tiles.forEach((tile, i) => {
-      if (tile?.type === 'house' && residents(move.state, i) !== residents(state, i)) {
-        nextBounced.add(i);
-      }
-    });
+    const earlier = state;
     history.push(state);
     state = move.state;
-    lastBuilt = index;
-    bounced = nextBounced;
-    message = describeChange(before, after);
+    fresh = [index];
+    bounced = changedHomes(earlier, state);
+    const tile = state.tiles[index];
+    message = tile && !isBuilt(state, tile)
+      ? `Building a ${BUILDINGS[tool].name.toLowerCase()}. It will be ready in ${readyMonth(tile)}.`
+      : `Done${describeChange(before, after)}.`;
     playBuild(tool);
   } else {
-    lastBuilt = null;
-    bounced = new Set();
+    fresh = [];
+    bounced = [];
     message = move.reason;
   }
   render();
 }
+
+// Homes that were there already and got bigger or smaller.
+function changedHomes(before, after) {
+  return tiles.map((_, index) => index).filter((index) => {
+    const tile = before.tiles[index];
+    return tile?.type === 'house' && isBuilt(before, tile) && after.tiles[index]
+      && residents(after, index) !== residents(before, index);
+  });
+}
+
+const readyMonth = (tile) => MONTHS[tile.ready % MONTHS.length];
 
 function describeChange(before, after) {
   const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
@@ -189,14 +206,14 @@ function describeChange(before, after) {
   if (after.jobs !== before.jobs) changes.push(`${signed(after.jobs - before.jobs)} jobs`);
   if (after.people < after.jobs) changes.push('some jobs need more people');
   else if (after.people > after.jobs) changes.push('some people need jobs');
-  return changes.length ? `Done: ${changes.join(', ')}.` : 'Done.';
+  return changes.length ? `: ${changes.join(', ')}` : '';
 }
 
 function undo() {
   if (!history.length) return;
   state = history.pop();
-  lastBuilt = null;
-  bounced = new Set();
+  fresh = [];
+  bounced = [];
   message = 'Took that back.';
   playUndo();
   render();
@@ -257,30 +274,32 @@ function tick() {
     nextMonth();
   } else {
     renderClock();
+    renderProgress();
   }
 }
 
 function nextMonth() {
   const turnEnds = monthsLeft(state) === 1;
-  const before = state.money;
+  const before = state;
   state = advanceMonth(state);
-  state.money.forEach((money, player) => showPayoutPop(player, money - before[player]));
+  const opened = describeOpenings(before);
+  state.money.forEach((money, player) => showPayoutPop(player, money - before.money[player]));
   if (!turnEnds) {
     // Undo must not turn back the clock or keep pay from a building that was taken back,
     // so the months also pass in the cities it can go back to.
     history = history.map(advanceMonth);
+    if (opened) message = opened;
     render();
     return;
   }
   history = [];
-  lastBuilt = null;
-  bounced = new Set();
   hovered = null;
   message = state.mode === 'duo'
     ? `${CITY_NAMES[state.current]}, your turn. You have ${BUILDS_PER_TURN} new builds.`
     : `Happy ${state.year}! You have ${BUILDS_PER_TURN} new builds.`;
+  if (opened) message += ` ${opened}`;
   if (state.over) {
-    message = 'That was the last year.';
+    message = 'That was the last year. Everything is finished!';
     scoreHistory.forEach((arr, i) => arr.push(stats(state, i).score));
     playWin();
   } else {
@@ -291,6 +310,24 @@ function nextMonth() {
   }
   render();
   if (state.over) showResult();
+}
+
+// Says which buildings were finished since the earlier state, and pops them into view.
+function describeOpenings(before) {
+  bounced = changedHomes(before, state);
+  fresh = tiles.map((_, index) => index).filter((index) => {
+    const tile = state.tiles[index];
+    return tile && isBuilt(state, tile) && !isBuilt(before, tile);
+  });
+  return state.money.map((_, player) => {
+    const names = fresh
+      .filter((index) => state.tiles[index].owner === player)
+      .map((index) => BUILDINGS[state.tiles[index].type].name.toLowerCase());
+    if (!names.length) return '';
+    const whose = state.mode === 'duo' ? `${CITY_NAMES[player]}'s` : 'Your';
+    const what = names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are`;
+    return `${whose} ${what} ready${describeChange(stats(before, player), stats(state, player))}.`;
+  }).filter(Boolean).join(' ');
 }
 
 function showResult() {
@@ -438,6 +475,8 @@ function render() {
   renderPlayers();
   renderDemand();
   tiles.forEach(renderTile);
+  renderBars();
+  renderProgress();
   renderCars();
   updateRangeHighlight();
   toolButtons.forEach((button, i) => {
@@ -532,8 +571,8 @@ function renderTile(element, index) {
   const classes = ['tile'];
   if (alt) classes.push('alt');
   if (allowed) classes.push('allowed');
-  if (index === lastBuilt) classes.push('just-built');
-  if (bounced.has(index)) classes.push('neighbor-bounce');
+  if (fresh.includes(index)) classes.push('just-built');
+  if (bounced.includes(index)) classes.push('neighbor-bounce');
   element.className = classes.join(' ');
 
   if (tile?.owner == null) delete element.dataset.player;
@@ -554,20 +593,26 @@ function renderTile(element, index) {
     element.style.zIndex = '';
   }
 
+  const waiting = tile && !isBuilt(state, tile);
+  const size = homeSize(state, index);
+  // Under construction: a faint plan of the building, with the finished part drawn over it.
+  const site = (plan, rising) => `<span class="site"><span class="plan">${plan}</span><span class="rising">${
+    rising}</span></span>`;
+  const count = tile?.type === 'house' && !waiting ? `<b>${people}</b>` : '';
   let nextHtml;
   if (view === 'iso') {
     const ground = tile ? '' : meadowIso(index);
-    const art = tile ? isoPicture(tile.type, links, people) : { ground: '', sprite: '' };
-    const count = tile?.type === 'house' ? `<b>${people}</b>` : '';
+    const art = tile ? isoPicture(tile.type, links, size) : { ground: '', sprite: '' };
+    const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
     const ghostArt = allowed ? isoPicture(tool, links, 4) : null;
     const ghost = allowed
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
-    nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${art.ground}${art.sprite}${count}${ghost}`;
+    nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${count}${ghost}`;
   } else {
     const ground = tile ? '' : meadow(index);
-    const picked = tile ? picture(tile.type, links, people) : '';
-    const count = tile?.type === 'house' ? `<b>${people}</b>` : '';
+    const art = tile ? picture(tile.type, links, size) : '';
+    const picked = waiting ? site(art, art) : art;
     const ghost = allowed
       ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${picture(tool, links, 4)}</span>`
       : '';
@@ -580,10 +625,40 @@ function renderTile(element, index) {
   }
 
   let label = tile ? BUILDINGS[tile.type].name : 'Empty land';
-  if (tile?.type === 'house') label += `, ${people} people`;
+  if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
+  else if (tile?.type === 'house') label += `, ${people} people`;
   if (tile?.owner != null && state.mode === 'duo') label += `, ${CITY_NAMES[tile.owner]}`;
   if (allowed) label += tool === 'clear' ? ', can clear' : ', can build';
   element.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}: ${label}`);
+}
+
+// The bars have a layer of their own, so the tiles in front never cover them.
+function renderBars() {
+  const html = state.tiles.map((tile, index) => {
+    if (!tile || isBuilt(state, tile)) return '';
+    const col = index % COLS;
+    const row = Math.floor(index / COLS);
+    let [x, y] = [(col + 0.5) / COLS, (row + 1) / ROWS];
+    if (view === 'iso') {
+      const pt = isoPoint(col + 0.5, row + 0.5);
+      [x, y] = [pt.x / ISO.viewW, (pt.y + ISO.th * 0.45) / ISO.viewH];
+    }
+    return `<span class="progress" data-tile="${index}" data-player="${tile.owner}" style="left:${x * 100}%;top:${y * 100}%"><i></i><em></em></span>`;
+  }).join('');
+  if (html === barsHtml) return;
+  barsHtml = html;
+  $('progress').innerHTML = html;
+}
+
+// Runs many times a second, so it only touches tiles that are being built.
+function renderProgress() {
+  for (const bar of $('progress').children) {
+    const index = Number(bar.dataset.tile);
+    const percent = Math.floor(progress(state, state.tiles[index], monthMs / MONTH_MS) * 100);
+    tiles[index].style.setProperty('--done', `${percent}%`);
+    bar.style.setProperty('--done', `${percent}%`);
+    bar.querySelector('em').textContent = `${percent}%`;
+  }
 }
 
 document.querySelectorAll('[data-mode]').forEach((button) => {

@@ -85,6 +85,7 @@ There is nothing to install. Node 22 or newer is enough.
 - **Keep it simple.** Plain HTML, CSS, and JavaScript with no build step. Ask the user before
   adding a dependency.
 - **Use relative paths.** The game is served from `/duo-city/`, so `/src/...` would break.
+- **Buildings take time.** A building does nothing until `isBuilt` says so. Roads are instant.
 - **Rule changes need tests** in `tests/game.test.js`. If you change costs, pay, or starting
   money, check that neither player gets an edge from going first or second.
 - **Everyone can play.** Everything works by touch, mouse, and keyboard, on a phone and on a
