@@ -822,12 +822,16 @@ test('the income breakdown parts add up exactly to stats income and score', () =
     assert.equal(b.score.reduce((n, p) => n + p.amount, 0), score);
     assert.ok(b.money.every((p) => p.amount > 0 && p.label));
   }
+});
+
 test('moneyShort says how much more money a tool needs', () => {
   const state = newGame('solo');
   const poor = { ...state, money: [BUILDINGS.house.cost - 3, 0] };
   assert.equal(moneyShort(poor, 'house'), 3);
   assert.equal(canAfford(poor, 'house'), false);
   assert.equal(moneyShort({ ...state, money: [10 * BUILDINGS.house.cost, 0] }, 'house'), 0);
+});
+
 test('landTip says what fits on each resource', () => {
   assert.match(landTip('crops'), /farm/);
   assert.match(landTip('coal'), /mine/);
