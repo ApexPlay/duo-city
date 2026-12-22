@@ -27,11 +27,13 @@ export const BUILDINGS = {
   shop: { name: 'Shop', cost: 80, jobs: 3, pay: 7, help: '3 jobs that pay $7 a year each.' },
   factory: { name: 'Factory', cost: 100, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
   park: { name: 'Park', cost: 40, help: 'Homes nearby gain 2 people.' },
+  school: { name: 'School', cost: 90, jobs: 2, pay: 4, help: '2 jobs ($4/yr). Homes nearby gain 1 person.' },
 };
 export const CLEAR_COST = 10;
 
 const HOME_BASE = 4;
 const HOME_SWING = 2;
+const SCHOOL_BOOST = 1;
 const MAX_EFFECTS = 2;
 const TAX_PER_PERSON = 2;
 
@@ -86,28 +88,54 @@ export function residents(state, index) {
   if (state.tiles[index]?.type !== 'house') return 0;
   const parks = Math.min(MAX_EFFECTS, countNearby(state.tiles, index, 'park'));
   const factories = Math.min(MAX_EFFECTS, countNearby(state.tiles, index, 'factory'));
-  return HOME_BASE + HOME_SWING * (parks - factories);
+  const schools = Math.min(MAX_EFFECTS, countNearby(state.tiles, index, 'school'));
+  return Math.max(0, HOME_BASE + HOME_SWING * (parks - factories) + schools * SCHOOL_BOOST);
 }
 
 export function stats(state, player) {
   let people = 0;
   let shopJobs = 0;
   let factoryJobs = 0;
+  let schoolJobs = 0;
   state.tiles.forEach((tile, index) => {
     if (tile?.owner !== player) return;
     if (tile.type === 'house') people += residents(state, index);
     if (tile.type === 'shop') shopJobs += BUILDINGS.shop.jobs;
     if (tile.type === 'factory') factoryJobs += BUILDINGS.factory.jobs;
+    if (tile.type === 'school') schoolJobs += BUILDINGS.school.jobs;
   });
-  const jobs = shopJobs + factoryJobs;
+  const jobs = shopJobs + factoryJobs + schoolJobs;
   const workers = Math.min(people, jobs);
-  // Better paid shop jobs fill up first.
+  // Better paid jobs fill up first: shop ($7), factory ($5), school ($4).
   const shopWorkers = Math.min(workers, shopJobs);
+  const afterShops = workers - shopWorkers;
+  const factoryWorkers = Math.min(afterShops, factoryJobs);
+  const schoolWorkers = afterShops - factoryWorkers;
   const income =
     people * TAX_PER_PERSON +
     shopWorkers * BUILDINGS.shop.pay +
-    (workers - shopWorkers) * BUILDINGS.factory.pay;
+    factoryWorkers * BUILDINGS.factory.pay +
+    schoolWorkers * BUILDINGS.school.pay;
   return { people, jobs, workers, income, score: people * 10 + workers * 5 };
+}
+
+// Simple R/C/I demand levels (0-100) showing what a city needs most.
+export function demand(state, player) {
+  const { people, jobs } = stats(state, player);
+  let shops = 0;
+  let factories = 0;
+  state.tiles.forEach((tile) => {
+    if (tile?.owner !== player) return;
+    if (tile.type === 'shop') shops++;
+    if (tile.type === 'factory') factories++;
+  });
+  const clamp = (n) => Math.max(15, Math.min(100, Math.round(n)));
+  if (people === 0 && jobs === 0) return { homes: 85, shops: 45, factories: 40 };
+  const gap = jobs - people;
+  const homes = clamp(55 + gap * 8);
+  const shopsNeed = clamp(55 - gap * 7 + (factories - shops) * 14);
+  const factoriesNeed = clamp(50 - gap * 7 + (shops - factories) * 12);
+  return { homes, shops: shopsNeed, factories: factoriesNeed };
 }
 
 // Why this move is not allowed, or null if it is fine.
