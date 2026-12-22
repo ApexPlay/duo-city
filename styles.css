@@ -355,6 +355,40 @@ button:disabled { cursor: default; opacity: .5; }
   pointer-events: none;
 }
 
+/* A building going up: a faint plan that fills in from the ground, above a progress bar */
+.tile .site { position: absolute; inset: 0 .4rem .8rem; z-index: 1; }
+.tile .plan, .tile .rising { position: absolute; inset: 0; }
+.tile .plan { opacity: .28; filter: grayscale(1); }
+.tile .rising {
+  clip-path: inset(calc(100% - var(--done, 0%)) 0 0);
+  transition: clip-path 250ms linear;
+}
+.tile .progress {
+  position: absolute;
+  inset: auto 2px 2px;
+  z-index: 3;
+  height: .8rem;
+  border: 1px solid var(--city-dark);
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--card);
+  color: var(--ink);
+  font-size: .62rem;
+  font-weight: 800;
+  line-height: calc(.8rem - 2px);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.tile .progress i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--done, 0%);
+  background: color-mix(in srgb, var(--city) 45%, #fff);
+  transition: width 250ms linear;
+}
+.tile .progress em { position: relative; font-style: normal; }
+
 /* Pop animation for newly placed buildings */
 .tile.just-built svg:not(.meadow-deco) {
   animation: pop-in 240ms cubic-bezier(.22, 1.35, .42, 1);

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, SECOND_PLAYER_BONUS, STAR_GOALS,
-  START_MONEY, START_YEAR, act, advanceMonth, endTurn, monthsLeft, neighbors, newGame, problemWith,
+  START_MONEY, START_YEAR, act, advanceMonth, endTurn, homeSize, isBuilt, monthsLeft, neighbors, newGame, problemWith, progress,
   residents, result, stats, undoTo,
 } from '../src/game.js';
 
@@ -153,6 +153,64 @@ test('undo takes back a build but not the time that went by', () => {
   const before = newGame('solo');
   const later = advanceMonth(must(act(before, 'house', at(ROAD_ROW - 1, 0))));
   assert.deepEqual(undoTo(later, before), { ...before, month: 1 });
+});
+
+test('buildings take months to finish, and a shop is quicker than a factory', () => {
+  assert.ok(BUILDINGS.shop.months < BUILDINGS.factory.months);
+  for (const type of ['house', 'shop', 'factory', 'park']) {
+    const spot = at(ROAD_ROW - 1, 0);
+    let state = must(act(newGame('solo'), type, spot));
+    for (let month = 0; month < BUILDINGS[type].months; month++) {
+      assert.equal(isBuilt(state, state.tiles[spot]), false);
+      assert.equal(progress(state, state.tiles[spot]), month / BUILDINGS[type].months);
+      state = advanceMonth(state);
+    }
+    assert.equal(isBuilt(state, state.tiles[spot]), true);
+    assert.equal(progress(state, state.tiles[spot]), 1);
+  }
+});
+
+test('progress starts at 0 also in the middle of a month', () => {
+  const spot = at(ROAD_ROW - 1, 0);
+  const state = must(act(newGame('solo'), 'park', spot, 0.5));
+  assert.equal(progress(state, state.tiles[spot], 0.5), 0);
+  assert.ok(progress(state, state.tiles[spot], 0.8) > 0);
+  assert.equal(isBuilt(advanceMonth(advanceMonth(state)), state.tiles[spot]), true);
+});
+
+test('a building does nothing until it is finished', () => {
+  const spot = at(ROAD_ROW - 1, 3);
+  const nothing = stats(newGame('solo'), 0);
+  let state = must(act(newGame('solo'), 'house', spot));
+  assert.deepEqual(stats(state, 0), nothing);
+  assert.equal(homeSize(state, spot), 4);
+  for (let month = 0; month < BUILDINGS.house.months; month++) state = advanceMonth(state);
+  assert.equal(stats(state, 0).people, 4);
+
+  state = must(act(state, 'park', at(ROAD_ROW - 1, 4)));
+  assert.equal(residents(state, spot), 4);
+  for (let month = 0; month < BUILDINGS.park.months; month++) state = advanceMonth(state);
+  assert.equal(residents(state, spot), 6);
+});
+
+test('buildings keep going up during the other player\'s turn', () => {
+  const spot = at(ROAD_ROW - 1, 0);
+  let state = newGame('duo');
+  for (let month = 0; month < 5; month++) state = advanceMonth(state);
+  state = must(act(state, 'house', spot));
+  for (let month = 0; month < BUILDINGS.house.months; month++) state = advanceMonth(state);
+  assert.equal(state.current, 1);
+  assert.equal(stats(state, 0).people, 4);
+});
+
+test('unfinished buildings are finished when the game ends', () => {
+  let state = newGame('duo');
+  while (monthsLeft(state) > 1 || state.current === 0 || state.year < START_YEAR + MODES.duo.years - 1) {
+    state = advanceMonth(state);
+  }
+  state = must(act(state, 'house', at(ROAD_ROW - 1, 0)));
+  assert.equal(stats(state, 1).people, 0);
+  assert.equal(result(advanceMonth(state)).scores[1], 40);
 });
 
 test('results give stars in solo and a winner or a tie with 2 players', () => {

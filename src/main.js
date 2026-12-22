@@ -3,7 +3,7 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
-  act, advanceMonth, monthsLeft, newGame, problemWith, residents, result, stats, undoTo,
+  act, advanceMonth, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, undoTo,
 } from './game.js';
 import { meadow, menuDiorama, picture } from './art.js';
 
@@ -18,10 +18,11 @@ let history = [];
 let tool = 'house';
 let focused = 0;
 let hovered = null;
-let lastBuilt = null;
+let fresh = []; // Tiles that just changed, which pop into view.
 let message = '';
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
+const drawn = []; // The HTML each tile shows now.
 
 $('menu-scene').innerHTML = menuDiorama();
 
@@ -44,13 +45,11 @@ $('map').addEventListener('pointerleave', () => setHovered(null));
 $('map').style.setProperty('--cols', COLS);
 
 const toolButtons = TOOLS.map((id, i) => {
-  const { name, cost, help } = BUILDINGS[id] ?? {
-    name: 'Clear', cost: CLEAR_COST, help: 'Removes one of your own buildings.',
-  };
+  const { name, cost } = BUILDINGS[id] ?? { name: 'Clear', cost: CLEAR_COST };
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tool';
-  button.title = `${help} (key ${i + 1})`;
+  button.title = `${helpFor(id)} (key ${i + 1})`;
   button.innerHTML = `${picture(id)}<span>${name}</span><small>$${cost}</small>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
@@ -70,7 +69,7 @@ function start(mode) {
   history = [];
   tool = 'house';
   hovered = null;
-  lastBuilt = null;
+  fresh = [];
   message = 'Pick a building, then tap a bright spot beside the road.';
   $('menu').hidden = true;
   $('game').hidden = false;
@@ -83,9 +82,15 @@ function showMenu() {
   $('menu').hidden = false;
 }
 
+function helpFor(id) {
+  if (id === 'clear') return 'Removes one of your own buildings.';
+  const { help, months } = BUILDINGS[id];
+  return months ? `${help} Takes ${months} months to build.` : help;
+}
+
 function pickTool(id) {
   tool = id;
-  message = BUILDINGS[id]?.help ?? 'Removes one of your own buildings.';
+  message = helpFor(id);
   render();
 }
 
@@ -113,20 +118,25 @@ function updateRangeHighlight() {
 }
 
 function build(index) {
-  const move = act(state, tool, index);
+  const move = act(state, tool, index, monthMs / MONTH_MS);
   if (move.ok) {
     const before = stats(state, state.current);
     const after = stats(move.state, state.current);
     history.push(state);
     state = move.state;
-    lastBuilt = index;
-    message = describeChange(before, after);
+    fresh = [index];
+    const tile = state.tiles[index];
+    message = tile && !isBuilt(state, tile)
+      ? `Building a ${BUILDINGS[tool].name.toLowerCase()}. It will be ready in ${readyMonth(tile)}.`
+      : `Done${describeChange(before, after)}.`;
   } else {
-    lastBuilt = null;
+    fresh = [];
     message = move.reason;
   }
   render();
 }
+
+const readyMonth = (tile) => MONTHS[tile.ready % MONTHS.length];
 
 function describeChange(before, after) {
   const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
@@ -135,13 +145,13 @@ function describeChange(before, after) {
   if (after.jobs !== before.jobs) changes.push(`${signed(after.jobs - before.jobs)} jobs`);
   if (after.people < after.jobs) changes.push('some jobs need more people');
   else if (after.people > after.jobs) changes.push('some people need jobs');
-  return changes.length ? `Done: ${changes.join(', ')}.` : 'Done.';
+  return changes.length ? `: ${changes.join(', ')}` : '';
 }
 
 function undo() {
   if (!history.length) return;
   state = undoTo(state, history.pop());
-  lastBuilt = null;
+  fresh = [];
   message = 'Took that back.';
   render();
 }
@@ -159,6 +169,7 @@ function tick() {
     nextMonth();
   } else {
     renderClock();
+    renderProgress();
   }
 }
 
@@ -166,20 +177,45 @@ function nextMonth() {
   const turnEnds = monthsLeft(state) === 1;
   const player = state.current;
   const { income } = stats(state, player);
+  const before = state;
   state = advanceMonth(state);
+  const opened = describeOpenings(before);
   if (!turnEnds) {
-    renderClock();
+    if (opened) {
+      message = opened;
+      render();
+    } else {
+      renderClock();
+      renderProgress();
+    }
     return;
   }
   history = [];
-  lastBuilt = null;
   hovered = null;
   message = state.mode === 'duo'
     ? `${CITY_NAMES[player]} earned $${income}. ${CITY_NAMES[state.current]}, your turn.`
     : `Happy ${state.year}! Your city earned $${income}.`;
-  if (state.over) message = 'That was the last year.';
+  if (opened) message += ` ${opened}`;
+  if (state.over) message = 'That was the last year. Everything is finished!';
   render();
   if (state.over) showResult();
+}
+
+// Says which buildings were finished since the earlier state, and pops them into view.
+function describeOpenings(before) {
+  fresh = tiles.map((_, index) => index).filter((index) => {
+    const tile = state.tiles[index];
+    return tile && isBuilt(state, tile) && !isBuilt(before, tile);
+  });
+  return state.money.map((_, player) => {
+    const names = fresh
+      .filter((index) => state.tiles[index].owner === player)
+      .map((index) => BUILDINGS[state.tiles[index].type].name.toLowerCase());
+    if (!names.length) return '';
+    const whose = state.mode === 'duo' ? `${CITY_NAMES[player]}'s` : 'Your';
+    const what = names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are`;
+    return `${whose} ${what} ready${describeChange(stats(before, player), stats(state, player))}.`;
+  }).filter(Boolean).join(' ');
 }
 
 function showResult() {
@@ -253,6 +289,7 @@ function render() {
   $('message').textContent = message;
   renderPlayers();
   tiles.forEach(renderTile);
+  renderProgress();
   updateRangeHighlight();
   toolButtons.forEach((button, i) => {
     button.setAttribute('aria-pressed', TOOLS[i] === tool);
@@ -328,26 +365,44 @@ function renderTile(element, index) {
   const classes = ['tile'];
   if (alt) classes.push('alt');
   if (allowed) classes.push('allowed');
-  if (index === lastBuilt) classes.push('just-built');
+  if (fresh.includes(index)) classes.push('just-built');
   element.className = classes.join(' ');
 
   if (tile?.owner == null) delete element.dataset.player;
   else element.dataset.player = tile.owner;
 
   const ground = tile ? '' : meadow(index);
-  const picked = tile ? picture(tile.type, links, people) : '';
-  const count = tile?.type === 'house' ? `<b>${people}</b>` : '';
+  const waiting = tile && !isBuilt(state, tile);
+  const art = tile ? picture(tile.type, links, homeSize(state, index)) : '';
+  const picked = waiting ? `<span class="site">
+      <span class="plan">${art}</span><span class="rising">${art}</span>
+    </span><span class="progress"><i></i><em></em></span>` : art;
+  const count = tile?.type === 'house' && !waiting ? `<b>${people}</b>` : '';
   const ghost = allowed
     ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${picture(tool, links, 4)}</span>`
     : '';
   const nextHtml = ground + picked + count + ghost;
-  if (element.innerHTML !== nextHtml) element.innerHTML = nextHtml;
+  if (drawn[index] !== nextHtml) {
+    element.innerHTML = nextHtml;
+    drawn[index] = nextHtml;
+  }
 
   let label = tile ? BUILDINGS[tile.type].name : 'Empty land';
-  if (tile?.type === 'house') label += `, ${people} people`;
+  if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
+  else if (tile?.type === 'house') label += `, ${people} people`;
   if (tile?.owner != null && state.mode === 'duo') label += `, ${CITY_NAMES[tile.owner]}`;
   if (allowed) label += tool === 'clear' ? ', can clear' : ', can build';
   element.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}: ${label}`);
+}
+
+// Runs many times a second, so it only touches tiles that are being built.
+function renderProgress() {
+  state.tiles.forEach((tile, index) => {
+    if (!tile || isBuilt(state, tile)) return;
+    const percent = Math.floor(progress(state, tile, monthMs / MONTH_MS) * 100);
+    tiles[index].style.setProperty('--done', `${percent}%`);
+    tiles[index].querySelector('.progress em').textContent = `${percent}%`;
+  });
 }
 
 document.querySelectorAll('[data-mode]').forEach((button) => {
