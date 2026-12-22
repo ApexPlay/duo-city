@@ -6,7 +6,7 @@ import {
   act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
-  ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, resourceBadge, waterIso, waterPicture,
+  ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { createPeople } from './people.js';
@@ -1227,7 +1227,7 @@ function renderTile(element, index) {
   } else {
     if (wet) classes.push('water');
     const ground = wet ? waterPicture(index) : mountain ? mountainPicture() : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : '';
-    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', picture, shown, links, size)) : '';
+    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size)) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = showGhost
       ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : cached('flat', picture, offered, links, 4)}</span>`

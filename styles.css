@@ -313,6 +313,10 @@ button:disabled { cursor: default; opacity: .5; }
 }
 .tile.alt { background: var(--grass-alt); }
 .tile svg { display: block; width: 100%; height: 100%; position: relative; z-index: 1; }
+/* Buildings are taller than their cell: roofs poke up over the row behind. Rows later in the
+   page draw in front, so lower buildings cover higher ones. Clicks go to the tile, not the roof. */
+.tile:has(> svg.bldg) { overflow: visible; }
+.tile svg.bldg { overflow: visible; pointer-events: none; }
 .tile .meadow-deco { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 
 /* Trees and flowers. --wither goes from 0 to 1 over a year: they droop, turn brown and then black

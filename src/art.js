@@ -645,14 +645,55 @@ function road(links) {
 // gradients are defined once in index.html. Each building is drawn once and then reused.
 const ROOF = /<path fill="var\(--city\)"[^>]*?\sd="([^"]+)"[^>]*\/>/g;
 const washed = new Map();
+
+// 2.5D box buildings. Each entry is the right edge, top and bottom of the front wall on the
+// 40 by 40 grid. Walls were drawn flat, so a darker side wall is added behind them on the right,
+// along with a slanted shadow to the bottom right and a thin dark strip along the wall's foot.
+const WALLS = {
+  house0: [9.5, 30.5, 21, 33.5], house1: [8.2, 31.8, 19, 34], house2: [6.8, 33.2, 13, 34.5],
+  house3: [4.8, 35.2, 15, 35], apartment: [7, 33, 7, 34.5], shop: [5.8, 34.2, 10, 34],
+  factory: [4.6, 35.4, 19.5, 34], school: [5.2, 34.8, 17, 33.5], library: [6, 34, 15, 32],
+  clinic: [5, 35, 14, 34.5], bank: [6.5, 33.5, 16, 30.6],
+};
+// One small lopsided prop per building: a side bush, a tilted awning, a barrel and so on.
+const BUSH = (x, y, r, c = 'var(--leaf-mid, #539547)') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${INK}" stroke-width="1.15"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.35}" fill="#fff" opacity=".22"/>`;
+const AWNING = (x, y, w) => `<path fill="#c9644d" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" d="M${x} ${y + 1.6}L${x + w} ${y}l.6 2.4h-${w + 0.6}z"/>`;
+const BARREL = (x, y) => `<rect x="${x}" y="${y}" width="3.2" height="3.8" rx="1" fill="#9c6a3d" stroke="${INK}" stroke-width="1.15"/>`;
+const LAMP = (x, y) => `<path stroke="${INK}" stroke-width="1.3" stroke-linecap="round" d="M${x} ${y + 6}V${y}"/><circle cx="${x}" cy="${y - 0.4}" r="1.1" fill="#ffe6a0" stroke="${INK}" stroke-width=".8"/>`;
+const PROPS = {
+  house0: BUSH(7.6, 32.6, 2.3), house1: BUSH(36.6, 33.6, 2.1, 'var(--leaf-dark, #3b763b)'),
+  house2: LAMP(4.2, 28), house3: BUSH(3.4, 34, 2.3), apartment: AWNING(15.4, 26.4, 9.2),
+  shop: BARREL(36.2, 30.6), factory: BARREL(1.8, 31), school: BUSH(37.2, 33.6, 2),
+  library: BUSH(3.2, 33.8, 2.2), clinic: AWNING(15.6, 22.4, 8.8), bank: LAMP(37.2, 25),
+};
+const GROUND_SHADOW = /<ellipse cx="21\.5"[^>]*fill="#1e231e" opacity="\.2"\/>/;
+
+function box(key, shapes) {
+  const wall = WALLS[key];
+  if (!wall) return shapes;
+  const [xl, xr, top, bot] = wall;
+  const d = 2.8;
+  const lift = 1.6;
+  const shadow = `<path fill="rgba(30,35,30,.24)" d="M${xl + 1} ${bot}H${xr + d}L${xr + d + 5} ${bot + 3.2}H${xl + 5}z"/>`;
+  const side = `<path fill="#a99e86" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M${xr} ${top}L${xr + d} ${top - lift}V${bot - lift}L${xr} ${bot}z"/>`
+    + `<path fill="url(#side-shade)" d="M${xr} ${top}L${xr + d} ${top - lift}V${bot - lift}L${xr} ${bot}z"/>`;
+  const foot = `<rect x="${xl}" y="${bot - 1.4}" width="${xr - xl}" height="1.4" fill="#1e231e" opacity=".3"/>`;
+  return `${shadow}${side}${shapes.replace(GROUND_SHADOW, '')}${foot}${PROPS[key] ?? ''}`;
+}
+
 function cached(key, make) {
   let art = washed.get(key);
   if (art === undefined) {
-    art = make().replace(ROOF, (roof, d) => `${roof}<path fill="url(#roof-wash)" d="${d}"/>`);
+    art = box(key, make().replace(ROOF, (roof, d) => `${roof}<path fill="url(#roof-wash)" d="${d}"/>`));
     washed.set(key, art);
   }
   return art;
 }
+
+// Buildings in the city are stretched up from their base, so roofs and chimneys rise above the
+// top of their cell (the road, park and bridge stay flat).
+const TALL = new Set(['house', 'apartment', 'shop', 'factory', 'school', 'library', 'clinic', 'bank', 'windmill']);
+const tall = (shapes) => `<g transform="translate(0 -10.8) scale(1 1.3)">${shapes}</g>`;
 
 export function housePicture(people = 4) {
   const kind = people <= 2 ? 0 : people <= 4 ? 1 : people <= 6 ? 2 : 3;
@@ -660,6 +701,13 @@ export function housePicture(people = 4) {
 }
 
 const buildingArt = (type) => cached(type, PICTURES[type]);
+
+// A building on a flat map tile: taller than its cell, drawn over the rows behind it.
+export function tilePicture(type, links, people = 4) {
+  if (!TALL.has(type)) return picture(type, links, people);
+  const shapes = type === 'house' ? housePicture(people) : buildingArt(type);
+  return `<svg class="bldg" viewBox="0 0 40 40" aria-hidden="true">${tall(shapes)}</svg>`;
+}
 
 export function picture(type, links = [false, true, false, true], people = 4) {
   let shapes;
@@ -1074,7 +1122,8 @@ function parkTreesIso() {
 export function isoPicture(type, links = [false, true, false, true], people = 4) {
   if (type === 'road') return { ground: roadIso(links), sprite: '' };
   if (type === 'park') return { ground: parkGroundIso(), sprite: parkTreesIso() };
-  const shapes = type === 'house' ? housePicture(people) : buildingArt(type);
+  const raw = type === 'house' ? housePicture(people) : buildingArt(type);
+  const shapes = TALL.has(type) ? tall(raw) : raw;
   return {
     ground: '',
     sprite: `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${shapes}</svg>`,
