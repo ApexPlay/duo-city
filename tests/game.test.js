@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, MODES, MONTHS, PATCH_DISTANCE, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, MODES, MONTHS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS,
   START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, homeSize, isBuilt, isWater, makeLand,
   milestones, monthsLeft, neighbors, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
 } from '../src/game.js';
@@ -331,12 +331,11 @@ function withLand(state, placed) {
   return { ...state, land };
 }
 
-test('every map has patches that are away from the road and can be reached', () => {
-  const total = (kind) => LAND[kind].sizes.reduce((sum, size) => sum + size, 0);
+test('every map has scattered patches on dry land, away from the road, that can be reached', () => {
   for (let seed = 0; seed < 500; seed++) {
     const land = makeLand(seed);
     for (const kind of Object.keys(LAND)) {
-      assert.equal(land.filter((found) => found === kind).length, total(kind));
+      assert.equal(land.filter((found) => found === kind).length, LAND[kind].count);
     }
     // Lay roads everywhere they can go, starting from the main road.
     const roads = new Set(Array.from({ length: COLS }, (_, col) => at(ROAD_ROW, col)));
@@ -344,6 +343,11 @@ test('every map has patches that are away from the road and can be reached', () 
     land.forEach((kind, index) => {
       if (!kind) return;
       assert.ok(Math.abs(Math.floor(index / COLS) - ROAD_ROW) >= PATCH_DISTANCE);
+      assert.equal(isWater(index), false);
+      land.forEach((other, i) => {
+        const steps = Math.abs((i % COLS) - (index % COLS)) + Math.abs(Math.floor(i / COLS) - Math.floor(index / COLS));
+        assert.ok(!other || i === index || steps >= PATCH_SPACING, `seed ${seed}, tiles ${index} and ${i}`);
+      });
       assert.ok(neighbors(index).some((n) => roads.has(n)), `seed ${seed}, tile ${index}`);
     });
   }
