@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS,
-  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, homeSize, isBuilt, monthsLeft, neighbors, newGame, problemWith, progress,
-  residents, result, stats, whenFinished,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, LAND, PATCH_DISTANCE, SUPPLY_BONUS,
+  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, homeSize, isBuilt, makeLand, monthsLeft, neighbors, newGame, problemWith, progress,
+  residents, result, stats, supply, whenFinished,
 } from '../src/game.js';
 
 const ROAD_ROW = ROWS / 2;
@@ -269,4 +269,86 @@ test('results give stars in solo and a winner or a tie with 2 players', () => {
 
   assert.equal(result(newGame('duo')).winner, null);
   assert.equal(result(withTiles(newGame('duo'), [[3, 0, 'house', 1]])).winner, 1);
+});
+
+// Puts something in the ground at each place.
+function withLand(state, placed) {
+  const land = state.land.slice();
+  for (const [row, col, kind] of placed) land[at(row, col)] = kind;
+  return { ...state, land };
+}
+
+test('every map has patches that are away from the road and can be reached', () => {
+  const total = (kind) => LAND[kind].sizes.reduce((sum, size) => sum + size, 0);
+  for (let seed = 0; seed < 500; seed++) {
+    const land = makeLand(seed);
+    for (const kind of Object.keys(LAND)) {
+      assert.equal(land.filter((found) => found === kind).length, total(kind));
+    }
+    // Lay roads everywhere they can go, starting from the main road.
+    const roads = new Set(Array.from({ length: COLS }, (_, col) => at(ROAD_ROW, col)));
+    for (const road of roads) neighbors(road).filter((n) => !land[n]).forEach((n) => roads.add(n));
+    land.forEach((kind, index) => {
+      if (!kind) return;
+      assert.ok(Math.abs(Math.floor(index / COLS) - ROAD_ROW) >= PATCH_DISTANCE);
+      assert.ok(neighbors(index).some((n) => roads.has(n)), `seed ${seed}, tile ${index}`);
+    });
+  }
+});
+
+test('the same seed gives the same map, and other seeds give other maps', () => {
+  assert.deepEqual(newGame('duo', 7), newGame('duo', 7));
+  assert.notDeepEqual(makeLand(7), makeLand(8));
+  assert.ok(newGame('solo').land.every((kind) => kind === null));
+});
+
+test('farms only fit on crops, mines on coal or iron, and nothing else does', () => {
+  const spot = at(ROAD_ROW - 1, 0);
+  const on = (kind) => withLand(newGame('solo'), [[ROAD_ROW - 1, 0, kind]]);
+  const fits = { crops: 'farm', coal: 'mine', iron: 'mine' };
+  for (const kind of ['crops', 'coal', 'iron']) {
+    for (const tool of Object.keys(BUILDINGS)) {
+      assert.equal(problemWith(on(kind), tool, spot) === null, tool === fits[kind], `${tool} on ${kind}`);
+    }
+  }
+  assert.match(problemWith(newGame('solo'), 'farm', spot), /go on crops/);
+  assert.match(problemWith(newGame('solo'), 'mine', spot), /go on coal or iron/);
+  assert.match(problemWith(withLand(newGame('solo'), [[0, 0, 'coal']]), 'mine', at(0, 0)), /road to this patch/);
+});
+
+test('clearing a farm leaves the crops', () => {
+  const spot = at(ROAD_ROW - 1, 0);
+  let state = withLand(newGame('solo'), [[ROAD_ROW - 1, 0, 'crops']]);
+  state = must(act(must(act(state, 'farm', spot)), 'clear', spot));
+  assert.equal(problemWith(state, 'farm', spot), null);
+});
+
+test('coal and iron together earn extra at a factory, one of each per factory', () => {
+  const land = [[0, 0, 'coal'], [0, 1, 'coal'], [0, 2, 'iron'], [0, 3, 'iron']];
+  const base = withLand(newGame('duo'), land);
+  const bonus = (...placed) => stats(withTiles(base, placed), 0).income;
+  const [coal, coal2, iron, iron2] = [0, 1, 2, 3].map((col) => [0, col, 'mine']);
+  const factories = [[3, 8, 'factory'], [3, 9, 'factory']];
+  assert.equal(bonus(coal, factories[0]), 0);
+  assert.equal(bonus(coal, coal2, factories[0]), 0);
+  assert.equal(bonus(coal, iron), 0);
+  assert.equal(bonus(coal, iron, factories[0]), SUPPLY_BONUS);
+  assert.equal(bonus(coal, iron, ...factories), SUPPLY_BONUS);
+  assert.equal(bonus(coal, coal2, iron, iron2, factories[0]), SUPPLY_BONUS);
+  assert.equal(bonus(coal, coal2, iron, iron2, ...factories), 2 * SUPPLY_BONUS);
+  // Cities share: one city's coal works with the other's iron, and both get the bonus.
+  const shared = withTiles(base, [coal, [0, 2, 'mine', 1], factories[0], [3, 9, 'factory', 1]]);
+  assert.deepEqual([0, 1].map((player) => stats(shared, player).income), [SUPPLY_BONUS, SUPPLY_BONUS]);
+  assert.equal(stats(withTiles(base, [coal, iron, [3, 9, 'factory', 1]]), 0).income, 0);
+  assert.deepEqual(supply(withTiles(base, [coal, iron, factories[0]]), 0), { coal: 1, iron: 1, supplied: 1 });
+});
+
+test('a mine that is still being built supplies nothing', () => {
+  const spot = at(ROAD_ROW - 1, 0);
+  let state = withLand(newGame('solo'), [[ROAD_ROW - 1, 0, 'coal'], [0, 0, 'iron']]);
+  state = withTiles(state, [[0, 0, 'mine'], [3, 9, 'factory']]);
+  state = must(act(state, 'mine', spot));
+  assert.equal(supply(state, 0).supplied, 0);
+  for (let month = 0; month < BUILDINGS.mine.months; month++) state = advanceMonth(state);
+  assert.equal(supply(state, 0).supplied, 1);
 });
