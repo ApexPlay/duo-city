@@ -88,6 +88,11 @@ export const LAND = {
   coal: { name: 'Coal', count: 10, hint: 'There is coal here. A mine fits on it.' },
   iron: { name: 'Iron', count: 10, hint: 'There is iron here. A mine fits on it.' },
 };
+// A short tooltip for an empty resource tile: what it is and what fits on it.
+export function landTip(kind) {
+  if (!LAND[kind]) return '';
+  return kind === 'crops' ? 'Crops: build a farm here.' : `${LAND[kind].name}: build a mine here.`;
+}
 // Patches are at least this many tiles from the main road.
 export const PATCH_DISTANCE = 3;
 // And at least this many steps from each other, so roads always fit between them.
@@ -396,6 +401,12 @@ export function supply(state, player) {
   const iron = output(state, 'mine', (_, index) => state.land[index] === 'iron');
   const factories = output(state, 'factory', (tile) => tile.owner === player);
   return { coal, iron, supplied: Math.min(coal, iron, factories) };
+}
+
+// True when one more factory for this player would get both coal and iron, and so earn the supply bonus.
+export function nextFactorySupplied(state, player) {
+  const { coal, iron } = supply(state, player);
+  return Math.min(coal, iron) > output(state, 'factory', (tile) => tile.owner === player);
 }
 
 // Working farms on the whole map (a greenhouse farm counts as 2), and what this player's mills earn a year by grinding their wheat.

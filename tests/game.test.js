@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, ORES, ORE_ODDS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS, UPGRADES,
-  START_MONEY, START_YEAR, UPGRADE_COST, act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains,
+  START_MONEY, START_YEAR, landTip, nextFactorySupplied, UPGRADE_COST, act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains,
   CITY_LEVELS, PLANTS, WITHER_MONTHS, cityLevel, lockedReason, refreshLevels, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
 } from '../src/game.js';
 
@@ -807,4 +807,15 @@ test('every tool has its own key, and none is a zoom key', async () => {
   assert.ok(keys.length > 0 && tools.includes("'clear', 'levelup'"));
   assert.ok(!/[+_)]/.test(keys), 'a tool key is also a zoom key');
   assert.equal(new Set(keys).size, keys.length);
+});
+
+test('landTip says what fits on each resource', () => {
+  assert.match(landTip('crops'), /farm/);
+  assert.match(landTip('coal'), /mine/);
+  assert.match(landTip('iron'), /mine/);
+  assert.equal(landTip('nothing'), '');
+});
+
+test('nextFactorySupplied is false without mines', () => {
+  assert.equal(nextFactorySupplied(newGame('solo'), 0), false);
 });
