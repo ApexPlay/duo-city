@@ -13,7 +13,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - Buildings take time: a park 2 months, a home 3, a shop 4 and a factory 6. A bar under each one
   shows how far along it is, and it does nothing until it is ready. Roads are ready right away.
   Anything unfinished when the game ends is finished for the final score.
-- Homes bring people. Shops and factories give them jobs. Both earn money when your turn ends.
+- Homes bring people. Shops and factories give them jobs. Both earn money, paid a little every month.
 - Parks add people to homes within 2 tiles, and factories take some away, no matter who owns them.
 - Points are 10 for each person and 5 for each person with a job.
 - **1 player:** 20 years, with stars at 300, 600 and 900 points.

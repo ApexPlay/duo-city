@@ -12,9 +12,9 @@ export const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 export const SECONDS_PER_MONTH = 5;
+// Equal for both players. With monthly pay, simulated games show that extra money for player 2
+// makes them win nearly always.
 export const START_MONEY = 200;
-// Makes up for going second. In simulated games $0 favors player 1 and $40 favors player 2.
-export const SECOND_PLAYER_BONUS = 20;
 
 export const MODES = {
   solo: { players: 1, years: 20 },
@@ -25,8 +25,8 @@ export const MODES = {
 export const BUILDINGS = {
   road: { name: 'Road', cost: 10, months: 0, help: 'Connects new land. Shared by everyone.' },
   house: { name: 'House', cost: 50, months: 3, help: 'Home for 4. Likes parks, dislikes factories.' },
-  shop: { name: 'Shop', cost: 80, months: 4, jobs: 3, pay: 7, help: '3 jobs that pay $7 each.' },
-  factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 each. Homes nearby lose 2 people.' },
+  shop: { name: 'Shop', cost: 80, months: 4, jobs: 3, pay: 7, help: '3 jobs that pay $7 a year each.' },
+  factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
   park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people.' },
 };
 export const CLEAR_COST = 10;
@@ -52,7 +52,9 @@ export function newGame(mode) {
     month: 0,
     current: 0,
     buildsLeft: BUILDS_PER_TURN,
-    money: Array.from({ length: players }, (_, i) => START_MONEY + i * SECOND_PLAYER_BONUS),
+    money: Array(players).fill(START_MONEY),
+    // Pay too small to make a whole dollar yet, in twelfths of a dollar.
+    change: Array(players).fill(0),
     tiles,
     over: false,
   };
@@ -188,27 +190,31 @@ export function monthsLeft(state) {
   return turnLength(state.mode) * (state.current + 1) - state.month;
 }
 
-export function advanceMonth(state) {
-  if (state.over) return state;
-  if (monthsLeft(state) > 1) return { ...state, month: state.month + 1 };
-  return endTurn(state);
+// Every city gets a twelfth of its yearly income each month, also while the other player builds.
+function payMonth(state) {
+  const owed = state.change.map((change, player) => change + stats(state, player).income);
+  return {
+    ...state,
+    money: state.money.map((money, player) => money + Math.floor(owed[player] / MONTHS.length)),
+    change: owed.map((twelfths) => twelfths % MONTHS.length),
+  };
 }
 
-// Takes back a build without turning back the clock.
-export function undoTo(state, earlier) {
-  return { ...earlier, month: state.month };
+export function advanceMonth(state) {
+  if (state.over) return state;
+  const paid = payMonth(state);
+  if (monthsLeft(paid) > 1) return { ...paid, month: paid.month + 1 };
+  return endTurn(paid);
 }
 
 export function endTurn(state) {
   if (state.over) return state;
-  const money = state.money.slice();
-  money[state.current] += stats(state, state.current).income;
   const { players, years } = MODES[state.mode];
   const current = (state.current + 1) % players;
   const year = current === 0 ? state.year + 1 : state.year;
-  if (year >= START_YEAR + years) return { ...state, money, buildsLeft: 0, over: true };
+  if (year >= START_YEAR + years) return { ...state, buildsLeft: 0, over: true };
   const month = current * turnLength(state.mode);
-  return { ...state, money, current, year, month, buildsLeft: BUILDS_PER_TURN };
+  return { ...state, current, year, month, buildsLeft: BUILDS_PER_TURN };
 }
 
 export function result(state) {

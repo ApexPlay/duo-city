@@ -3,7 +3,7 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
-  act, advanceMonth, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, undoTo, whenFinished,
+  act, advanceMonth, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, whenFinished,
 } from './game.js';
 import { meadow, menuDiorama, picture } from './art.js';
 
@@ -40,7 +40,7 @@ let carsKey = '';
 let message = '';
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
-const drawn = []; // The HTML each tile shows now.
+const drawn = []; // The HTML now inside each tile.
 
 $('menu-scene').innerHTML = menuDiorama();
 
@@ -201,7 +201,7 @@ function describeChange(before, after) {
 
 function undo() {
   if (!history.length) return;
-  state = undoTo(state, history.pop());
+  state = history.pop();
   fresh = [];
   bounced = [];
   message = 'Took that back.';
@@ -247,27 +247,23 @@ function tick() {
 
 function nextMonth() {
   const turnEnds = monthsLeft(state) === 1;
-  const player = state.current;
-  const { income } = stats(state, player);
   const before = state;
   state = advanceMonth(state);
   const opened = describeOpenings(before);
+  state.money.forEach((money, player) => showPayoutPop(player, money - before.money[player]));
   if (!turnEnds) {
-    if (opened) {
-      message = opened;
-      render();
-    } else {
-      renderClock();
-      renderProgress();
-    }
+    // Undo must not turn back the clock or keep pay from a building that was taken back,
+    // so the months also pass in the cities it can go back to.
+    history = history.map(advanceMonth);
+    if (opened) message = opened;
+    render();
     return;
   }
-  showPayoutPop(player, income);
   history = [];
   hovered = null;
   message = state.mode === 'duo'
-    ? `${CITY_NAMES[player]} earned $${income}. ${CITY_NAMES[state.current]}, your turn.`
-    : `Happy ${state.year}! Your city earned $${income}.`;
+    ? `${CITY_NAMES[state.current]}, your turn. You have ${BUILDS_PER_TURN} new builds.`
+    : `Happy ${state.year}! You have ${BUILDS_PER_TURN} new builds.`;
   if (opened) message += ` ${opened}`;
   if (state.over) message = 'That was the last year. Everything is finished!';
   render();
@@ -395,7 +391,8 @@ function renderCars() {
 function render() {
   $('game').dataset.player = state.current;
   renderClock();
-  $('message').textContent = message;
+  // Setting the same text again would make screen readers repeat it every month.
+  if ($('message').textContent !== message) $('message').textContent = message;
   renderPlayers();
   tiles.forEach(renderTile);
   renderProgress();
@@ -446,7 +443,7 @@ function renderPlayers() {
         </div>
         <p class="builds-row">${pips}<span>${builds}</span></p>
         <dl>
-          <div><dt>Money</dt><dd>$${money} <small>+$${income}</small></dd></div>
+          <div><dt>Money</dt><dd>$${money} <small>+$${income}/year</small></dd></div>
           <div><dt>People</dt><dd>${people}</dd></div>
           <div><dt>Jobs</dt><dd>${jobs}</dd></div>
           <div><dt>Points</dt><dd>${score}</dd></div>
@@ -496,9 +493,10 @@ function renderTile(element, index) {
     ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${picture(tool, links, 4)}</span>`
     : '';
   const nextHtml = ground + picked + count + ghost;
+  // Redraw only real changes, so a new month does not interrupt a tap or replay an animation.
   if (drawn[index] !== nextHtml) {
-    element.innerHTML = nextHtml;
     drawn[index] = nextHtml;
+    element.innerHTML = nextHtml;
   }
 
   let label = tile ? BUILDINGS[tile.type].name : 'Empty land';
