@@ -646,14 +646,17 @@ function road(links) {
 const ROOF = /<path fill="var\(--city\)"[^>]*?\sd="([^"]+)"[^>]*\/>/g;
 const washed = new Map();
 
-// 2.5D box buildings. Each entry is the right edge, top and bottom of the front wall on the
-// 40 by 40 grid. Walls were drawn flat, so a darker side wall is added behind them on the right,
-// along with a slanted shadow to the bottom right and a thin dark strip along the wall's foot.
+// 2.5D box buildings. Each entry is the left edge, right edge, top and bottom of the front wall on
+// the 40 by 40 grid, then the right slope of the roof as [ridge x, ridge y, eave x, eave y]. The
+// front is squeezed a little so a wide, clearly darker side wall and a darker roof facet fit on its
+// right, inside the same cell, with a slanted shadow to the bottom right and a dark strip at the foot.
 const WALLS = {
-  house0: [9.5, 30.5, 21, 33.5], house1: [8.2, 31.8, 19, 34], house2: [6.8, 33.2, 13, 34.5],
-  house3: [4.8, 35.2, 15, 35], apartment: [7, 33, 7, 34.5], shop: [5.8, 34.2, 10, 34],
-  factory: [4.6, 35.4, 19.5, 34], school: [5.2, 34.8, 17, 33.5], library: [6, 34, 15, 32],
-  clinic: [5, 35, 14, 34.5], bank: [6.5, 33.5, 16, 30.6],
+  house0: [9.5, 30.5, 21, 33.5, 20, 11, 33.2, 22.5], house1: [8.2, 31.8, 19, 34, 20, 7.5, 35.4, 20.5],
+  house2: [6.8, 33.2, 13, 34.5, 20, 4.2, 35.8, 14], house3: [4.8, 35.2, 15, 35, 28, 7, 37.4, 16.2],
+  apartment: [7, 33, 7, 34.5, 32, 2.6, 34.6, 7.5], shop: [5.8, 34.2, 10, 34, 29, 4.5, 35.8, 10.5],
+  factory: [4.6, 35.4, 19.5, 34], school: [5.2, 34.8, 17, 33.5, 20, 10.8, 36.8, 18],
+  library: [6, 34, 15, 32, 20, 5, 37, 15.5], clinic: [5, 35, 14, 34.5, 20, 6, 37, 15],
+  bank: [6.5, 33.5, 16, 30.6, 20, 4, 36.6, 14],
 };
 // One small lopsided prop per building: a side bush, a tilted awning, a barrel and so on.
 const BUSH = (x, y, r, c = 'var(--leaf-mid, #539547)') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${INK}" stroke-width="1.15"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.35}" fill="#fff" opacity=".22"/>`;
@@ -671,14 +674,27 @@ const GROUND_SHADOW = /<ellipse cx="21\.5"[^>]*fill="#1e231e" opacity="\.2"\/>/;
 function box(key, shapes) {
   const wall = WALLS[key];
   if (!wall) return shapes;
-  const [xl, xr, top, bot] = wall;
-  const d = 2.8;
-  const lift = 1.6;
-  const shadow = `<path fill="rgba(30,35,30,.24)" d="M${xl + 1} ${bot}H${xr + d}L${xr + d + 5} ${bot + 3.2}H${xl + 5}z"/>`;
-  const side = `<path fill="#a99e86" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="M${xr} ${top}L${xr + d} ${top - lift}V${bot - lift}L${xr} ${bot}z"/>`
-    + `<path fill="url(#side-shade)" d="M${xr} ${top}L${xr + d} ${top - lift}V${bot - lift}L${xr} ${bot}z"/>`;
-  const foot = `<rect x="${xl}" y="${bot - 1.4}" width="${xr - xl}" height="1.4" fill="#1e231e" opacity=".3"/>`;
-  return `${shadow}${side}${shapes.replace(GROUND_SHADOW, '')}${foot}${PROPS[key] ?? ''}`;
+  const [xl, xr, top, bot, rx, ry, ex, ey] = wall;
+  const d = 7;
+  const lift = 3.2;
+  // Squeeze the whole front towards the left so the right edge of the building moves in by d.
+  const right = Math.max(xr, ex ?? 0);
+  const x0 = 40 - right;
+  const k = (right - x0 - d) / (right - x0);
+  const fx = (x) => +(x0 + (x - x0) * k).toFixed(2);
+  const wr = fx(xr);
+  const shadow = `<path fill="rgba(30,35,30,.24)" d="M${fx(xl) + 1} ${bot}H${wr}L${wr + d} ${bot - lift}L${wr + d + 5} ${bot - lift + 3.4}L${fx(xl) + 6} ${bot + 3.4}z"/>`;
+  const wallSide = `M${wr} ${top}L${wr + d} ${top - lift}V${bot - lift}L${wr} ${bot}z`;
+  const side = `<path fill="#b9ad93" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="${wallSide}"/>`
+    + `<path fill="url(#side-shade)" d="${wallSide}"/><path fill="#2a2420" opacity=".14" d="${wallSide}"/>`;
+  let roofSide = '';
+  if (ex !== undefined) {
+    const facet = `M${fx(rx)} ${ry}L${fx(ex)} ${ey}L${fx(ex) + d} ${ey - lift}L${fx(rx) + d} ${ry - lift}z`;
+    roofSide = `<path fill="var(--city)" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" d="${facet}"/><path fill="#141a26" opacity=".34" d="${facet}"/>`;
+  }
+  const foot = `<rect x="${fx(xl)}" y="${bot - 1.4}" width="${wr - fx(xl)}" height="1.4" fill="#1e231e" opacity=".3"/>`;
+  const front = `<g transform="translate(${+(x0 * (1 - k)).toFixed(3)} 0) scale(${+k.toFixed(4)} 1)">${shapes.replace(GROUND_SHADOW, '')}</g>`;
+  return `${shadow}${side}${roofSide}${front}${foot}${PROPS[key] ?? ''}`;
 }
 
 function cached(key, make) {
