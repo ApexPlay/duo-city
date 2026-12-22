@@ -11,34 +11,40 @@
 </head>
 <body>
   <main id="menu" class="menu">
-    <h1>Duo City</h1>
-    <p class="lede">One map, a handful of roads, and room for a whole town.</p>
-    <div class="modes">
-      <button type="button" class="mode" data-mode="solo">
-        <strong>1 player</strong>
-        <span>Grow a town for 20 years and earn up to 3 stars.</span>
-      </button>
-      <button type="button" class="mode" data-mode="duo">
-        <strong>2 players</strong>
-        <span>Each year, take 6 months each on this screen. The bigger city after 12 years wins.</span>
-      </button>
+    <div class="menu-card">
+      <div class="menu-head">
+        <h1>Duo City</h1>
+        <p class="lede">One map, a handful of roads, and room for a whole town.</p>
+      </div>
+      <div id="menu-scene" class="menu-scene"></div>
+      <div class="modes">
+        <button type="button" class="mode" data-mode="solo">
+          <strong>1 player</strong>
+          <span>Grow a town for 20 years and earn up to 3 stars.</span>
+        </button>
+        <button type="button" class="mode" data-mode="duo">
+          <strong>2 players</strong>
+          <span>Take turns on this screen. The bigger city after 12 years wins.</span>
+        </button>
+      </div>
+      <section class="rules" aria-label="How to play">
+        <p><strong>Build up to 3 things a year</strong>, always next to a road.</p>
+        <p><strong>Homes</strong> bring people. <strong>Shops</strong> and <strong>factories</strong> give them jobs and earn money when your turn ends.</p>
+        <p><strong>Parks</strong> grow every home nearby into a bigger house. <strong>Factories</strong> shrink them, even across city lines.</p>
+      </section>
     </div>
-    <section class="rules" aria-label="How to play">
-      <p>Time moves by itself: a month takes 5 seconds, so a new year starts every minute.</p>
-      <p>Build up to 3 things a year, always next to a road.</p>
-      <p>Homes bring people. Shops and factories give them jobs. Both earn money when your turn ends.</p>
-      <p>Parks help every home nearby, and factories bother them, even across city lines.</p>
-    </section>
   </main>
 
   <main id="game" class="game" hidden>
     <header class="bar">
       <h1>Duo City</h1>
-      <p><strong id="date"></strong> <span id="year"></span></p>
+      <p class="year-pill"><strong id="date"></strong> <span id="year"></span></p>
       <button type="button" id="quit" class="quiet">New game</button>
     </header>
     <div id="players" class="players"></div>
-    <div id="map" class="map" role="group" aria-label="City map. Use the arrow keys to move around."></div>
+    <div class="map-frame">
+      <div id="map" class="map" role="group" aria-label="City map. Use the arrow keys to move around."></div>
+    </div>
     <div class="panel">
       <p id="message" class="message" role="status"></p>
       <div id="tools" class="tools" role="group" aria-label="Things to build"></div>
