@@ -271,6 +271,37 @@ function windmill() {
     <circle cx="20" cy="13" r="2.1" fill="var(--city)" stroke="#fff" stroke-width=".8"/>`;
 }
 
+// Mill house with its wheel in a stream on the right. CSS mirrors it when the river is on the left.
+function waterwheel() {
+  const spokes = [0, 45, 90, 135].map((turn) => `<path transform="rotate(${turn} 28 23)" d="M28 13v20"/>`).join('');
+  const paddles = [0, 45, 90, 135, 180, 225, 270, 315]
+    .map((turn) => `<rect x="25.9" y="11.4" width="4.2" height="2.6" rx=".6" transform="rotate(${turn} 28 23)"/>`).join('');
+  return `<g class="mill">
+    <ellipse cx="16" cy="34.6" rx="14" ry="3.2" fill="#2c3327" opacity=".2"/>
+    <path fill="var(--river-edge, #59b2d4)" d="M18 30.5h22v7H20.5a3.5 3.5 0 0 1-2.5-3.5z"/>
+    <path fill="var(--river-fill, #70c7e6)" d="M20 31.8h20v4.4H22a2.4 2.4 0 0 1-2-2.4z"/>
+    <rect x="4" y="17" width="18" height="17" rx="1.4" fill="#fffaf0"/>
+    <rect x="13" y="17" width="9" height="17" rx="1.2" fill="#efe6d2"/>
+    <path fill="#b9b3a6" d="M4 29h18v5H4z"/>
+    <path stroke="#969083" stroke-width=".7" d="M4 31.5h18M8 29v2.5M14 29v2.5M11 31.5V34M18 31.5V34"/>
+    <path fill="var(--city)" d="M2 18.2 13 7l11 11.2a1 1 0 0 1-.7 1.7H2.7a1 1 0 0 1-.7-1.7z"/>
+    <path fill="#000" opacity=".15" d="M13 7l11 11.2a1 1 0 0 1-.7 1.7H13z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M2.6 17.8 13 7.2l10.4 10.6c-1.7.7-3.3-.4-5-.1-1.9.3-3.6.5-5.4-.1-1.8.6-3.5-.3-5.2.1-1.8.3-3.4.7-5.2.1z"/>
+    <path fill="#f7cf55" stroke="#a87800" stroke-width=".7" stroke-linejoin="round" d="M13.8 11 10.4 15.6h2.2l-.8 3.3 3.6-4.7h-2.3z"/>
+    <rect x="6" y="22.5" width="5.4" height="11.5" rx="1" fill="#825636"/>
+    <circle cx="10.2" cy="28.6" r=".6" fill="#f7d56c"/>
+    <g class="wheel">
+      <g fill="#8b6240">${paddles}</g>
+      <circle cx="28" cy="23" r="9.2" fill="none" stroke="#7a5030" stroke-width="2"/>
+      <circle cx="28" cy="23" r="5.4" fill="none" stroke="#a9784f" stroke-width="1"/>
+      <g stroke="#a9784f" stroke-width="1.5">${spokes}</g>
+    </g>
+    <circle cx="28" cy="23" r="2.1" fill="var(--city)" stroke="#fff" stroke-width=".8"/>
+    <path fill="var(--river-fill, #70c7e6)" opacity=".8" d="M21 32.6q3.5-1.6 7 0t7 0v2.6H21z"/>
+    <path class="pond-glint" stroke="#fff" stroke-width="1" stroke-linecap="round" fill="none" opacity=".8" d="M23 33.4c1.6-.8 3-.8 4.6 0M32 34.6c1.4-.7 2.6-.7 4 0"/>
+  </g>`;
+}
+
 // The farm and the mine leave the front of the tile open, so the ground below stays in view.
 function farm() {
   return `
@@ -348,6 +379,7 @@ const PICTURES = {
   park,
   school,
   windmill,
+  waterwheel,
   farm,
   mine,
   bank,
@@ -637,6 +669,18 @@ function roadIso(links) {
     <path fill="none" stroke="#606675" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
     <path fill="none" stroke="#737988" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
     <path fill="none" stroke="#f7e7ae" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="5.5 6.5" d="${arms}"/>
+  </svg>`;
+}
+
+// The river runs from the upper right to the lower left, so its banks are on the other two sides.
+export function waterIso(index = 0) {
+  const shift = (index * 7) % 10;
+  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
+    <polygon points="50,0 100,25 50,50 0,25" fill="var(--river-bank, #7ab76e)"/>
+    <polygon points="55,2.5 95,22.5 45,47.5 5,27.5" fill="var(--river-edge, #59b2d4)"/>
+    <polygon points="59,4.5 91,20.5 41,45.5 9,29.5" fill="var(--river-fill, #70c7e6)"/>
+    <path class="pond-glint" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7"
+      d="M${52 + shift} 16c3-1.2 6-1.2 9 0M${30 + shift} 31c3-1.2 6-1.2 9 0"/>
   </svg>`;
 }
 

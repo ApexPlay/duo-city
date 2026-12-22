@@ -31,16 +31,22 @@ export const BUILDINGS = {
   factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
   park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people.' },
   school: { name: 'School', cost: 90, months: 5, jobs: 2, pay: 4, help: '2 jobs ($4/yr). Homes nearby gain 1 person.' },
-  windmill: { name: 'Windmill', cost: 70, months: 3, jobs: 1, pay: 6, help: '1 job ($6/yr). Clean power! Homes nearby gain 1 person.' },
+  windmill: { name: 'Windmill', cost: 70, months: 3, jobs: 1, pay: 6, help: '1 job ($6/yr). Clean power! Homes nearby gain 1 person. Grinds wheat: $5 a year extra for each farm.' },
   farm: { name: 'Farm', cost: 60, months: 3, jobs: 4, pay: 6, on: ['crops'], help: 'Goes on crops. 4 jobs that pay $6 a year each.' },
   mine: { name: 'Mine', cost: 70, months: 5, jobs: 4, pay: 5, on: ['coal', 'iron'], help: 'Goes on coal or iron. 4 jobs that pay $5 a year each. A coal mine and an iron mine together earn a factory $60 a year extra.' },
   bank: { name: 'Bank', cost: 250, months: 5, jobs: 4, pay: 5, help: '4 jobs that pay $5 a year each. Homes nearby stay the same.' },
+  waterwheel: { name: 'Water Wheel', cost: 80, months: 4, jobs: 2, pay: 6, riverside: true, help: 'Goes beside the river. Hydro power! 2 jobs that pay $6 a year each. Homes right next to it gain 2 people. Grinds wheat: $5 a year extra for each farm.' },
 };
 export const CLEAR_COST = 10;
 export const RIVER_COL = 6;
 
 export function isWater(index) {
   return index % COLS === RIVER_COL;
+}
+
+// Dry land right next to the river.
+export function isRiverside(index) {
+  return !isWater(index) && neighbors(index).some(isWater);
 }
 
 // Patches of land that only one kind of building fits on. count: how many are on each map.
@@ -67,9 +73,14 @@ export const ORES = {
   gold: { name: 'gold', worth: 30 },
 };
 
+// Yearly money a windmill or water wheel earns from each farm, by grinding its wheat.
+export const GRIND_PAY = 5;
+const MILLS = ['windmill', 'waterwheel'];
+
 const HOME_SWING = 2;
 const SCHOOL_BOOST = 1;
 const WINDMILL_BOOST = 1;
+const WATER_WHEEL_BOOST = 2;
 const MAX_EFFECTS = 2;
 const TAX_PER_PERSON = 2;
 
@@ -192,18 +203,26 @@ export function progress(state, tile, monthPart = 0) {
   return Math.max(0, (monthsPlayed(state) + monthPart - tile.start) / (tile.ready - tile.start));
 }
 
-// Counts finished buildings only.
-function countNearby(state, index, type) {
+// The tiles around this one where a building of this type changes homes.
+// A water wheel only reaches the tiles it touches, the others reach further.
+export function reach(type, index) {
+  if (type === 'waterwheel') return neighbors(index);
+  if (!['park', 'factory', 'school', 'windmill'].includes(type)) return [];
   const col = index % COLS;
   const row = Math.floor(index / COLS);
-  let count = 0;
+  const found = [];
   for (let r = Math.max(0, row - EFFECT_RANGE); r <= Math.min(ROWS - 1, row + EFFECT_RANGE); r++) {
     for (let c = Math.max(0, col - EFFECT_RANGE); c <= Math.min(COLS - 1, col + EFFECT_RANGE); c++) {
-      const tile = state.tiles[r * COLS + c];
-      if (tile?.type === type && isBuilt(state, tile)) count++;
+      if (r !== row || c !== col) found.push(r * COLS + c);
     }
   }
-  return count;
+  return found;
+}
+
+// Counts finished buildings only.
+function countNearby(state, index, type) {
+  return reach(type, index)
+    .filter((n) => state.tiles[n]?.type === type && isBuilt(state, state.tiles[n])).length;
 }
 
 export const isHome = (tile) => Boolean(tile && BUILDINGS[tile.type].people);
@@ -216,7 +235,10 @@ export function homeSize(state, index) {
   const factories = Math.min(MAX_EFFECTS, countNearby(state, index, 'factory'));
   const schools = Math.min(MAX_EFFECTS, countNearby(state, index, 'school'));
   const windmills = Math.min(MAX_EFFECTS, countNearby(state, index, 'windmill'));
-  return Math.max(0, BUILDINGS[tile.type].people + HOME_SWING * (parks - factories) + schools * SCHOOL_BOOST + windmills * WINDMILL_BOOST);
+  // No limit needed: a home can touch two water wheels at most, because they only fit along the river.
+  const waterWheels = countNearby(state, index, 'waterwheel');
+  return Math.max(0, BUILDINGS[tile.type].people + HOME_SWING * (parks - factories)
+    + schools * SCHOOL_BOOST + windmills * WINDMILL_BOOST + waterWheels * WATER_WHEEL_BOOST);
 }
 
 export function residents(state, index) {
@@ -235,6 +257,15 @@ export function supply(state, player) {
   return { coal, iron, supplied: Math.min(coal, iron, factories) };
 }
 
+// Working farms on the whole map, and what this player's mills earn a year by grinding their wheat.
+// Cities share the wheat: every mill grinds for every farm, whoever owns them.
+export function grinding(state, player) {
+  const working = state.tiles.filter((tile) => tile && isBuilt(state, tile));
+  const farms = working.filter(({ type }) => type === 'farm').length;
+  const mills = working.filter(({ type, owner }) => MILLS.includes(type) && owner === player).length;
+  return { farms, mills, income: farms * mills * GRIND_PAY };
+}
+
 // Better paid jobs fill up first.
 const WORKPLACES = Object.values(BUILDINGS).filter(({ jobs }) => jobs).sort((a, b) => b.pay - a.pay);
 
@@ -249,7 +280,7 @@ export function stats(state, player) {
   });
   let jobs = 0;
   let workers = 0;
-  let income = people * TAX_PER_PERSON + supply(state, player).supplied * SUPPLY_BONUS;
+  let income = people * TAX_PER_PERSON + supply(state, player).supplied * SUPPLY_BONUS + grinding(state, player).income;
   for (const [{ pay }, count] of open) {
     const hired = Math.min(people - workers, count);
     jobs += count;
@@ -306,6 +337,7 @@ export function problemWith(state, tool, index) {
   const building = BUILDINGS[tool];
   if (!building) return 'Pick something to build first.';
   if (tile) return 'That spot is taken.';
+  if (building.riverside && !isRiverside(index)) return 'Water wheels go on land right beside the river.';
   if (isWater(index) && tool !== 'road') return 'Build a road here for a bridge.';
   const kind = state.land[index];
   if (building.on && !building.on.includes(kind)) {
@@ -329,6 +361,8 @@ export function milestones(state, player) {
   if (has('shop')) found.push({ id: 'shop', text: 'Town News: First shop opened for business!' });
   if (has('school')) found.push({ id: 'school', text: 'Town News: First school welcomed students!' });
   if (has('windmill')) found.push({ id: 'windmill', text: 'Town News: Clean windmill power is online!' });
+  if (has('waterwheel')) found.push({ id: 'waterwheel', text: 'Town News: Hydro power from the river is online!' });
+  if (grinding(state, player).income) found.push({ id: 'wheat', text: 'Town News: The first wheat is ground into flour!' });
   if (state.tiles.some((t, i) => t?.type === 'road' && isWater(i) && i !== Math.floor(ROWS / 2) * COLS + RIVER_COL)) {
     found.push({ id: 'bridge', text: 'Town News: A new bridge crosses the river!' });
   }
