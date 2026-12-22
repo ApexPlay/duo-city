@@ -225,6 +225,7 @@ function start(mode) {
 function showMenu() {
   $('game').hidden = true;
   $('menu').hidden = false;
+  $('play').focus({ preventScroll: true });
 }
 
 function nameOf(type) {
@@ -1510,6 +1511,15 @@ function centerOnBridge() {
   window.addEventListener('resize', () => renderMinimap());
 })();
 
+// Flip to true to show the 2 player button on the home screen again. The 2 player rules stay in the game either way.
+const SHOW_TWO_PLAYER = false;
+$('mode-duo').hidden = !SHOW_TWO_PLAYER;
+$('play').focus({ preventScroll: true });
+// Enter starts a game from anywhere on the home screen, unless a button or summary has focus and uses Enter itself.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || $('menu').hidden || event.target.closest?.('button, summary, a')) return;
+  start('solo');
+});
 document.querySelectorAll('[data-mode]').forEach((button) => {
   button.addEventListener('click', () => start(button.dataset.mode));
 });
