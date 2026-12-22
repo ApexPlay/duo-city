@@ -77,6 +77,19 @@ let boatsKey = '';
 let weatherSeason = '';
 let lastEventYear = null;
 const drawn = []; // The HTML now inside each tile.
+const placed = []; // The view each tile's position was last set for.
+const labelled = []; // The aria-label now on each tile.
+// The art depends only on what it is given, so each picture is built once and reused.
+const pictures = new Map();
+function cached(kind, make, type, links, size) {
+  const key = `${kind}|${type}|${links.map(Number).join('')}|${size}`;
+  let found = pictures.get(key);
+  if (found === undefined) {
+    found = make(type, links, size);
+    pictures.set(key, found);
+  }
+  return found;
+}
 const withers = []; // How withered the plants or park on each tile look now.
 
 $('game-version').textContent = $('version').textContent;
@@ -1138,7 +1151,6 @@ function renderTile(element, index) {
   const allowed = !problemWith(state, tool, index);
   const showGhost = allowed && index === hovered;
   const kind = state.land[index];
-  const people = residents(state, index);
   const plant = plantAt(state, index);
 
   // Roads run off the edge of the map, so the town feels connected to the world.
@@ -1149,6 +1161,11 @@ function renderTile(element, index) {
     col === 0 || isRoad(index - 1),
   ];
 
+  const size = homeSize(state, index);
+  const atWork = working(state, tile);
+  const waiting = tile && !atWork;
+  // Same as residents(): a home counts people only once it is built.
+  const people = isHome(tile) && isBuilt(state, tile) ? size : 0;
   const classes = ['tile'];
   if (alt) classes.push('alt');
   if (col > 0 && isWater(index - 1)) classes.push('river-left'); // Turns water wheels to the river.
@@ -1165,33 +1182,32 @@ function renderTile(element, index) {
   }
   if (fresh.includes(index)) classes.push('just-built');
   if (bounced.includes(index)) classes.push('neighbor-bounce');
-  element.className = classes.join(' ');
 
   if (tile?.owner == null) delete element.dataset.player;
   else element.dataset.player = tile.owner;
 
-  if (view === 'iso') {
-    const pt = isoPoint(col, row);
-    element.style.left = `${((pt.x - ISO.tw / 2) / ISO.viewW) * 100}%`;
-    element.style.top = `${(pt.y / ISO.viewH) * 100}%`;
-    element.style.width = `${(ISO.tw / ISO.viewW) * 100}%`;
-    element.style.height = `${(ISO.th / ISO.viewH) * 100}%`;
-    element.style.zIndex = String(row + col + 2);
-  } else {
-    element.style.left = '';
-    element.style.top = '';
-    element.style.width = '';
-    element.style.height = '';
-    element.style.zIndex = '';
+  if (placed[index] !== view) {
+    placed[index] = view;
+    if (view === 'iso') {
+      const pt = isoPoint(col, row);
+      element.style.left = `${((pt.x - ISO.tw / 2) / ISO.viewW) * 100}%`;
+      element.style.top = `${(pt.y / ISO.viewH) * 100}%`;
+      element.style.width = `${(ISO.tw / ISO.viewW) * 100}%`;
+      element.style.height = `${(ISO.th / ISO.viewH) * 100}%`;
+      element.style.zIndex = String(row + col + 2);
+    } else {
+      element.style.left = '';
+      element.style.top = '';
+      element.style.width = '';
+      element.style.height = '';
+      element.style.zIndex = '';
+    }
   }
 
   const mountain = Boolean(state.mountains[index]);
   const wet = isWater(index);
-  const atWork = working(state, tile);
-  const waiting = tile && !atWork;
   const shown = atWork ?? tile?.type; // While it levels up, the old building is still there.
   const offered = tool === 'levelup' ? NEXT_LEVEL[tile?.type] : tool;
-  const size = homeSize(state, index);
   // Under construction: a faint plan of the building, with the finished part drawn over it.
   const site = (plan, rising) => `<span class="site"><span class="plan">${plan}</span><span class="rising">${
     rising}</span></span>`;
@@ -1201,24 +1217,27 @@ function renderTile(element, index) {
   let nextHtml;
   if (view === 'iso') {
     const ground = wet ? waterIso(index) : mountain ? mountainIso() : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
-    const art = tile ? isoPicture(shown, links, size) : { ground: '', sprite: '' };
+    const art = tile ? cached('iso', isoPicture, shown, links, size) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
-    const ghostArt = showGhost ? isoPicture(offered, links, 4) : null;
+    const ghostArt = showGhost ? cached('iso', isoPicture, offered, links, 4) : null;
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
     nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${edged ? parkEdgeIso() : ''}${count}${tile ? '' : resourceBadge(kind)}${ghost}`;
   } else {
     if (wet) classes.push('water');
-    element.className = classes.join(' ');
     const ground = wet ? waterPicture(index) : mountain ? mountainPicture() : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : '';
-    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : picture(shown, links, size)) : '';
+    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', picture, shown, links, size)) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = showGhost
-      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : picture(offered, links, 4)}</span>`
+      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : cached('flat', picture, offered, links, 4)}</span>`
       : '';
     nextHtml = ground + picked + (edged ? parkEdge() : '') + count + (tile ? '' : resourceBadge(kind)) + ghost;
   }
+  // Written once here, after the water class is known. Compared with the live value, so classes
+  // added elsewhere (such as the range highlight) are still wiped as before.
+  const className = classes.join(' ');
+  if (element.className !== className) element.className = className;
   // Redraw only real changes, so a new month does not interrupt a tap or replay an animation.
   if (drawn[index] !== nextHtml) {
     drawn[index] = nextHtml;
@@ -1242,7 +1261,11 @@ function renderTile(element, index) {
     else if (tool === 'clear') label += ', can clear';
     else label += tool === 'levelup' ? `, can level up to ${nameOf(offered)}` : ', can build';
   }
-  element.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}: ${label}`);
+  const ariaLabel = `Row ${row + 1}, column ${col + 1}: ${label}`;
+  if (labelled[index] !== ariaLabel) {
+    labelled[index] = ariaLabel;
+    element.setAttribute('aria-label', ariaLabel);
+  }
 }
 
 // The bars have a layer of their own, so the tiles in front never cover them.
