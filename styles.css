@@ -213,6 +213,17 @@ button:disabled { cursor: default; opacity: .5; }
   align-items: center;
   gap: .35rem;
 }
+.city-title {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  min-width: 0;
+}
+.city-level {
+  font-size: .83rem;
+  font-weight: 700;
+  color: var(--city);
+}
 .city-swatch {
   display: inline-block;
   width: .7rem;
