@@ -669,21 +669,17 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   width: 1.7%;
   height: 3.4%;
 }
-@keyframes drive-x {
-  from { left: -4%; }
-  to { left: 104%; }
+@keyframes drive-seg-x {
+  0% { left: var(--start); opacity: 0; }
+  6% { opacity: 1; }
+  94% { opacity: 1; }
+  100% { left: var(--end); opacity: 0; }
 }
-@keyframes drive-x-rev {
-  from { left: 104%; }
-  to { left: -4%; }
-}
-@keyframes drive-y {
-  from { top: -4%; }
-  to { top: 104%; }
-}
-@keyframes drive-y-rev {
-  from { top: 104%; }
-  to { top: -4%; }
+@keyframes drive-seg-y {
+  0% { top: var(--start); opacity: 0; }
+  6% { opacity: 1; }
+  94% { opacity: 1; }
+  100% { top: var(--end); opacity: 0; }
 }
 
 /* Ambient SVG micro-animations */
