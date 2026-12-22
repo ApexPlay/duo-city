@@ -6,7 +6,7 @@ import {
   act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
-  ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
+  ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { territorySvg } from './territory.js';
@@ -82,11 +82,12 @@ const placed = []; // The view each tile's position was last set for.
 const labelled = []; // The aria-label now on each tile.
 // The art depends only on what it is given, so each picture is built once and reused.
 const pictures = new Map();
-function cached(kind, make, type, links, size) {
-  const key = `${kind}|${type}|${links.map(Number).join('')}|${size}`;
+function cached(kind, make, type, links, size, face = 'front') {
+  // Only roads draw differently for each set of links; a building depends on its facing alone.
+  const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}`;
   let found = pictures.get(key);
   if (found === undefined) {
-    found = make(type, links, size);
+    found = make(type, links, size, face);
     pictures.set(key, found);
   }
   return found;
@@ -1167,6 +1168,22 @@ function renderTile(element, index) {
     col === 0 || isRoad(index - 1),
   ];
 
+  // Buildings turn to the roads that really touch them (the map edge is not a road).
+  const face = facing([
+    row > 0 && isRoad(index - COLS),
+    col < COLS - 1 && isRoad(index + 1),
+    row < ROWS - 1 && isRoad(index + COLS),
+    col > 0 && isRoad(index - 1),
+  ]);
+  // Tall scenery (mountains, trees) rises over the tiles behind it, so it shrinks when a road
+  // (or, for a mountain, a building) is there: nothing decorative covers a road.
+  const behind = [[-1, 0], [0, -1], [-1, -1], [-1, 1], [1, -1]].map(([dr, dc]) => {
+    const r = row + dr;
+    const c = col + dc;
+    return r < 0 || r >= ROWS || c < 0 || c >= COLS ? null : state.tiles[r * COLS + c];
+  });
+  const roadBehind = behind.some((t) => t?.type === 'road');
+  const builtBehind = behind.some(Boolean);
   const size = homeSize(state, index);
   const atWork = working(state, tile);
   const waiting = tile && !atWork;
@@ -1176,6 +1193,7 @@ function renderTile(element, index) {
   if (alt) classes.push('alt');
   if (col > 0 && isWater(index - 1)) classes.push('river-left'); // Turns water wheels to the river.
   if (allowed) classes.push('allowed');
+  if (roadBehind && !tile) classes.push('shy');
   if (!tile && BUILDINGS[tool]?.on?.includes(kind)) classes.push('patch-hint');
   if (isHome(tile) && col > 0 && isHome(state.tiles[index - 1])) classes.push('pair-left');
   if (isHome(tile) && col < COLS - 1 && isHome(state.tiles[index + 1])) classes.push('pair-right');
@@ -1222,10 +1240,10 @@ function renderTile(element, index) {
   const edged = tile?.type === 'park' && !waiting && tile.withers !== undefined;
   let nextHtml;
   if (view === 'iso') {
-    const ground = wet ? waterIso(index) : mountain ? mountainIso(index) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
-    const art = tile ? cached('iso', isoPicture, shown, links, size) : { ground: '', sprite: '' };
+    const ground = wet ? waterIso(index) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
+    const art = tile ? cached('iso', isoPicture, shown, links, size, face) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
-    const ghostArt = showGhost ? cached('iso', isoPicture, offered, links, 4) : null;
+    const ghostArt = showGhost ? cached('iso', isoPicture, offered, links, 4, face) : null;
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
@@ -1233,10 +1251,10 @@ function renderTile(element, index) {
   } else {
     if (wet) classes.push('water');
     const ground = wet ? waterPicture(index) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : meadow(index);
-    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size)) : '';
+    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face)) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = showGhost
-      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : cached('flat', picture, offered, links, 4)}</span>`
+      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : cached('flat', picture, offered, links, 4, face)}</span>`
       : '';
     nextHtml = ground + picked + (edged ? parkEdge() : '') + count + (tile ? '' : resourceBadge(kind)) + ghost;
   }

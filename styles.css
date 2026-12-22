@@ -1090,7 +1090,8 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 }
 
 /* Mountains are the biggest thing on the map */
-[data-view="iso"] .tile .mountain-sprite { width: 150%; bottom: 14%; }
+[data-view="iso"] .tile .mountain-sprite { width: 100%; bottom: 14%; }
+[data-view="iso"] .tile .mountain-sprite.mountain-low { width: 62%; }
 
 /* Ghost preview matches upright sprite or flush road */
 [data-view="iso"] .tile .ghost {
@@ -2127,7 +2128,8 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 [data-view="iso"] .map-frame {
   background: radial-gradient(ellipse at 50% 42%, #c6dfcb 0, #9cc4b4 38%, #6f9fa6 72%, #5a8895 100%);
 }
-[data-view="iso"] .tile .mountain-sprite { width: 128%; bottom: 14%; }
+[data-view="iso"] .tile .mountain-sprite { width: 100%; bottom: 14%; }
+[data-view="iso"] .tile .mountain-sprite.mountain-low { width: 62%; }
 
 /* Tile counters: bigger, with a light outline so they read at any zoom. */
 .tile b, [data-view="iso"] .tile b {
@@ -2168,3 +2170,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .minimap-card canvas { width: 80px; height: 80px; }
 }
 .game[data-view="iso"] { max-width: none; }
+
+/* Scenery beside a road stays small, so no tree or rock canopy covers the road behind it. */
+.tile.shy .plants, .tile.shy .props { transform: scale(.6); transform-origin: 50% 100%; }

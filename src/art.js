@@ -642,17 +642,30 @@ export function housePicture(people = 4) {
 const buildingArt = (type) => cached(type, PICTURES[type]);
 
 // A building on a flat map tile: taller than its cell, drawn over the rows behind it.
-export function tilePicture(type, links, people = 4) {
-  if (!TALL.has(type)) return picture(type, links, people);
+export function tilePicture(type, links, people = 4, face = 'front') {
+  if (!TALL.has(type)) return picture(type, links, people, face);
   const shapes = type === 'house' ? housePicture(people) : buildingArt(type);
-  return `<svg class="bldg" viewBox="0 0 40 40" aria-hidden="true">${tall(shapes)}</svg>`;
+  return `<svg class="bldg" viewBox="0 0 40 40" aria-hidden="true">${turned(type, tall(shapes), face)}</svg>`;
 }
 
-export function picture(type, links = [false, true, false, true], people = 4) {
+// Which way a building turns, from the roads that really touch it, as [up, right, down, left].
+// The sprite shows a front wall (toward the tile below it, "down") and a darker side wall (toward
+// the tile on its right). 'front' is the drawing as made; 'side' mirrors it so the front and door
+// look toward the road on the right. A road below wins over one on the right. A road only above
+// or to the left is behind the building and cannot be shown, so it keeps the front.
+export function facing(near) {
+  return !near[2] && near[1] ? 'side' : 'front';
+}
+
+// Windmills and water wheels keep their pose, other buildings are mirrored to face a 'side' road.
+const turns = (type) => TALL.has(type) && type !== 'windmill';
+const turned = (type, shapes, face) => (face === 'side' && turns(type) ? `<g transform="translate(40 0) scale(-1 1)">${shapes}</g>` : shapes);
+
+export function picture(type, links = [false, true, false, true], people = 4, face = 'front') {
   let shapes;
   if (type === 'road') shapes = road(links);
-  else if (type === 'house') shapes = housePicture(people);
-  else shapes = buildingArt(type);
+  else if (type === 'house') shapes = turned(type, housePicture(people), face);
+  else shapes = turned(type, buildingArt(type), face);
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${shapes}</svg>`;
 }
 
@@ -756,7 +769,8 @@ function mountain(index = 0) {
 }
 
 export const mountainPicture = (index = 0) => `<svg viewBox="0 0 40 40" aria-hidden="true">${mountain(index)}</svg>`;
-export const mountainIso = (index = 0) => `<svg class="iso-sprite mountain-sprite" viewBox="0 0 40 40" aria-hidden="true">${mountain(index)}</svg>`;
+// 'low' is a smaller mountain for a tile with a road or building in front of its peaks, so it stays inside its own tile.
+export const mountainIso = (index = 0, low = false) => `<svg class="iso-sprite mountain-sprite${low ? ' mountain-low' : ''}" viewBox="0 0 40 40" aria-hidden="true">${mountain(index)}</svg>`;
 
 // Drawn over a park, so its owner's color stays clear when the park withers.
 export const parkEdge = () => `<svg viewBox="0 0 40 40" aria-hidden="true" class="park-edge">
@@ -1199,11 +1213,11 @@ function parkTreesIso() {
 
 // Returns { ground, sprite } for isometric tiles so ground lies flush on the diamond
 // and buildings/trees stand upright above the footprint.
-export function isoPicture(type, links = [false, true, false, true], people = 4) {
+export function isoPicture(type, links = [false, true, false, true], people = 4, face = 'front') {
   if (type === 'road') return { ground: roadIso(links), sprite: '' };
   if (type === 'park') return { ground: parkGroundIso(), sprite: parkTreesIso() };
   const raw = type === 'house' ? housePicture(people) : buildingArt(type);
-  const shapes = TALL.has(type) ? tall(raw) : raw;
+  const shapes = turned(type, TALL.has(type) ? tall(raw) : raw, face);
   return {
     ground: '',
     sprite: `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${shapes}</svg>`,
