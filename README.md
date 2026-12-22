@@ -22,6 +22,8 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - Windmills and water wheels grind wheat: each one earns $5 a year extra for every farm on the map.
   With 2 players the cities share the wheat, whoever built the farm.
 - A bank costs $250 and has 4 jobs that pay $5 a year each. It changes nothing for homes nearby.
+- The Upgrades tab is a skill tree. Each city buys its own upgrades and keeps them for the whole game, and they don't use up a build.
+  Better Paving costs $75 and makes that city's roads and bridges cost $5 instead of $10.
 - Build a road across the river to place a bridge. Buildings cannot sit on water.
 - Town News highlights fun milestones as your city grows.
 - Every game has a new map with 3 patches of crops, 2 of coal and 2 of iron, scattered at least 3 tiles from the main road.
@@ -35,7 +37,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - **2 players:** share the screen for 12 years. Blue City builds from January to June and
   Red City from July to December. The most points wins.
 
-Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and the number row from `1` to `0`, `-`, `=`, and `Backspace` picks a tool. Use the **Town / Work / Civic** tabs to switch tool groups, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
+Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and the number row from `1` to `0`, `-`, `=`, and `Backspace` picks a tool. Use the **Town / Work / Civic** tabs to switch tool groups and **Upgrades** for the skill tree, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
 
 ## Work on it
 

@@ -38,6 +38,12 @@ export const BUILDINGS = {
   waterwheel: { name: 'Water Wheel', cost: 80, months: 4, jobs: 2, pay: 6, riverside: true, help: 'Goes beside the river. Hydro power! 2 jobs that pay $6 a year each. Homes right next to it gain 2 people. Grinds wheat: $5 a year extra for each farm.' },
 };
 export const CLEAR_COST = 10;
+
+// Upgrades in the skill tree. Each city buys its own, once, and keeps it for the whole game.
+// They don't use up a build. costs: new prices for things to build.
+export const UPGRADES = {
+  paving: { name: 'Better Paving', cost: 75, costs: { road: 5 }, help: 'Your roads and bridges cost $5 instead of $10.' },
+};
 export const RIVER_COL = 6;
 
 export function isWater(index) {
@@ -128,6 +134,8 @@ export function newGame(mode, seed = null) {
     money: Array(players).fill(START_MONEY),
     // Pay too small to make a whole dollar yet, in twelfths of a dollar.
     change: Array(players).fill(0),
+    // The upgrades each city owns.
+    upgrades: Array.from({ length: players }, () => []),
     tiles,
     // What is in the ground. It stays there under a building.
     land: seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed),
@@ -252,10 +260,34 @@ export function stats(state, player) {
   return { people, jobs, workers, income, score: people * 10 + workers * 5 };
 }
 
-export const costOf = (tool) => (tool === 'clear' ? CLEAR_COST : BUILDINGS[tool].cost);
+// owned: the upgrades of the city that pays.
+export function costOf(tool, owned = []) {
+  if (tool === 'clear') return CLEAR_COST;
+  const upgrade = owned.find((id) => UPGRADES[id].costs[tool] !== undefined);
+  return upgrade ? UPGRADES[upgrade].costs[tool] : BUILDINGS[tool].cost;
+}
 
 export function canAfford(state, tool) {
-  return state.money[state.current] >= costOf(tool);
+  return state.money[state.current] >= costOf(tool, state.upgrades[state.current]);
+}
+
+// Why the current player can't buy this upgrade, or null if they can.
+export function upgradeProblem(state, id) {
+  if (state.over) return 'The game is over.';
+  const { name, cost } = UPGRADES[id];
+  if (state.upgrades[state.current].includes(id)) return `You already have ${name}.`;
+  if (state.money[state.current] < cost) return `You need $${cost} for ${name}.`;
+  return null;
+}
+
+export function buyUpgrade(state, id) {
+  const reason = upgradeProblem(state, id);
+  if (reason) return { ok: false, reason };
+  const money = state.money.slice();
+  money[state.current] -= UPGRADES[id].cost;
+  const upgrades = state.upgrades.slice();
+  upgrades[state.current] = [...upgrades[state.current], id];
+  return { ok: true, state: { ...state, money, upgrades } };
 }
 
 // Simple R/C/I demand levels (0-100) showing what a city needs most, counting what is still being built.
@@ -304,7 +336,7 @@ export function problemWith(state, tool, index) {
   if (!neighbors(index).some((n) => state.tiles[n]?.type === 'road')) {
     return building.on ? 'Build a road to this patch first.' : 'Build next to a road.';
   }
-  if (!canAfford(state, tool)) return `You need $${building.cost} for that.`;
+  if (!canAfford(state, tool)) return `You need $${costOf(tool, state.upgrades[state.current])} for that.`;
   return null;
 }
 
@@ -341,7 +373,7 @@ export function act(state, tool, index, monthPart = 0) {
     tiles[index].ready = now + months;
   }
   const money = state.money.slice();
-  money[state.current] -= costOf(tool);
+  money[state.current] -= costOf(tool, state.upgrades[state.current]);
   return { ok: true, state: { ...state, tiles, money, buildsLeft: state.buildsLeft - 1 } };
 }
 

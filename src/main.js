@@ -2,8 +2,8 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, COLS, LAND, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS,
-  act, advanceMonth, canAfford, costOf, demand, grinding, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, problemWith, progress, reach, residents, result, stats, supply, whenFinished,
+  BUILDINGS, BUILDS_PER_TURN, COLS, LAND, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES,
+  act, advanceMonth, buyUpgrade, canAfford, costOf, demand, grinding, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, problemWith, progress, reach, residents, result, stats, supply, upgradeProblem, whenFinished,
 } from './game.js';
 import {
   ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, picture, waterIso, waterPicture,
@@ -21,6 +21,7 @@ const TOOL_TABS = [
   { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank'] },
   { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel'] },
   { id: 'civic', label: 'Civic', tools: ['park', 'school', 'clear'] },
+  { id: 'upgrades', label: 'Upgrades', tools: [] }, // Shows the skill tree instead.
 ];
 const TAB_OF = Object.fromEntries(TOOL_TABS.flatMap((t) => t.tools.map((id) => [id, t.id])));
 const CAR_COLORS = ['#2e6bd9', '#d9532f', '#e8b325', '#f2f0e6', '#3d9970'];
@@ -111,6 +112,19 @@ const toolButtons = TOOLS.map((id, i) => {
   return button;
 });
 
+const upgradeButtons = Object.entries(UPGRADES).map(([id, { name, help }]) => {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'upgrade';
+  button.dataset.upgrade = id;
+  button.innerHTML = `${picture('road')}<span><strong>${name}</strong><span>${help}</span></span><small></small>`;
+  button.addEventListener('click', () => buy(id));
+  item.append(button);
+  $('upgrade-list').append(item);
+  return button;
+});
+
 const monthMarks = MONTHS.map((name) => {
   const mark = document.createElement('span');
   mark.textContent = name[0];
@@ -168,6 +182,8 @@ function renderTabs() {
   toolButtons.forEach((button, i) => {
     button.hidden = !allowedTools.has(TOOLS[i]);
   });
+  $('tools').hidden = activeTab === 'upgrades';
+  $('upgrades').hidden = activeTab !== 'upgrades';
 }
 
 function setHovered(index) {
@@ -223,6 +239,21 @@ function build(index) {
     bounced = [];
     const existing = state.tiles[index];
     message = existing && tool !== 'clear' ? inspectTile(index) : move.reason;
+  }
+  render();
+}
+
+function buy(id) {
+  const move = buyUpgrade(state, id);
+  fresh = [];
+  bounced = [];
+  if (move.ok) {
+    history.push(state);
+    state = move.state;
+    message = `You got ${UPGRADES[id].name}! ${UPGRADES[id].help}`;
+    playBuild('road');
+  } else {
+    message = move.reason;
   }
   render();
 }
@@ -631,7 +662,10 @@ function render() {
     button.classList.toggle('too-costly', tooCostly);
     if (tooCostly) button.setAttribute('aria-description', 'Not enough money yet');
     else button.removeAttribute('aria-description');
+    // Upgrades can change what a city pays.
+    if (BUILDINGS[TOOLS[i]]) button.querySelector('small').textContent = `$${costOf(TOOLS[i], state.upgrades[state.current])}`;
   });
+  renderUpgrades();
   $('undo').disabled = !history.length;
   const endBtn = $('end-turn');
   endBtn.textContent = state.mode === 'duo' ? 'End turn' : 'End year';
@@ -641,6 +675,19 @@ function render() {
   endBtn.classList.toggle('not-ready', !state.over && canStillBuild);
   endBtn.classList.toggle('ready-pulse', doneBuilding);
   $('game').classList.toggle('zero-builds', doneBuilding);
+}
+
+// Shows the tree of the city whose turn it is.
+function renderUpgrades() {
+  $('upgrade-root').textContent = state.mode === 'duo' ? CITY_NAMES[state.current] : 'Your city';
+  upgradeButtons.forEach((button) => {
+    const id = button.dataset.upgrade;
+    const owned = state.upgrades[state.current].includes(id);
+    button.classList.toggle('owned', owned);
+    button.classList.toggle('too-costly', !owned && !state.over && Boolean(upgradeProblem(state, id)));
+    button.disabled = state.over;
+    button.querySelector('small').textContent = owned ? '✓ Yours' : `$${UPGRADES[id].cost}`;
+  });
 }
 
 function checkNews() {

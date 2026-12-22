@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, MODES, MONTHS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS,
-  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, MODES, MONTHS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS, UPGRADES,
+  START_MONEY, START_YEAR, act, advanceMonth, buyUpgrade, canAfford, costOf, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand,
   milestones, monthsLeft, neighbors, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
 } from '../src/game.js';
 
@@ -476,4 +476,37 @@ test('a mine that is still being built supplies nothing', () => {
   assert.equal(supply(state, 0).supplied, 0);
   for (let month = 0; month < BUILDINGS.mine.months; month++) state = advanceMonth(state);
   assert.equal(supply(state, 0).supplied, 1);
+});
+
+test('Better Paving costs $75 once and makes roads $5 instead of $10', () => {
+  assert.equal(UPGRADES.paving.cost, 75);
+  const before = newGame('solo');
+  assert.equal(costOf('road', before.upgrades[0]), 10);
+  let state = must(buyUpgrade(before, 'paving'));
+  assert.equal(state.money[0], START_MONEY - 75);
+  assert.equal(state.buildsLeft, BUILDS_PER_TURN, 'an upgrade is not a build');
+  assert.deepEqual(before, newGame('solo'));
+  assert.match(buyUpgrade(state, 'paving').reason, /already have/);
+  assert.equal(costOf('house', state.upgrades[0]), BUILDINGS.house.cost);
+
+  state = must(act({ ...state, money: [5] }, 'road', at(ROAD_ROW - 1, 0)));
+  assert.equal(state.money[0], 0);
+  assert.match(problemWith({ ...state, money: [4] }, 'road', at(ROAD_ROW - 1, 1)), /need \$5 /);
+});
+
+test('an upgrade needs enough money and a game that is still going', () => {
+  assert.match(buyUpgrade({ ...newGame('solo'), money: [74] }, 'paving').reason, /need \$75/);
+  assert.ok(buyUpgrade({ ...newGame('solo'), money: [75] }, 'paving').ok);
+  assert.ok(buyUpgrade({ ...newGame('solo'), buildsLeft: 0 }, 'paving').ok);
+  assert.match(buyUpgrade({ ...newGame('solo'), over: true }, 'paving').reason, /over/);
+});
+
+test('each city has its own upgrades, and keeps them', () => {
+  let state = endTurn(must(buyUpgrade(newGame('duo'), 'paving')));
+  assert.deepEqual(state.upgrades, [['paving'], []]);
+  state = must(act(state, 'road', at(ROAD_ROW - 1, 0)));
+  assert.equal(state.money[1], START_MONEY - 10);
+  state = must(act(endTurn(state), 'road', at(ROAD_ROW - 1, 1)));
+  assert.equal(state.money[0], START_MONEY - 75 - 5);
+  assert.ok(buyUpgrade(endTurn(state), 'paving').ok);
 });
