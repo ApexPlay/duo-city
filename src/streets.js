@@ -13,6 +13,17 @@ const SIDEWALK = 0.32; // From the middle of the road to the middle of the sidew
 const DOOR_DEPTH = 0.12;
 const CROSSING_COST = 1; // People would rather stay on their side of the road.
 
+// Scratch tables for route(): the cost of reaching each corner, the corner before it, which entrance the walk
+// began at, and the queue number of corners still waiting. A table slot only counts if its stamp is the current call's.
+const SLOTS = COLS * ROWS * 4;
+const bCost = new Float64Array(SLOTS);
+const bBefore = new Int32Array(SLOTS);
+const bStart = new Int16Array(SLOTS);
+const bGen = new Uint32Array(SLOTS);
+const qSeq = new Int32Array(SLOTS);
+const qGen = new Uint32Array(SLOTS);
+let gen = 0;
+
 const opposite = (side) => (side + 2) % 4;
 const isRoad = (state, index) => state.tiles[index]?.type === 'road';
 
@@ -74,28 +85,82 @@ function entrances(state, index, sidewalk, asSight) {
 export function route(state, from, to, { fromSight = false, toSight = false, sidewalk = SIDEWALK } = {}) {
   const starts = entrances(state, from, sidewalk, fromSight);
   const ends = entrances(state, to, sidewalk, toSight);
-  const best = new Map(); // Corner id (road tile * 4 + corner) to { cost, before, start }.
-  const open = new Set();
+  // The best way found so far to each corner (id = road tile * 4 + corner), in tables that are reused between calls.
+  gen += 1;
+  const seen = (id) => bGen[id] === gen;
+  // The corners still to visit, as a binary heap ordered by cost, then by when they were queued
+  // (so ties go the way a first-come scan would). `seq` holds the queue number of each corner now waiting.
+  const heap = [];
+  const waiting = (id) => qGen[id] === gen && qSeq[id] >= 0;
+  let queued = 0;
+  const less = (a, b) => a.cost < b.cost || (a.cost === b.cost && a.n < b.n);
+  const push = (item) => {
+    let i = heap.push(item) - 1;
+    while (i > 0) {
+      const up = (i - 1) >> 1;
+      if (!less(heap[i], heap[up])) break;
+      [heap[i], heap[up]] = [heap[up], heap[i]];
+      i = up;
+    }
+  };
+  const pop = () => {
+    const top = heap[0];
+    const tail = heap.pop();
+    if (heap.length) {
+      heap[0] = tail;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < heap.length && less(heap[l], heap[m])) m = l;
+        if (r < heap.length && less(heap[r], heap[m])) m = r;
+        if (m === i) break;
+        [heap[i], heap[m]] = [heap[m], heap[i]];
+        i = m;
+      }
+    }
+    return top;
+  };
   const reachCorner = (id, cost, before, start) => {
-    if (best.has(id) && best.get(id).cost <= cost) return;
-    best.set(id, { cost, before, start });
-    open.add(id);
+    if (seen(id) && bCost[id] <= cost) return;
+    bGen[id] = gen;
+    bCost[id] = cost;
+    bBefore[id] = before;
+    bStart[id] = start;
+    if (!waiting(id)) {
+      qGen[id] = gen;
+      qSeq[id] = queued++;
+    }
+    push({ id, cost, n: qSeq[id] });
   };
   const pointOf = (id) => cornerPoint(Math.floor(id / 4), id % 4, sidewalk);
+  // What it costs to get from a corner to the door, once the corner is reached.
+  const endCosts = new Map();
+  for (const end of ends) {
+    for (const corner of end.corners) {
+      const id = end.road * 4 + corner;
+      endCosts.set(id, Math.min(endCosts.get(id) ?? Infinity, distance(pointOf(id), end.curb) + distance(end.curb, end.inside)));
+    }
+  }
+  let cutoff = Infinity; // The cheapest whole walk found so far: nothing dearer than this can win.
 
   for (const start of starts) {
     for (const corner of start.corners) {
       const id = start.road * 4 + corner;
-      reachCorner(id, distance(start.inside, start.curb) + distance(start.curb, pointOf(id)), null, start);
+      reachCorner(id, distance(start.inside, start.curb) + distance(start.curb, pointOf(id)), -1, starts.indexOf(start));
     }
   }
-  while (open.size) {
-    let id = null;
-    for (const other of open) if (id === null || best.get(other).cost < best.get(id).cost) id = other;
-    open.delete(id);
+  while (heap.length) {
+    const { id, cost: popped } = pop();
+    if (!waiting(id) || popped !== bCost[id]) continue; // An older, dearer entry.
+    qSeq[id] = -1;
+    if (popped > cutoff) break;
     const tile = Math.floor(id / 4);
     const corner = id % 4;
-    const { cost, start } = best.get(id);
+    const cost = bCost[id];
+    const start = bStart[id];
+    if (endCosts.has(id)) cutoff = Math.min(cutoff, cost + endCosts.get(id));
     const back = (corner + 3) % 4;
     // Along both sides that meet in this corner, to the next corner and to the next road.
     for (const [side, nextCorner, partner] of [[corner, (corner + 1) % 4, (corner + 3) % 4], [back, back, (back + 2) % 4]]) {
@@ -110,16 +175,16 @@ export function route(state, from, to, { fromSight = false, toSight = false, sid
   for (const end of ends) {
     for (const corner of end.corners) {
       const id = end.road * 4 + corner;
-      if (!best.has(id)) continue;
-      const cost = best.get(id).cost + distance(pointOf(id), end.curb) + distance(end.curb, end.inside);
+      if (!seen(id)) continue;
+      const cost = bCost[id] + distance(pointOf(id), end.curb) + distance(end.curb, end.inside);
       if (!last || cost < last.cost) last = { id, end, cost };
     }
   }
   if (!last) return null;
 
   const corners = [];
-  for (let id = last.id; id !== null; id = best.get(id).before) corners.unshift(id);
-  const { start } = best.get(corners[0]);
+  for (let id = last.id; id !== -1; id = bBefore[id]) corners.unshift(id);
+  const start = starts[bStart[corners[0]]];
   const points = [
     ...start.path.toReversed(),
     ...corners.map((id, i) => ({
@@ -130,6 +195,29 @@ export function route(state, from, to, { fromSight = false, toSight = false, sid
   ];
   const length = points.slice(1).reduce((sum, point, i) => sum + distance(points[i], point), 0);
   return { points, length, roads: [...new Set(corners.map((id) => Math.floor(id / 4)))] };
+}
+
+// The homes to try for a workplace, closest walk first. A walk is never shorter than the straight
+// line between the two tiles, so homes are measured nearest-first and the search stops once the
+// walks found already fill every job and no home left to measure could come in ahead of them.
+function nearest(state, work, homes, jobs) {
+  const col = work % COLS;
+  const row = Math.floor(work / COLS);
+  const bound = (home) => Math.hypot(
+    Math.max(0, Math.abs((home.index % COLS) - col) - 1),
+    Math.max(0, Math.abs(Math.floor(home.index / COLS) - row) - 1),
+  ) - 1e-9;
+  const queue = homes.map((home, order) => ({ home, order, lower: bound(home) })).sort((a, b) => a.lower - b.lower || a.order - b.order);
+  const measured = [];
+  for (let i = 0; i < queue.length; i++) {
+    const length = route(state, queue[i].home.index, work)?.length;
+    if (length !== undefined) measured.push({ home: queue[i].home, order: queue[i].order, length });
+    const next = i + 1 < queue.length ? queue[i + 1].lower : Infinity;
+    let room = 0;
+    for (const { home, length: l } of measured) if (l < next) room += home.free;
+    if (room >= jobs) break;
+  }
+  return measured.sort((a, b) => a.length - b.length || a.order - b.order);
 }
 
 // Who works where: one { home, work, nth } for each person with a job. Better paid jobs fill up
@@ -145,10 +233,7 @@ export function commutes(state) {
       .sort((a, b) => building(b).pay - building(a).pay);
     for (const work of places) {
       let jobs = building(work).jobs;
-      const near = homes.filter(({ free }) => free > 0)
-        .map((home) => ({ home, length: route(state, home.index, work)?.length }))
-        .filter(({ length }) => length !== undefined)
-        .sort((a, b) => a.length - b.length);
+      const near = nearest(state, work, homes.filter(({ free }) => free > 0), jobs);
       for (const { home } of near) {
         const hired = Math.min(jobs, home.free);
         for (let nth = 0; nth < hired; nth++) found.push({ home: home.index, work, nth });
@@ -160,14 +245,42 @@ export function commutes(state) {
   return found;
 }
 
+// The same walks as commutes(), remembered while nothing that decides them has changed. The picture is
+// redrawn every month, but the city only changes when someone builds, so most calls cost one pass over the tiles.
+let lastKey = '';
+let lastWalks = [];
+export function commutesCached(state) {
+  const key = `${state.money.length}|${state.tiles.map((tile, index) => (tile ? `${tile.owner}${working(state, tile)}${residents(state, index)}${tile.type === 'road' ? 'r' : wither(state, index) === 1 ? 'w' : ''}` : '')).join(',')}`;
+  if (key !== lastKey) {
+    lastWalks = commutes(state);
+    lastKey = key;
+    sightWalks = new Map();
+  }
+  return lastWalks;
+}
+
 // Finished sights, but no withered parks, that are on the way home from work, or only a little further.
 export function sightsNear(state, work, home) {
   const straight = route(state, work, home);
   if (!straight) return [];
+  const gap = (a, b) => Math.hypot(
+    Math.max(0, Math.abs((a % COLS) - (b % COLS)) - 1),
+    Math.max(0, Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS)) - 1),
+  ) - 1e-9;
   return state.tiles.map((_, index) => index).filter((index) => {
     if (index === work || !SIGHTS.includes(working(state, state.tiles[index])) || wither(state, index) === 1) return false;
+    // Walks are never shorter than the straight line, so a sight far off the way is skipped without a search.
+    if (gap(work, index) + gap(index, home) > straight.length + MAX_DETOUR) return false;
     const there = route(state, work, index, { toSight: true });
     const back = route(state, index, home, { fromSight: true });
     return there && back && there.length + back.length - straight.length <= MAX_DETOUR;
   });
+}
+
+// The same answers as sightsNear(), remembered until the city changes (see commutesCached).
+let sightWalks = new Map();
+export function sightsNearCached(state, work, home) {
+  const key = `${work}-${home}`;
+  if (!sightWalks.has(key)) sightWalks.set(key, sightsNear(state, work, home));
+  return sightWalks.get(key);
 }
