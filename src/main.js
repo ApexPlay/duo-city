@@ -16,7 +16,7 @@ const CITY_NAMES = ['Blue City', 'Red City'];
 const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
 const TOOLS = [...Object.keys(BUILDINGS), 'clear'];
-const TOOL_KEYS = [...'1234567890-']; // In the order of the number row.
+const TOOL_KEYS = [...'1234567890-=']; // In the order of the number row.
 const CAR_COLORS = ['#2e6bd9', '#d9532f', '#e8b325', '#f2f0e6', '#3d9970'];
 const SEMI_CHANCE = 0.15; // The rest of the traffic is cars.
 

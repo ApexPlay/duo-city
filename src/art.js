@@ -309,6 +309,29 @@ function mine() {
     <circle cx="33" cy="32.7" r="1.4" fill="#4b4f58"/>`;
 }
 
+function bank() {
+  // Stone building with columns and a big coin above the door.
+  return `
+    <ellipse cx="20" cy="35" rx="17" ry="3.6" fill="#2c3327" opacity=".2"/>
+    <rect x="3" y="32.6" width="34" height="3" rx="1" fill="#cfc8b8"/>
+    <rect x="5" y="30.4" width="30" height="2.6" rx=".8" fill="#e4dece"/>
+    <rect x="6.5" y="16" width="27" height="14.6" fill="#f1ecdf"/>
+    <rect x="20" y="16" width="13.5" height="14.6" fill="#e2dac8"/>
+    <rect x="17" y="21" width="6" height="9.6" rx=".8" fill="#825636"/>
+    <path stroke="#5d3b22" stroke-width=".7" d="M20 21v9.6"/>
+    <rect x="11.6" y="20.5" width="3.4" height="6" rx=".6" fill="var(--win, #9bd5eb)"/>
+    <rect x="25" y="20.5" width="3.4" height="6" rx=".6" fill="var(--win, #9bd5eb)"/>
+    <path stroke="#fffdf6" stroke-width="2.8" d="M8.8 17.5v13M31.2 17.5v13"/>
+    <path stroke="#fffdf6" stroke-width="1.8" d="M16 17.5v13M24 17.5v13"/>
+    <path stroke="#b9b09c" stroke-width=".6" d="M10.3 17.5v13M17 17.5v13M25 17.5v13M32.7 17.5v13"/>
+    <rect x="4.5" y="15" width="31" height="3" rx=".7" fill="#d8d0be"/>
+    <path fill="var(--city)" d="M3.4 14 20 4l16.6 10a.9.9 0 0 1-.5 1.6H3.9a.9.9 0 0 1-.5-1.6z"/>
+    <path fill="#000" opacity=".14" d="M20 4l16.6 10a.9.9 0 0 1-.5 1.6H20z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M4 13.7 20 4.2l16 9.5c-1.6.7-3.2.1-4.8-.6L20 6.6 8.8 13.1c-1.6.7-3.2 1.3-4.8.6z"/>
+    <circle cx="20" cy="11.4" r="3.2" fill="#f7cf55" stroke="#b88200" stroke-width=".8"/>
+    <circle cx="20" cy="11.4" r="1.5" fill="none" stroke="#b88200" stroke-width=".7"/>`;
+}
+
 function clearIcon() {
   return `
     <circle cx="20" cy="20" r="14" fill="#f7dfd6" stroke="#c85c3f" stroke-width="2"/>
@@ -327,6 +350,7 @@ const PICTURES = {
   windmill,
   farm,
   mine,
+  bank,
   clear: clearIcon,
 };
 
