@@ -18,7 +18,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - Parks (+2), schools (+1), and windmills (+1) add people to homes within 2 tiles, and factories (-2) take some away, no matter who owns them.
 - Build a road across the river to place a bridge. Buildings cannot sit on water.
 - Town News highlights fun milestones as your city grows.
-- Every game has a new map with small patches of crops, coal and iron, at least 3 tiles from the main road.
+- Every game has a new map with 3 patches of crops, 2 of coal and 2 of iron, scattered at least 3 tiles from the main road.
   Only a farm fits on crops, and only a mine on coal or iron. Both need a road next to them, and roads go around patches.
 - A coal mine and an iron mine together earn a factory $60 a year extra. Two factories need two of each mine.
   With 2 players the cities share: every pair of mines supplies one factory in each city, whoever built them.

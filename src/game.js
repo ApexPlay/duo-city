@@ -40,15 +40,17 @@ export function isWater(index) {
   return index % COLS === RIVER_COL;
 }
 
-// Patches of land that only one kind of building fits on. sizes: tiles in each patch.
+// Patches of land that only one kind of building fits on. count: how many are on each map.
 // There are two of each, so both players can find some.
 export const LAND = {
-  crops: { name: 'Crops', sizes: [3, 2], hint: 'Crops grow here. A farm fits on them.' },
-  coal: { name: 'Coal', sizes: [2, 2], hint: 'There is coal here. A mine fits on it.' },
-  iron: { name: 'Iron', sizes: [2, 2], hint: 'There is iron here. A mine fits on it.' },
+  crops: { name: 'Crops', count: 3, hint: 'Crops grow here. A farm fits on them.' },
+  coal: { name: 'Coal', count: 2, hint: 'There is coal here. A mine fits on it.' },
+  iron: { name: 'Iron', count: 2, hint: 'There is iron here. A mine fits on it.' },
 };
 // Patches are at least this many tiles from the main road.
 export const PATCH_DISTANCE = 3;
+// And at least this many steps from each other, so roads always fit between them.
+export const PATCH_SPACING = 3;
 // Extra yearly money for a factory that gets coal from one mine and iron from another.
 export const SUPPLY_BONUS = 60;
 
@@ -75,49 +77,26 @@ function generator(seed) {
   };
 }
 
-// Lays out the patches of crops, coal and iron. Two patches of the same kind never touch.
+const stepsBetween = (a, b) =>
+  Math.abs((a % COLS) - (b % COLS)) + Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS));
+
+// Scatters single tiles of crops, coal and iron over the dry land away from the main road.
 export function makeLand(seed) {
   const pick = generator(seed);
-  let land;
-  do land = scatterPatches(pick); while (!allReachable(land));
-  return land;
-}
-
-function scatterPatches(pick) {
-  const farFromRoad = (index) => Math.abs(Math.floor(index / COLS) - mainRoad) >= PATCH_DISTANCE;
-  const land = Array(COLS * ROWS).fill(null);
-  for (const [kind, { sizes }] of Object.entries(LAND)) {
-    const open = (index) => farFromRoad(index) && !land[index]
-      && !neighbors(index).some((n) => land[n] === kind);
-    for (const size of sizes) {
-      let patch = [];
-      while (patch.length < size) {
-        // Start again somewhere else whenever a patch has no room to grow.
-        const from = patch.length ? patch.flatMap(neighbors) : land.map((_, index) => index);
-        const spots = from.filter((index) => open(index) && !patch.includes(index));
-        if (spots.length) patch.push(spots[pick(spots.length)]);
-        else patch = [];
-      }
-      for (const index of patch) land[index] = kind;
+  const kinds = Object.entries(LAND).flatMap(([kind, { count }]) => Array(count).fill(kind));
+  for (;;) {
+    const land = Array(COLS * ROWS).fill(null);
+    let spots = land.map((_, index) => index)
+      .filter((index) => !isWater(index) && Math.abs(Math.floor(index / COLS) - mainRoad) >= PATCH_DISTANCE);
+    for (const kind of kinds) {
+      if (!spots.length) break;
+      const spot = spots[pick(spots.length)];
+      land[spot] = kind;
+      spots = spots.filter((index) => stepsBetween(index, spot) >= PATCH_SPACING);
     }
+    // Start over in the rare case that the first ones left no room for the rest.
+    if (land.filter(Boolean).length === kinds.length) return land;
   }
-  return land;
-}
-
-// Roads can't cross patches, so check that a road can get next to every tile of every patch.
-function allReachable(land) {
-  const queue = [mainRoad * COLS];
-  const reached = new Set(queue);
-  for (const index of queue) {
-    if (land[index]) continue;
-    for (const next of neighbors(index)) {
-      if (!reached.has(next)) {
-        reached.add(next);
-        queue.push(next);
-      }
-    }
-  }
-  return land.every((kind, index) => !kind || reached.has(index));
 }
 
 // Without a seed the land is all empty grass.
