@@ -11,11 +11,12 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - The clock stops while a pop-up is open or the page is out of sight.
 - Each year you can build up to 3 things, always next to a road.
 - Things you don't have enough money for yet are gray, and light up when you can pay for them.
-- Buildings take time: a park 2 months, a home, windmill, or farm 3, a shop 4, a school or mine 5 and a factory 6. A bar under
+- Buildings take time: a park 2 months, a home, windmill, or farm 3, a shop 4, a school, mine, or bank 5 and a factory 6. A bar under
   each one shows how far along it is, and it does nothing until it is ready. Roads and bridges are ready right
   away. Anything unfinished when the game ends is finished for the final score.
-- Homes bring people. Shops, windmills, factories, schools, farms, and mines give them jobs. Both earn money, paid a little every month.
+- Homes bring people. Shops, windmills, factories, schools, farms, mines, and banks give them jobs. Both earn money, paid a little every month.
 - Parks (+2), schools (+1), and windmills (+1) add people to homes within 2 tiles, and factories (-2) take some away, no matter who owns them.
+- A bank costs $250 and has 4 jobs that pay $5 a year each. It changes nothing for homes nearby.
 - Build a road across the river to place a bridge. Buildings cannot sit on water.
 - Town News highlights fun milestones as your city grows.
 - Every game has a new map with small patches of crops, coal and iron, at least 3 tiles from the main road.
@@ -29,7 +30,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - **2 players:** share the screen for 12 years. Blue City builds from January to June and
   Red City from July to December. The most points wins.
 
-Keys: arrows move around the map, Enter builds, and 1 to 10 (or 0) pick a tool. Use the header toggles to switch `Flat` / `2.5D` view or `SFX` / `Muted`.
+Keys: arrows move around the map, Enter builds, and the number row picks a tool: 1 to 9, then 0 and `-`. Use the header toggles to switch `Flat` / `2.5D` view or `SFX` / `Muted`.
 
 ## Work on it
 

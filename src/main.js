@@ -16,6 +16,7 @@ const CITY_NAMES = ['Blue City', 'Red City'];
 const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
 const TOOLS = [...Object.keys(BUILDINGS), 'clear'];
+const TOOL_KEYS = '1234567890-='; // The number row, from left to right.
 const CAR_COLORS = ['#2e6bd9', '#d9532f', '#e8b325', '#f2f0e6', '#3d9970'];
 const SEMI_CHANCE = 0.15; // The rest of the traffic is cars.
 
@@ -79,7 +80,7 @@ const toolButtons = TOOLS.map((id, i) => {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tool';
-  button.title = `${helpFor(id)} (key ${i + 1})`;
+  button.title = `${helpFor(id)} (key ${TOOL_KEYS[i]})`;
   button.innerHTML = `${picture(id)}<span>${name}</span><small>$${costOf(id)}</small>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
@@ -775,7 +776,7 @@ $('dialog-cancel').addEventListener('click', () => $('dialog').close());
 document.addEventListener('keydown', (event) => {
   if ($('game').hidden || $('dialog').open || state.over) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  const picked = TOOLS[Number(event.key) - 1];
+  const picked = TOOLS[TOOL_KEYS.indexOf(event.key)];
   if (picked) pickTool(picked);
 });
 setInterval(tick, TICK_MS);

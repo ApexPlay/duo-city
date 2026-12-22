@@ -1086,10 +1086,10 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .d-shops { background: #e09822; }
 .d-factories { background: #5a7fa6; }
 
-/* Balanced grid for 9 tools (Road, House, Shop, Factory, Park, School, Farm, Mine, Clear) */
-.tools { grid-template-columns: repeat(5, 1fr); }
+/* Three rows, with room for 12 tools */
+.tools { grid-template-columns: repeat(4, 1fr); }
 @media (min-width: 56rem) {
-  .tools { grid-template-columns: repeat(5, 1fr); gap: .32rem; }
+  .tools { grid-template-columns: repeat(4, 1fr); gap: .32rem; }
   .tool svg { width: 2rem; height: 2rem; }
   .tool span, .tool small { font-size: .72rem; }
 }
