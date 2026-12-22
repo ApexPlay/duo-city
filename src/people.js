@@ -1,7 +1,7 @@
 // Draws people walking between home and work. Each one goes to work, clocks out, sometimes stops
 // to admire a sight, and goes home again. Just for show: the rules know nothing about them.
 
-import { COLS, ROWS, isBuilt } from './game.js';
+import { COLS, ROWS, working } from './game.js';
 import { ISO, isoPoint } from './art.js';
 import { commutes, route, sightsNear } from './streets.js';
 
@@ -39,6 +39,8 @@ export function createPeople(layer, roadIsClear) {
   let lastFrame = 0;
   let running = false;
 
+  const isRoad = (index) => state.tiles[index]?.type === 'road';
+
   function goInside(walker, at) {
     walker.at = at;
     walker.needs = [];
@@ -63,7 +65,7 @@ export function createPeople(layer, roadIsClear) {
     if (walker.position && from === walker.sight) walk.points[0] = walker.position;
     walker.step = 1;
     walker.position = { ...walk.points[0] };
-    walker.needs = [...walk.roads, from, to].map((index) => [index, state.tiles[index].type]);
+    walker.needs = [...walk.roads, from, to].map((index) => [index, isRoad(index)]);
     walker.element.classList.remove('inside', 'admiring');
     walker.element.classList.add('walking');
   }
@@ -169,10 +171,7 @@ export function createPeople(layer, roadIsClear) {
       .map((commute) => [`${commute.home}-${commute.work}-${commute.nth}`, commute]));
     for (const [key, walker] of walkers) {
       walker.retired = !wanted.has(key);
-      const stillThere = walker.needs.every(([index, type]) => {
-        const tile = state.tiles[index];
-        return tile?.type === type && isBuilt(state, tile);
-      });
+      const stillThere = walker.needs.every(([index, wasRoad]) => working(state, state.tiles[index]) && isRoad(index) === wasRoad);
       if (!stillThere) goInside(walker, 'home');
     }
     for (const [key, { home, work }] of wanted) {

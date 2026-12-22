@@ -14,10 +14,11 @@
     <div class="menu-card">
       <div class="menu-head">
         <h1>Duo City</h1>
-        <p id="version" class="version">Version 1.6.0</p>
+        <p id="version" class="version">Version 1.11.0</p>
         <p class="lede">One map, a handful of roads, and room for a whole town.</p>
       </div>
       <div id="menu-scene" class="menu-scene"></div>
+      <div id="map-picker" class="map-picker" role="group" aria-label="Choose a starter map"></div>
       <div class="modes">
         <button type="button" class="mode" data-mode="solo">
           <strong>1 player</strong>
@@ -32,8 +33,11 @@
         <p><strong>Build up to 3 things a year</strong>, always next to a road. Bigger buildings take more months to finish.</p>
         <p><strong>Homes</strong> bring people, and apartments cost more but fit more. <strong>Shops</strong> and <strong>factories</strong> give them jobs. Your city earns money every month.</p>
         <p><strong>Farms</strong> go on crops and <strong>mines</strong> on coal or iron, once a road gets there. Mine both coal and iron, and a factory earns extra.</p>
-        <p><strong>Parks</strong> grow every home nearby into a bigger house. <strong>Factories</strong> shrink them, even across city lines.</p>
+        <p><strong>Mountains</strong> block building. Pick Clear, under Civic, to demolish one for $40, which doesn't use up a build. Some have ore inside!</p>
+        <p><strong>Parks</strong> grow every home nearby into a bigger house. <strong>Factories</strong> shrink them, even across city lines, and make parks, trees and flowers next to them wither.</p>
         <p><strong>Water wheels</strong> go beside the river. They make hydro power and give every home right next to them 2 more people. <strong>Windmills</strong> and water wheels also grind wheat, and earn a little extra for every farm.</p>
+        <p><strong>Level Up</strong>, under Work, turns your finished windmill, water wheel, mine or farm into a bigger and better one for $100.</p>
+        <p><strong>Upgrades</strong> make your city better for the whole game. They cost money, but don't use up a build.</p>
       </section>
     </div>
   </main>
@@ -47,6 +51,7 @@
       <p class="year-pill"><strong id="date"></strong> <span id="year"></span></p>
       <span id="season" class="season-pill"></span>
       <button type="button" id="view-toggle" class="quiet view-toggle" aria-pressed="false" title="Switch between flat map and 2.5D diorama">Flat</button>
+      <button type="button" id="night-toggle" class="quiet night-toggle" aria-pressed="false" title="Switch between day and cozy night mode">Day</button>
       <button type="button" id="sound-toggle" class="quiet sound-toggle" aria-pressed="true" title="Turn sound effects on or off">SFX</button>
       <button type="button" id="quit" class="quiet">New game</button>
     </header>
@@ -56,18 +61,27 @@
       <div class="map-wrap">
         <div id="iso-slab" class="iso-slab" aria-hidden="true"></div>
         <div id="map" class="map" role="group" aria-label="City map. Use the arrow keys to move around."></div>
+        <div id="boats" class="boats-layer" aria-hidden="true"></div>
         <div id="cars" class="cars-layer" aria-hidden="true"></div>
         <div id="progress" class="progress-layer" aria-hidden="true"></div>
+        <div id="weather" class="weather-layer" aria-hidden="true"></div>
         <div class="cloud-layer" aria-hidden="true"></div>
         <div id="pops" class="pops-layer" aria-hidden="true"></div>
         <p id="turn-banner" class="turn-banner" role="status" hidden></p>
       </div>
     </div>
     <div class="panel">
-      <p id="message" class="message" role="status"></p>
+      <div class="msg-wrap">
+        <p id="message" class="message" role="status"></p>
+        <button type="button" id="upgrade-btn" class="upgrade-btn" hidden></button>
+      </div>
       <div id="demand" class="demand" role="group" aria-label="City demand meter"></div>
       <div id="tool-tabs" class="tool-tabs" role="tablist" aria-label="Building categories"></div>
       <div id="tools" class="tools" role="group" aria-label="Things to build"></div>
+      <section id="upgrades" class="upgrades" aria-label="Upgrades skill tree" hidden>
+        <p id="upgrade-root" class="upgrade-root"></p>
+        <ul id="upgrade-list" class="upgrade-list"></ul>
+      </section>
       <div class="turn">
         <button type="button" id="undo" class="quiet">Undo</button>
         <button type="button" id="end-turn" class="primary">End year</button>

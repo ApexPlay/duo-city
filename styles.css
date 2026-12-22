@@ -304,6 +304,26 @@ button:disabled { cursor: default; opacity: .5; }
 .tile svg { display: block; width: 100%; height: 100%; position: relative; z-index: 1; }
 .tile .meadow-deco { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 
+/* Trees and flowers. --wither goes from 0 to 1 over a year: they droop, turn brown and then black
+   in the first ten months, and fade away in the last two. */
+.tile .plants {
+  --burnt: min(1, var(--wither, 0) * 1.2);
+  pointer-events: none;
+  transform: scaleY(calc(1 - .3 * var(--burnt)));
+  transform-origin: 50% 100%;
+  filter: sepia(var(--burnt)) brightness(calc(1 - var(--burnt)));
+  opacity: calc((1 - var(--wither, 0)) * 6);
+}
+.tile.allowed:hover .plants,
+.tile.allowed:focus-visible .plants { opacity: 0; }
+
+/* A park next to a factory turns dark the same way, but it stays. */
+.tile.park-tile > svg:not(.park-edge) {
+  --burnt: min(1, var(--wither, 0) * 1.2);
+  filter: sepia(var(--burnt)) brightness(calc(1 - .8 * var(--burnt)));
+}
+.tile .park-edge { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+
 /* Red City also has striped ground, so color is not the only clue to who owns what. */
 .tile[data-player="1"] {
   background: repeating-linear-gradient(45deg, var(--grass) 0 4px, #c0de9f 4px 8px);
@@ -727,7 +747,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   transform: translate(-50%, 4%) scaleX(var(--face, 1));
   overflow: visible;
 }
-.map { container-type: inline-size; }
+.map-wrap { container-type: inline-size; }
 .person { --person: max(6px, 1.5cqw); }
 [data-view="iso"] .person { --person: max(5.5px, 1.2cqw); }
 .leg { transform-box: fill-box; transform-origin: 50% 0; }
@@ -1005,6 +1025,16 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   pointer-events: none;
 }
 
+[data-view="iso"] .tile .plants {
+  position: absolute;
+  inset: auto 0 0;
+  height: auto;
+  z-index: 2;
+  overflow: visible;
+}
+
+[data-view="iso"] .tile .park-edge { z-index: 1; }
+
 /* Upright miniature buildings & trees rising above the tile diamond */
 [data-view="iso"] .tile .iso-sprite {
   position: absolute;
@@ -1134,7 +1164,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .d-shops { background: #e09822; }
 .d-factories { background: #5a7fa6; }
 
-/* Balanced grid for 13 tools (Road, House, Apartment, Shop, Factory, Park, School, Windmill, Farm, Mine, Bank, Water Wheel, Clear) */
+/* Balanced grid for up to 6 tools in a tab */
 .tools { grid-template-columns: repeat(4, 1fr); }
 @media (min-width: 56rem) {
   .tools { grid-template-columns: repeat(4, 1fr); gap: .32rem; }
@@ -1186,6 +1216,8 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   transform-origin: 20px 13px;
   animation: spin-blades 6s linear infinite;
 }
+/* Mega turbine: each rotor is drawn around its own 0,0 */
+.rotor { transform-origin: 0 0; animation: spin-blades 5s linear infinite; }
 @keyframes spin-blades {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -1208,7 +1240,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 /* Categorized tool tabs */
 .tool-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, 1fr) auto;
   gap: .35rem;
 }
 .tool-tab {
@@ -1228,6 +1260,61 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   color: #fff;
   box-shadow: 0 2px 0 var(--city-dark);
 }
+
+/* Upgrades: a skill tree that grows down from the city */
+.upgrades {
+  padding: .6rem;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 2px 0 var(--line);
+}
+.upgrade-root {
+  width: fit-content;
+  margin: 0 auto;
+  padding: .2rem .8rem;
+  border-radius: 999px;
+  background: var(--city);
+  color: #fff;
+  font-size: .84rem;
+  font-weight: 800;
+}
+.upgrade-list { margin: 0; padding: 0; list-style: none; }
+.upgrade-list li::before {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 1rem;
+  margin: 0 auto;
+  background: var(--city);
+}
+.upgrade {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  width: 100%;
+  min-height: 44px;
+  padding: .45rem .6rem;
+  border: 2px solid var(--city);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--city);
+  line-height: 1.25;
+  text-align: left;
+}
+.upgrade svg { flex: none; width: 2.2rem; height: 2.2rem; border-radius: 6px; }
+.upgrade > span { flex: 1; }
+.upgrade span span { display: block; color: var(--soft); font-size: .8rem; }
+.upgrade small { font-size: .84rem; font-weight: 800; white-space: nowrap; }
+.upgrade:hover:not(:disabled), .upgrade.owned { background: var(--city-soft); }
+.upgrade.owned small { color: var(--city); }
+.upgrade.too-costly {
+  border-style: dashed;
+  border-color: var(--line-dark);
+  background: #e6e6e2;
+  box-shadow: 0 3px 0 var(--line);
+}
+.upgrade.too-costly svg { filter: grayscale(1); opacity: .45; }
 
 /* Tool keycap hint */
 .tool { position: relative; min-height: 44px; }
@@ -1318,4 +1405,56 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 @media (max-width: 34rem) {
   .tool-tab, .bar .quiet, .turn button { min-height: 44px; }
   .keycap { display: none; }
+}
+
+/* Menu starter map picker */
+.map-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin-bottom: .9rem; }
+.map-opt { padding: .28rem .7rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card-warm); color: var(--soft); font-size: .82rem; font-weight: 700; }
+.map-opt[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+/* Upgrade button next to message */
+.msg-wrap { display: flex; align-items: stretch; gap: .4rem; }
+.msg-wrap .message { flex: 1; }
+.upgrade-btn { padding: .35rem .65rem; border-radius: 10px; border: 2px solid var(--city); background: var(--city); color: #fff; font-size: .8rem; font-weight: 800; white-space: nowrap; }
+.upgrade-btn:disabled { background: #d7ddd0; border-color: #b5beab; color: #596351; opacity: 1; }
+
+/* Star crown badge */
+.crown { margin-left: .25rem; color: var(--gold); font-size: .85em; letter-spacing: -.05em; }
+
+/* Cozy neighborhood lawn blend for adjacent homes */
+.tile.pair-right { box-shadow: inset 1px 0 0 transparent; border-right: 0; }
+.tile.pair-left { box-shadow: inset -1px 0 0 transparent; border-left: 0; }
+
+/* Night mode toggle & warm glowing atmosphere */
+.bar .night-toggle { padding: .24rem .6rem; font-size: .82rem; border-radius: 999px; }
+.bar .night-toggle[aria-pressed="true"] { background: #24304d; border-color: #24304d; color: #ffe388; }
+[data-theme="night"] { --win: #ffe17d; }
+[data-theme="night"] .map-wrap::after { content: ""; position: absolute; inset: 0; z-index: 5; background: rgb(18 28 58 / .34); pointer-events: none; border-radius: 13px; }
+[data-theme="night"] .car { box-shadow: 0 0 6px 2px rgb(255 230 130 / .75); }
+
+/* Boats and weather overlays */
+.boats-layer, .weather-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.boats-layer { z-index: 2; }
+.weather-layer { z-index: 7; }
+
+.boat {
+  position: absolute; width: 1.5%; height: 2.6%; transform: translate(-50%, -50%);
+  border-radius: 40% 40% 60% 60%; background: #fffaf0; box-shadow: 0 1px 2px rgb(0 0 0 / .28), inset 0 -3px 0 #c94820;
+}
+.boat-b { box-shadow: 0 1px 2px rgb(0 0 0 / .28), inset 0 -3px 0 #2359bd; }
+@keyframes boat-drift { from { top: -4%; } to { top: 104%; } }
+@keyframes boat-drift-up { from { top: 104%; } to { top: -4%; } }
+
+.drop { position: absolute; top: -5%; pointer-events: none; animation: fall linear infinite; }
+.flake { width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: .82; }
+.petal { width: 6px; height: 4px; border-radius: 60% 0 60% 0; background: #ffabc0; opacity: .75; }
+.leaf { width: 7px; height: 4px; border-radius: 50% 0 50% 0; background: #e68a30; opacity: .75; }
+@keyframes fall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(12px, 52vh) rotate(160deg); }
+  100% { transform: translate(-8px, 108vh) rotate(320deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boat, .weather-layer { display: none; }
 }

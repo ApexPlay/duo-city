@@ -1,10 +1,10 @@
 // Where people live, work and walk. Pure functions only, like game.js, and just for show:
 // nothing here changes money or points.
 
-import { BUILDINGS, COLS, ROWS, isBuilt, isWater, residents } from './game.js';
+import { BUILDINGS, COLS, ROWS, isWater, residents, wither, working } from './game.js';
 
 // Places people like to stop and admire on the way home.
-export const SIGHTS = ['park', 'windmill', 'waterwheel'];
+export const SIGHTS = ['park', 'windmill', 'megaturbine', 'waterwheel', 'hydroplant'];
 // A sight is nearby if stopping there makes the walk home at most this many tiles longer.
 export const MAX_DETOUR = 6;
 
@@ -36,7 +36,7 @@ const distance = (a, b) => Math.hypot(a.col - b.col, a.row - b.row);
 
 // The spot to admire a sight from: at the front, and on the dry side of a water wheel.
 function sightSpot(state, index) {
-  const riverOnRight = state.tiles[index].type === 'waterwheel' && index % COLS < COLS - 1 && isWater(index + 1);
+  const riverOnRight = ['waterwheel', 'hydroplant'].includes(state.tiles[index].type) && index % COLS < COLS - 1 && isWater(index + 1);
   return { x: riverOnRight ? 0.12 : 0.88, y: 0.86 };
 }
 
@@ -138,12 +138,13 @@ export function commutes(state) {
   const found = [];
   state.money.forEach((_, player) => {
     const mine = state.tiles.map((_, index) => index)
-      .filter((index) => state.tiles[index]?.owner === player && isBuilt(state, state.tiles[index]));
+      .filter((index) => state.tiles[index]?.owner === player && working(state, state.tiles[index]));
+    const building = (index) => BUILDINGS[working(state, state.tiles[index])];
     const homes = mine.map((index) => ({ index, free: residents(state, index) })).filter(({ free }) => free > 0);
-    const places = mine.filter((index) => BUILDINGS[state.tiles[index].type].jobs)
-      .sort((a, b) => BUILDINGS[state.tiles[b].type].pay - BUILDINGS[state.tiles[a].type].pay);
+    const places = mine.filter((index) => building(index).jobs)
+      .sort((a, b) => building(b).pay - building(a).pay);
     for (const work of places) {
-      let jobs = BUILDINGS[state.tiles[work].type].jobs;
+      let jobs = building(work).jobs;
       const near = homes.filter(({ free }) => free > 0)
         .map((home) => ({ home, length: route(state, home.index, work)?.length }))
         .filter(({ length }) => length !== undefined)
@@ -159,13 +160,12 @@ export function commutes(state) {
   return found;
 }
 
-// Finished sights that are on the way home from work, or only a little further.
+// Finished sights, but no withered parks, that are on the way home from work, or only a little further.
 export function sightsNear(state, work, home) {
   const straight = route(state, work, home);
   if (!straight) return [];
   return state.tiles.map((_, index) => index).filter((index) => {
-    const tile = state.tiles[index];
-    if (index === work || !SIGHTS.includes(tile?.type) || !isBuilt(state, tile)) return false;
+    if (index === work || !SIGHTS.includes(working(state, state.tiles[index])) || wither(state, index) === 1) return false;
     const there = route(state, work, index, { toSight: true });
     const back = route(state, index, home, { fromSight: true });
     return there && back && there.length + back.length - straight.length <= MAX_DETOUR;

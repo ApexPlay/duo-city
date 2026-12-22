@@ -77,3 +77,19 @@ test('people can stop at nearby sights only, whoever owns them', () => {
   // Someone who works at the windmill has seen enough of it.
   assert.deepEqual(sightsNear(state, at(5, 0), at(3, 0)), [at(5, 1)]);
 });
+
+test('people keep working in a building while it levels up, and admire upgraded sights', () => {
+  const state = city('solo', [[3, 0, 'house'], [3, 1, 'windmill'], [3, 2, 'shop']]);
+  state.money = [500];
+  const { state: leveling } = act(state, 'levelup', at(3, 1));
+  assert.ok(commutes(leveling).some(({ work }) => work === at(3, 1)));
+  assert.deepEqual(sightsNear(leveling, at(3, 2), at(3, 0)), [at(3, 1)]);
+  assert.deepEqual(sightsNear(city('solo', [[3, 0, 'house'], [3, 1, 'megaturbine'], [3, 2, 'shop']]), at(3, 2), at(3, 0)), [at(3, 1)]);
+});
+
+test('nobody stops at a park that has withered', () => {
+  const state = city('solo', [[3, 0, 'house'], [3, 1, 'park'], [3, 2, 'shop']]);
+  assert.deepEqual(sightsNear(state, at(3, 2), at(3, 0)), [at(3, 1)]);
+  state.tiles[at(3, 1)].withers = -100;
+  assert.deepEqual(sightsNear(state, at(3, 2), at(3, 0)), []);
+});

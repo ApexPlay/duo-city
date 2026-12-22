@@ -23,21 +23,41 @@ export const MODES = {
 
 // months: how long it takes to build. Until then a building does nothing.
 // people: how many live in a home before parks, schools and factories change it.
+// boost: how many people a mill adds to homes in reach.
+// from: this is the upgraded version of that building, and can only be made with Level Up.
+// output: how many farms or mines an upgraded one counts as.
+export const LEVEL_UP_COST = 100;
 export const BUILDINGS = {
   road: { name: 'Road', cost: 10, months: 0, help: 'Connects new land. Shared by everyone.' },
   house: { name: 'House', cost: 50, months: 3, people: 4, help: 'Home for 4. Likes parks, dislikes factories.' },
   apartment: { name: 'Apartment', cost: 140, months: 6, people: 8, help: 'Big home for 8. Likes parks, dislikes factories.' },
   shop: { name: 'Shop', cost: 80, months: 4, jobs: 3, pay: 7, help: '3 jobs that pay $7 a year each.' },
-  factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
-  park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people.' },
+  factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people, and parks, trees and flowers next to it wither.' },
+  park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people. Withers next to a factory.' },
   school: { name: 'School', cost: 90, months: 5, jobs: 2, pay: 4, help: '2 jobs ($4/yr). Homes nearby gain 1 person.' },
-  windmill: { name: 'Windmill', cost: 70, months: 3, jobs: 1, pay: 6, help: '1 job ($6/yr). Clean power! Homes nearby gain 1 person. Grinds wheat: $5 a year extra for each farm.' },
+  windmill: { name: 'Windmill', cost: 70, months: 3, jobs: 1, pay: 6, boost: 1, help: '1 job ($6/yr). Clean power! Homes nearby gain 1 person. Grinds wheat: $5 a year extra for each farm.' },
   farm: { name: 'Farm', cost: 60, months: 3, jobs: 4, pay: 6, on: ['crops'], help: 'Goes on crops. 4 jobs that pay $6 a year each.' },
   mine: { name: 'Mine', cost: 70, months: 5, jobs: 4, pay: 5, on: ['coal', 'iron'], help: 'Goes on coal or iron. 4 jobs that pay $5 a year each. A coal mine and an iron mine together earn a factory $60 a year extra.' },
   bank: { name: 'Bank', cost: 250, months: 5, jobs: 4, pay: 5, help: '4 jobs that pay $5 a year each. Homes nearby stay the same.' },
-  waterwheel: { name: 'Water Wheel', cost: 80, months: 4, jobs: 2, pay: 6, riverside: true, help: 'Goes beside the river. Hydro power! 2 jobs that pay $6 a year each. Homes right next to it gain 2 people. Grinds wheat: $5 a year extra for each farm.' },
+  waterwheel: { name: 'Water Wheel', cost: 80, months: 4, jobs: 2, pay: 6, boost: 2, riverside: true, help: 'Goes beside the river. Hydro power! 2 jobs that pay $6 a year each. Homes right next to it gain 2 people. Grinds wheat: $5 a year extra for each farm.' },
+  megaturbine: { name: 'Mega Turbine', from: 'windmill', cost: LEVEL_UP_COST, months: 4, jobs: 2, pay: 8, boost: 2, help: '2 jobs that pay $8 a year each. Homes nearby gain 2 people. Grinds wheat: $5 a year extra for each farm.' },
+  hydroplant: { name: 'Hydro Plant', from: 'waterwheel', cost: LEVEL_UP_COST, months: 5, jobs: 4, pay: 7, boost: 3, help: '4 jobs that pay $7 a year each. Homes right next to it gain 3 people. Grinds wheat: $5 a year extra for each farm.' },
+  deepmine: { name: 'Deep Mine', from: 'mine', cost: LEVEL_UP_COST, months: 5, jobs: 7, pay: 6, output: 2, help: '7 jobs that pay $6 a year each. Digs up as much as 2 mines.' },
+  greenhouse: { name: 'Greenhouse Farm', from: 'farm', cost: LEVEL_UP_COST, months: 4, jobs: 7, pay: 7, output: 2, help: '7 jobs that pay $7 a year each. Grows as much wheat as 2 farms.' },
 };
+// What each building turns into when it levels up. The skill tree is a separate thing.
+export const NEXT_LEVEL = Object.fromEntries(
+  Object.entries(BUILDINGS).filter(([, { from }]) => from).map(([type, { from }]) => [from, type]),
+);
+// An upgraded building still counts as the kind it was.
+const kindOf = (type) => BUILDINGS[type]?.from ?? type;
 export const CLEAR_COST = 10;
+
+// Upgrades in the skill tree. Each city buys its own, once, and keeps it for the whole game.
+// They don't use up a build. costs: new prices for things to build.
+export const UPGRADES = {
+  paving: { name: 'Better Paving', cost: 75, costs: { road: 5 }, help: 'Your roads and bridges cost $5 instead of $10.' },
+};
 export const RIVER_COL = 6;
 
 export function isWater(index) {
@@ -63,14 +83,31 @@ export const PATCH_SPACING = 3;
 // Extra yearly money for a factory that gets coal from one mine and iron from another.
 export const SUPPLY_BONUS = 60;
 
+// Small mountains block all building, roads too, until a player pays to demolish them.
+export const MOUNTAINS = { count: 6, cost: 40 };
+// One mountain in this many hides ore, which pays back part of the cost.
+export const ORE_ODDS = 4;
+export const ORES = {
+  copper: { name: 'copper', worth: 10 },
+  silver: { name: 'silver', worth: 20 },
+  gold: { name: 'gold', worth: 30 },
+};
+
+// Trees and flowers that make the map prettier. They never get in the way: building there replaces them.
+// count: how many tiles of each are on a new map.
+export const PLANTS = {
+  trees: { name: 'Trees', count: 9 },
+  pines: { name: 'Pine trees', count: 5 },
+  flowers: { name: 'Flowers', count: 9 },
+};
+// How long it takes a factory to wither what is next to it: plants fade away, parks stay but stop helping homes.
+export const WITHER_MONTHS = 12;
 // Yearly money a windmill or water wheel earns from each farm, by grinding its wheat.
 export const GRIND_PAY = 5;
 const MILLS = ['windmill', 'waterwheel'];
 
 const HOME_SWING = 2;
 const SCHOOL_BOOST = 1;
-const WINDMILL_BOOST = 1;
-const WATER_WHEEL_BOOST = 2;
 const MAX_EFFECTS = 2;
 const TAX_PER_PERSON = 2;
 
@@ -112,9 +149,51 @@ export function makeLand(seed) {
   }
 }
 
+// Can every patch get a road next to it without demolishing a mountain?
+function patchesReachable(land, mountains) {
+  const roads = new Set(Array.from({ length: COLS }, (_, col) => mainRoad * COLS + col));
+  for (const road of roads) {
+    neighbors(road).filter((n) => !land[n] && !mountains[n]).forEach((n) => roads.add(n));
+  }
+  return land.every((kind, index) => !kind || neighbors(index).some((n) => roads.has(n)));
+}
+
+// Puts mountains on empty dry land, never touching each other. ore: what is hidden inside, if anything.
+export function makeMountains(seed, land) {
+  const pick = generator(seed + 1);
+  const ores = Object.keys(ORES);
+  for (;;) {
+    const mountains = Array(COLS * ROWS).fill(null);
+    let spots = land.map((_, index) => index)
+      .filter((index) => !land[index] && !isWater(index) && Math.floor(index / COLS) !== mainRoad);
+    for (let i = 0; i < MOUNTAINS.count; i++) {
+      const spot = spots[pick(spots.length)];
+      mountains[spot] = { ore: pick(ORE_ODDS) === 0 ? ores[pick(ores.length)] : null };
+      spots = spots.filter((index) => stepsBetween(index, spot) > 1);
+    }
+    if (patchesReachable(land, mountains)) return mountains;
+  }
+}
+
+// Scatters plants over the grass that is left. Each is { kind }, plus `withers`, the time it begins to wither, once a factory is near.
+export function makePlants(seed, land, mountains) {
+  const pick = generator(seed ^ 0x5eed);
+  const plants = Array(COLS * ROWS).fill(null);
+  const spots = plants.map((_, index) => index)
+    .filter((index) => !isWater(index) && !land[index] && !mountains[index] && Math.floor(index / COLS) !== mainRoad);
+  for (const [kind, { count }] of Object.entries(PLANTS)) {
+    for (let i = 0; i < count && spots.length; i++) {
+      plants[spots.splice(pick(spots.length), 1)[0]] = { kind };
+    }
+  }
+  return plants;
+}
+
 // Without a seed the land is all empty grass.
 export function newGame(mode, seed = null) {
   const { players } = MODES[mode];
+  const land = seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed);
+  const mountains = seed === null ? Array(COLS * ROWS).fill(null) : makeMountains(seed, land);
   const tiles = Array(COLS * ROWS).fill(null);
   for (let col = 0; col < COLS; col++) {
     tiles[mainRoad * COLS + col] = { type: 'road', owner: null };
@@ -128,9 +207,13 @@ export function newGame(mode, seed = null) {
     money: Array(players).fill(START_MONEY),
     // Pay too small to make a whole dollar yet, in twelfths of a dollar.
     change: Array(players).fill(0),
+    // The upgrades each city owns.
+    upgrades: Array.from({ length: players }, () => []),
     tiles,
     // What is in the ground. It stays there under a building.
-    land: seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed),
+    land,
+    mountains,
+    plants: seed === null ? Array(COLS * ROWS).fill(null) : makePlants(seed, land, mountains),
     over: false,
   };
 }
@@ -146,6 +229,14 @@ export function neighbors(index) {
   return found;
 }
 
+// The tiles all around this one, corners too.
+function surrounding(index) {
+  const row = Math.floor(index / COLS);
+  const besides = (i) => neighbors(i).filter((n) => Math.floor(n / COLS) === Math.floor(i / COLS));
+  const middle = [index, row > 0 ? index - COLS : null, row < ROWS - 1 ? index + COLS : null].filter((i) => i !== null);
+  return middle.flatMap((i) => [i, ...besides(i)]).filter((i) => i !== index);
+}
+
 // Months since the game began.
 const monthsPlayed = (state) => (state.year - START_YEAR) * MONTHS.length + state.month;
 
@@ -154,9 +245,18 @@ export function isBuilt(state, tile) {
   return state.over || tile.ready === undefined || monthsPlayed(state) >= tile.ready;
 }
 
-// The same city with everything finished, to preview what a build will do.
+// The type of building at work on this tile now, or null while a new one goes up.
+// While it levels up, the old building keeps working.
+export function working(state, tile) {
+  if (!tile) return null;
+  return isBuilt(state, tile) ? tile.type : tile.from ?? null;
+}
+
+// The same city with everything finished and every park next to a factory withered, to preview what a build will do.
 export function whenFinished(state) {
-  return { ...state, tiles: state.tiles.map((tile) => tile && { type: tile.type, owner: tile.owner }) };
+  return { ...state, tiles: state.tiles.map((tile) => tile && {
+    type: tile.type, owner: tile.owner, ...(tile.withers === undefined ? {} : { withers: -Infinity }),
+  }) };
 }
 
 // How much of a building is done, from 0 to 1. monthPart is how much of this month has gone by.
@@ -165,11 +265,59 @@ export function progress(state, tile, monthPart = 0) {
   return Math.max(0, (monthsPlayed(state) + monthPart - tile.start) / (tile.ready - tile.start));
 }
 
+// How far the plant or park here has withered, from 0 (healthy) to 1 (plants are gone, parks are bare).
+export function wither(state, index, monthPart = 0) {
+  const start = (state.tiles[index] ?? state.plants[index])?.withers;
+  if (start === undefined) return 0;
+  return Math.min(1, Math.max(0, (monthsPlayed(state) + monthPart - start) / WITHER_MONTHS));
+}
+
+// The kind of plant that can be seen here, or null.
+export function plantAt(state, index) {
+  return state.plants[index] && wither(state, index) < 1 ? state.plants[index].kind : null;
+}
+
+const isFactory = (tile) => tile?.type === 'factory';
+
+// Whether a factory here would make any plants or parks wither that are still healthy.
+export function harmsGreenery(state, index) {
+  return surrounding(index).some((i) => {
+    const green = state.tiles[i]?.type === 'park' ? state.tiles[i] : state.plants[i];
+    return green && green.withers === undefined;
+  });
+}
+
+// The tiles and plants after `tiles[index]` changed. Whatever is built on plants replaces them. A factory makes
+// the plants and parks around it wither. With no factory around, parks and the plants that are left recover.
+function spreadWither(state, changed, index, monthPart) {
+  const tiles = changed.slice();
+  const plants = state.plants.slice();
+  const now = monthsPlayed(state) + monthPart;
+  const nearFactory = (i) => surrounding(i).some((n) => isFactory(tiles[n]));
+  if (tiles[index]) plants[index] = null;
+  // A park starts to wither once it is ready, if a factory was there first.
+  if (tiles[index]?.type === 'park' && nearFactory(index)) tiles[index] = { ...tiles[index], withers: tiles[index].ready };
+  if (!isFactory(tiles[index]) && !isFactory(state.tiles[index])) return { tiles, plants };
+  for (const i of surrounding(index)) {
+    const isPark = tiles[i]?.type === 'park';
+    if (!isPark && (!plants[i] || wither(state, i, monthPart) === 1)) continue;
+    const list = isPark ? tiles : plants;
+    if (isFactory(tiles[index])) {
+      list[i] = { withers: Math.max(now, list[i].ready ?? 0), ...list[i] };
+    } else if (!nearFactory(i)) {
+      const { withers, ...healthy } = list[i];
+      list[i] = healthy;
+    }
+  }
+  return { tiles, plants };
+}
+
 // The tiles around this one where a building of this type changes homes.
 // A water wheel only reaches the tiles it touches, the others reach further.
 export function reach(type, index) {
-  if (type === 'waterwheel') return neighbors(index);
-  if (!['park', 'factory', 'school', 'windmill'].includes(type)) return [];
+  const kind = kindOf(type);
+  if (kind === 'waterwheel') return neighbors(index);
+  if (!['park', 'factory', 'school', 'windmill'].includes(kind)) return [];
   const col = index % COLS;
   const row = Math.floor(index / COLS);
   const found = [];
@@ -181,10 +329,20 @@ export function reach(type, index) {
   return found;
 }
 
-// Counts finished buildings only.
-function countNearby(state, index, type) {
-  return reach(type, index)
-    .filter((n) => state.tiles[n]?.type === type && isBuilt(state, state.tiles[n])).length;
+// The working buildings of this kind that reach a tile: upgraded ones too, but no parks that have withered.
+function nearby(state, index, kind) {
+  return reach(kind, index)
+    .filter((n) => wither(state, n) < 1)
+    .map((n) => working(state, state.tiles[n]))
+    .filter((type) => type && kindOf(type) === kind);
+}
+
+const countNearby = (state, index, kind) => nearby(state, index, kind).length;
+
+// People added by the best mills in reach, up to a limit.
+function millBoost(state, index, kind) {
+  const boosts = nearby(state, index, kind).map((type) => BUILDINGS[type].boost);
+  return boosts.sort((a, b) => b - a).slice(0, MAX_EFFECTS).reduce((sum, boost) => sum + boost, 0);
 }
 
 export const isHome = (tile) => Boolean(tile && BUILDINGS[tile.type].people);
@@ -196,11 +354,8 @@ export function homeSize(state, index) {
   const parks = Math.min(MAX_EFFECTS, countNearby(state, index, 'park'));
   const factories = Math.min(MAX_EFFECTS, countNearby(state, index, 'factory'));
   const schools = Math.min(MAX_EFFECTS, countNearby(state, index, 'school'));
-  const windmills = Math.min(MAX_EFFECTS, countNearby(state, index, 'windmill'));
-  // No limit needed: a home can touch two water wheels at most, because they only fit along the river.
-  const waterWheels = countNearby(state, index, 'waterwheel');
   return Math.max(0, BUILDINGS[tile.type].people + HOME_SWING * (parks - factories)
-    + schools * SCHOOL_BOOST + windmills * WINDMILL_BOOST + waterWheels * WATER_WHEEL_BOOST);
+    + schools * SCHOOL_BOOST + millBoost(state, index, 'windmill') + millBoost(state, index, 'waterwheel'));
 }
 
 export function residents(state, index) {
@@ -208,23 +363,29 @@ export function residents(state, index) {
   return isHome(tile) && isBuilt(state, tile) ? homeSize(state, index) : 0;
 }
 
-// Working coal and iron mines on the whole map, and how many of this player's factories get both.
+// Adds up the working buildings of this kind. Some upgraded ones count as more than one.
+function output(state, kind, matches = () => true) {
+  return state.tiles.reduce((sum, tile, index) => {
+    const type = working(state, tile);
+    return type && kindOf(type) === kind && matches(tile, index) ? sum + (BUILDINGS[type].output ?? 1) : sum;
+  }, 0);
+}
+
+// Working coal and iron mines on the whole map (a deep mine counts as 2), and how many of this player's factories get both.
 // Cities share what they mine: each pair of mines supplies one factory in every city.
 export function supply(state, player) {
-  const count = (type, matches) => state.tiles
-    .filter((tile, index) => tile?.type === type && isBuilt(state, tile) && matches(tile, index)).length;
-  const coal = count('mine', (_, index) => state.land[index] === 'coal');
-  const iron = count('mine', (_, index) => state.land[index] === 'iron');
-  const factories = count('factory', (tile) => tile.owner === player);
+  const coal = output(state, 'mine', (_, index) => state.land[index] === 'coal');
+  const iron = output(state, 'mine', (_, index) => state.land[index] === 'iron');
+  const factories = output(state, 'factory', (tile) => tile.owner === player);
   return { coal, iron, supplied: Math.min(coal, iron, factories) };
 }
 
-// Working farms on the whole map, and what this player's mills earn a year by grinding their wheat.
+// Working farms on the whole map (a greenhouse farm counts as 2), and what this player's mills earn a year by grinding their wheat.
 // Cities share the wheat: every mill grinds for every farm, whoever owns them.
 export function grinding(state, player) {
-  const working = state.tiles.filter((tile) => tile && isBuilt(state, tile));
-  const farms = working.filter(({ type }) => type === 'farm').length;
-  const mills = working.filter(({ type, owner }) => MILLS.includes(type) && owner === player).length;
+  const farms = output(state, 'farm');
+  const mills = state.tiles
+    .filter((tile) => tile?.owner === player && MILLS.includes(kindOf(working(state, tile)))).length;
   return { farms, mills, income: farms * mills * GRIND_PAY };
 }
 
@@ -233,16 +394,20 @@ const WORKPLACES = Object.values(BUILDINGS).filter(({ jobs }) => jobs).sort((a, 
 
 export function stats(state, player) {
   let people = 0;
+  const ev = currentEvent(state);
   const open = new Map(WORKPLACES.map((building) => [building, 0]));
+  let eventBonus = 0;
   state.tiles.forEach((tile, index) => {
-    if (tile?.owner !== player || !isBuilt(state, tile)) return;
+    const type = working(state, tile);
+    if (!type || tile.owner !== player) return;
     people += residents(state, index);
-    const building = BUILDINGS[tile.type];
+    const building = BUILDINGS[type];
     if (building.jobs) open.set(building, open.get(building) + building.jobs);
+    if (ev && tile.type === ev.target) eventBonus += ev.bonus;
   });
   let jobs = 0;
   let workers = 0;
-  let income = people * TAX_PER_PERSON + supply(state, player).supplied * SUPPLY_BONUS + grinding(state, player).income;
+  let income = people * TAX_PER_PERSON + supply(state, player).supplied * SUPPLY_BONUS + grinding(state, player).income + eventBonus;
   for (const [{ pay }, count] of open) {
     const hired = Math.min(people - workers, count);
     jobs += count;
@@ -252,10 +417,35 @@ export function stats(state, player) {
   return { people, jobs, workers, income, score: people * 10 + workers * 5 };
 }
 
-export const costOf = (tool) => (tool === 'clear' ? CLEAR_COST : BUILDINGS[tool].cost);
+// owned: the upgrades of the city that pays.
+export function costOf(tool, owned = []) {
+  if (tool === 'clear') return CLEAR_COST;
+  if (tool === 'levelup') return LEVEL_UP_COST;
+  const upgrade = owned.find((id) => UPGRADES[id].costs[tool] !== undefined);
+  return upgrade ? UPGRADES[upgrade].costs[tool] : BUILDINGS[tool].cost;
+}
 
 export function canAfford(state, tool) {
-  return state.money[state.current] >= costOf(tool);
+  return state.money[state.current] >= costOf(tool, state.upgrades[state.current]);
+}
+
+// Why the current player can't buy this upgrade, or null if they can.
+export function upgradeProblem(state, id) {
+  if (state.over) return 'The game is over.';
+  const { name, cost } = UPGRADES[id];
+  if (state.upgrades[state.current].includes(id)) return `You already have ${name}.`;
+  if (state.money[state.current] < cost) return `You need $${cost} for ${name}.`;
+  return null;
+}
+
+export function buyUpgrade(state, id) {
+  const reason = upgradeProblem(state, id);
+  if (reason) return { ok: false, reason };
+  const money = state.money.slice();
+  money[state.current] -= UPGRADES[id].cost;
+  const upgrades = state.upgrades.slice();
+  upgrades[state.current] = [...upgrades[state.current], id];
+  return { ok: true, state: { ...state, money, upgrades } };
 }
 
 // Simple R/C/I demand levels (0-100) showing what a city needs most, counting what is still being built.
@@ -280,6 +470,11 @@ export function demand(state, player) {
 // Why this move is not allowed, or null if it is fine.
 export function problemWith(state, tool, index) {
   if (state.over) return 'The game is over.';
+  if (state.mountains[index]) {
+    if (tool !== 'clear') return `A mountain is in the way. Clear can demolish it for $${MOUNTAINS.cost}.`;
+    if (state.money[state.current] < MOUNTAINS.cost) return `Demolishing a mountain costs $${MOUNTAINS.cost}.`;
+    return null; // Fine without builds left, because it does not use one.
+  }
   if (state.buildsLeft < 1) return 'No builds left. You get more next year.';
   const tile = state.tiles[index];
 
@@ -291,8 +486,17 @@ export function problemWith(state, tool, index) {
     return null;
   }
 
+  if (tool === 'levelup') {
+    if (!NEXT_LEVEL[kindOf(tile?.type)]) return 'Only a windmill, water wheel, mine or farm can level up.';
+    if (tile.owner !== state.current) return 'That belongs to the other player.';
+    if (!isBuilt(state, tile)) return 'Wait until this is finished.';
+    if (BUILDINGS[tile.type].from) return 'This is already at the top level.';
+    if (!canAfford(state, tool)) return `Leveling up costs $${LEVEL_UP_COST}.`;
+    return null;
+  }
+
   const building = BUILDINGS[tool];
-  if (!building) return 'Pick something to build first.';
+  if (!building || building.from) return 'Pick something to build first.';
   if (tile) return 'That spot is taken.';
   if (building.riverside && !isRiverside(index)) return 'Water wheels go on land right beside the river.';
   if (isWater(index) && tool !== 'road') return 'Build a road here for a bridge.';
@@ -304,14 +508,15 @@ export function problemWith(state, tool, index) {
   if (!neighbors(index).some((n) => state.tiles[n]?.type === 'road')) {
     return building.on ? 'Build a road to this patch first.' : 'Build next to a road.';
   }
-  if (!canAfford(state, tool)) return `You need $${building.cost} for that.`;
+  if (!canAfford(state, tool)) return `You need $${costOf(tool, state.upgrades[state.current])} for that.`;
   return null;
 }
 
 // Fun town-newspaper milestones unlocked by a player's city.
 export function milestones(state, player) {
   const { people } = stats(state, player);
-  const has = (type) => state.tiles.some((t) => t?.owner === player && t.type === type && isBuilt(state, t));
+  const open = state.tiles.filter((t) => t?.owner === player).map((t) => working(state, t)).filter(Boolean);
+  const has = (kind) => open.some((type) => kindOf(type) === kind);
   const found = [];
   if (people >= 10) found.push({ id: 'pop10', text: 'Town News: 10 people live in the city!' });
   if (people >= 25) found.push({ id: 'pop25', text: 'Town News: 25 residents! The town is buzzing.' });
@@ -319,6 +524,7 @@ export function milestones(state, player) {
   if (has('school')) found.push({ id: 'school', text: 'Town News: First school welcomed students!' });
   if (has('windmill')) found.push({ id: 'windmill', text: 'Town News: Clean windmill power is online!' });
   if (has('waterwheel')) found.push({ id: 'waterwheel', text: 'Town News: Hydro power from the river is online!' });
+  if (open.some((type) => BUILDINGS[type].from)) found.push({ id: 'levelup', text: 'Town News: The first building has leveled up!' });
   if (grinding(state, player).income) found.push({ id: 'wheat', text: 'Town News: The first wheat is ground into flour!' });
   if (state.tiles.some((t, i) => t?.type === 'road' && isWater(i) && i !== Math.floor(ROWS / 2) * COLS + RIVER_COL)) {
     found.push({ id: 'bridge', text: 'Town News: A new bridge crosses the river!' });
@@ -326,14 +532,28 @@ export function milestones(state, player) {
   return found;
 }
 
+// Turns a mountain into empty land. found is the ore that was inside, or null.
+function demolish(state, index) {
+  const found = ORES[state.mountains[index].ore] ?? null;
+  const mountains = state.mountains.slice();
+  mountains[index] = null;
+  const money = state.money.slice();
+  money[state.current] += (found?.worth ?? 0) - MOUNTAINS.cost;
+  return { ok: true, state: { ...state, mountains, money }, found };
+}
+
 // monthPart is how much of this month has gone by, from 0 to 1.
 export function act(state, tool, index, monthPart = 0) {
   const reason = problemWith(state, tool, index);
   if (reason) return { ok: false, reason };
+  if (state.mountains[index]) return demolish(state, index);
   const clearing = tool === 'clear';
   const tiles = state.tiles.slice();
-  tiles[index] = clearing ? null : { type: tool, owner: tool === 'road' ? null : state.current };
-  const months = BUILDINGS[tool]?.months;
+  const from = tool === 'levelup' ? state.tiles[index].type : null;
+  const type = from ? NEXT_LEVEL[from] : tool;
+  tiles[index] = clearing ? null : { type, owner: tool === 'road' ? null : state.current };
+  if (from) tiles[index].from = from;
+  const months = BUILDINGS[type]?.months;
   if (months) {
     // Buildings open on the first of a month, so the month they start in counts as one.
     const now = monthsPlayed(state);
@@ -341,8 +561,8 @@ export function act(state, tool, index, monthPart = 0) {
     tiles[index].ready = now + months;
   }
   const money = state.money.slice();
-  money[state.current] -= costOf(tool);
-  return { ok: true, state: { ...state, tiles, money, buildsLeft: state.buildsLeft - 1 } };
+  money[state.current] -= costOf(tool, state.upgrades[state.current]);
+  return { ok: true, state: { ...state, ...spreadWither(state, tiles, index, monthPart), money, buildsLeft: state.buildsLeft - 1 } };
 }
 
 // Players share each year equally: a solo turn is 12 months, a 2 player turn is 6.
@@ -387,4 +607,44 @@ export function result(state) {
   }
   const winner = scores[0] === scores[1] ? null : scores[0] > scores[1] ? 0 : 1;
   return { scores, winner };
+}
+
+export const MAP_SEEDS = [
+  { id: 'random', label: 'Random', seed: null },
+  { id: 'valley', label: 'Twin Valley', seed: 1900 },
+  { id: 'creek', label: 'Quiet Creek', seed: 2026 },
+  { id: 'crossing', label: 'Busy Crossing', seed: 777 },
+];
+
+export const EVENTS = [
+  { id: 'festival', title: 'Sunny Festival', target: 'shop', bonus: 20, text: 'Sunny Festival! Every shop earns +$20/yr.' },
+  { id: 'harvest', title: 'Bumper Harvest', target: 'farm', bonus: 20, text: 'Bumper Harvest! Every farm earns +$20/yr.' },
+  { id: 'windy', title: 'Windy Year', target: 'windmill', bonus: 20, text: 'Windy Year! Every windmill earns +$20/yr.' },
+];
+
+// Friendly seasonal event every 3rd year starting in Year 2 (1901).
+export function currentEvent(state) {
+  const offset = state.year - START_YEAR;
+  if (offset < 1 || (offset - 1) % 3 !== 0) return null;
+  return EVENTS[Math.floor((offset - 1) / 3) % EVENTS.length];
+}
+
+export const UPGRADE_COST = BUILDINGS.apartment.cost - BUILDINGS.house.cost;
+
+export function upgradeHouse(state, index, monthPart = 0) {
+  if (state.over) return { ok: false, reason: 'The game is over.' };
+  if (state.buildsLeft < 1) return { ok: false, reason: 'No builds left this turn.' };
+  const tile = state.tiles[index];
+  if (!tile || tile.type !== 'house' || !isBuilt(state, tile)) {
+    return { ok: false, reason: 'Only a finished house can upgrade.' };
+  }
+  if (tile.owner !== state.current) return { ok: false, reason: 'That belongs to the other player.' };
+  if (state.money[state.current] < UPGRADE_COST) return { ok: false, reason: `Upgrading costs $${UPGRADE_COST}.` };
+  const tiles = state.tiles.slice();
+  const now = monthsPlayed(state);
+  const extraMonths = Math.max(1, BUILDINGS.apartment.months - BUILDINGS.house.months);
+  tiles[index] = { type: 'apartment', owner: state.current, start: now + monthPart, ready: now + extraMonths };
+  const money = state.money.slice();
+  money[state.current] -= UPGRADE_COST;
+  return { ok: true, state: { ...state, tiles, money, buildsLeft: state.buildsLeft - 1 } };
 }

@@ -363,6 +363,119 @@ function bank() {
     <circle cx="20" cy="11.4" r="1.5" fill="none" stroke="#b88200" stroke-width=".7"/>`;
 }
 
+// Three long blades around 0,0. CSS spins them.
+const rotor = `<g class="rotor" fill="#fff" stroke="#a9b7c3" stroke-width=".5">${[0, 120, 240]
+  .map((turn) => `<path transform="rotate(${turn})" d="M-1.1 0C-1.9-4-1-9 0-12.5 1-9 1.5-4 1.1 0z"/>`).join('')}</g>`;
+
+const bolt = (x, y) => `<path transform="translate(${x} ${y})" fill="#f7cf55" stroke="#a87800" stroke-width=".7" stroke-linejoin="round" d="M.8-4-2.6.6h2.2l-.8 3.3L2.4-.8H.1z"/>`;
+
+// One giant turbine between two small ones, on a power station.
+function megaturbine() {
+  const turbine = (x, y, size, foot) => `
+    <path fill="#e9ecef" d="M${x - 0.8 * size} ${y}h${1.6 * size}l${size} ${foot - y}h${-3.6 * size}z"/>
+    <path fill="#c3ccd4" d="M${x} ${y}h${0.8 * size}l${size} ${foot - y}H${x}z"/>
+    <g transform="translate(${x} ${y}) scale(${size})">${rotor}<circle r="1.9" fill="var(--city)" stroke="#fff" stroke-width=".7"/></g>`;
+  return `
+    <ellipse cx="20" cy="35" rx="17" ry="3.4" fill="#2c3327" opacity=".2"/>
+    ${turbine(6.5, 20, 0.5, 34)}${turbine(33.5, 20, 0.5, 34)}${turbine(20, 13.5, 1.05, 31)}
+    <rect x="11" y="27" width="18" height="8" rx="1.3" fill="#fffaf0"/>
+    <rect x="20" y="27" width="9" height="8" rx="1.1" fill="#e6dfce"/>
+    <rect x="10" y="25.6" width="20" height="2.8" rx="1" fill="var(--city)"/>
+    <rect class="snow-cap" x="10.3" y="24.9" width="19.4" height="1.5" rx=".7" fill="#f7fbff"/>
+    <rect x="12.6" y="30" width="3" height="2.8" rx=".5" fill="var(--win, #9bd5eb)"/>
+    <rect x="24.4" y="30" width="3" height="2.8" rx=".5" fill="var(--win, #9bd5eb)"/>
+    ${bolt(20, 31.7)}`;
+}
+
+// Power station with a big steel wheel. It faces the river the same way as the water wheel.
+function hydroplant() {
+  const spokes = [0, 30, 60, 90, 120, 150].map((turn) => `<path transform="rotate(${turn} 28 23)" d="M28 13v20"/>`).join('');
+  const paddles = Array.from({ length: 12 }, (_, i) => i * 30)
+    .map((turn) => `<rect x="26.2" y="10.6" width="3.6" height="3" rx=".6" transform="rotate(${turn} 28 23)"/>`).join('');
+  return `<g class="mill">
+    <ellipse cx="17" cy="34.8" rx="16" ry="3.2" fill="#2c3327" opacity=".2"/>
+    <path fill="var(--river-edge, #59b2d4)" d="M16 30h24v8H19a3.5 3.5 0 0 1-3-3.5z"/>
+    <path fill="var(--river-fill, #70c7e6)" d="M18 31.4h22v5.2H21a2.4 2.4 0 0 1-3-2.4z"/>
+    <path stroke="#7d8490" stroke-width="1.1" stroke-linecap="round" fill="none" d="M6 13V3M2.8 5h6.4M3.6 7.6h4.8M17 13V3M13.8 5h6.4M14.6 7.6h4.8"/>
+    <path stroke="#5d6470" stroke-width=".6" fill="none" d="M2.8 5q8.7 4 17.4 0M3.6 7.6q7.9 3.4 15.8 0"/>
+    <rect x="1.5" y="13" width="20.5" height="21.5" rx="1.3" fill="#dfe4e8"/>
+    <rect x="12" y="13" width="10" height="21.5" rx="1.1" fill="#c6ced5"/>
+    <rect x=".8" y="11.4" width="22" height="3.6" rx="1" fill="var(--city)"/>
+    <rect class="snow-cap" x="1" y="10.6" width="21.6" height="1.7" rx=".8" fill="#f7fbff"/>
+    <path fill="#9aa3ac" d="M1.5 30h20.5v4.5H1.5z"/>
+    <rect x="3.4" y="23.6" width="3.6" height="4" rx=".6" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
+    <rect x="8.8" y="23.6" width="3.6" height="4" rx=".6" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
+    ${bolt(8, 19.2)}
+    <g class="wheel">
+      <g fill="#4f7f9c">${paddles}</g>
+      <circle cx="28" cy="23" r="9.6" fill="none" stroke="#5d6f7d" stroke-width="2.2"/>
+      <circle cx="28" cy="23" r="5.4" fill="none" stroke="#8fa1ae" stroke-width="1.2"/>
+      <g stroke="#8fa1ae" stroke-width="1.2">${spokes}</g>
+    </g>
+    <circle cx="28" cy="23" r="2.6" fill="var(--city)" stroke="#fff" stroke-width=".9"/>
+    <path fill="var(--river-fill, #70c7e6)" opacity=".8" d="M19 32.6q3.5-1.6 7 0t7 0 7 0v2.8H19z"/>
+    <path class="pond-glint" stroke="#fff" stroke-width="1.1" stroke-linecap="round" fill="none" opacity=".9" d="M21 33.4c1.6-.8 3-.8 4.6 0M31 34.4c1.4-.7 2.6-.7 4 0"/>
+  </g>`;
+}
+
+// Like the farm and the mine, these leave the front of the tile open.
+function deepmine() {
+  return `
+    <ellipse cx="20" cy="32" rx="17.5" ry="3.4" fill="#2c3327" opacity=".22"/>
+    <path fill="#a39a8c" d="M2.5 31.5 7 22l6-4 7-3 8 3 5 5 4.5 8.5z"/>
+    <path fill="#000" opacity=".12" d="M20 15l8 3 5 5 4.5 8.5H24z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M13 18l7-3 8 3c-2 1.2-3.6-.2-5.6.5-3 1-6 .9-9.4-.5z"/>
+    <path fill="none" stroke="#5d6470" stroke-width="2" stroke-linecap="round" d="M11 31 17.5 6.5h5L29 31"/>
+    <path fill="none" stroke="#7d8490" stroke-width="1.1" d="M16 12.5h8M14.6 18h10.8M16 12.5l9.4 5.5M24 12.5 14.6 18"/>
+    <path stroke="#3b3631" stroke-width=".8" d="M20 6.5V26"/>
+    <path fill="#3b3631" d="M13.4 31.5V26a6.6 5 0 0 1 13.2 0v5.5z"/>
+    <path fill="var(--city)" d="M13.8 6.8 20 1l6.2 5.8z"/>
+    <circle cx="20" cy="9" r="3.4" fill="#f7cf55" stroke="#8a6a1c" stroke-width="1"/>
+    <circle cx="20" cy="9" r="1" fill="#8a6a1c"/>
+    <rect x="13.4" y="20.6" width="13.2" height="3.4" rx=".9" fill="var(--city)"/>
+    <circle cx="16.4" cy="27.2" r="1.1" fill="#ffe188"/>
+    <circle cx="23.6" cy="27.2" r="1.1" fill="#ffe188"/>
+    <path stroke="#7d8490" stroke-width="1" d="M3 34h34M6 32.4V35M11 32.4V35M16 32.4V35M21 32.4V35M26 32.4V35M31 32.4V35"/>
+    ${[4.5, 26].map((x) => `
+      <path fill="#4a4642" d="M${x + 0.4} 27l1.8-2.6 2.4-.9 2.4 1 2 2.5z"/>
+      <path fill="var(--city)" d="M${x} 26.8h9.4l-1.3 5.4h-6.8z"/>
+      <circle cx="${x + 2.6}" cy="33" r="1.3" fill="#4b4f58"/>
+      <circle cx="${x + 6.8}" cy="33" r="1.3" fill="#4b4f58"/>`).join('')}`;
+}
+
+function greenhouse() {
+  const plants = [18, 22.4, 26.8, 31.2, 35].map((x) => `
+      <path stroke="#4f8a35" stroke-width="1" stroke-linecap="round" d="M${x} 31v-4.6"/>
+      <circle cx="${x}" cy="25.8" r="1.5" fill="#6fb04a"/>
+      <circle cx="${x + 0.6}" cy="27.8" r=".9" fill="#f2cc4d"/>`).join('');
+  return `
+    <ellipse cx="20" cy="32" rx="18" ry="3.4" fill="#2c3327" opacity=".2"/>
+    <rect x="15" y="4.5" width="6.6" height="24" rx="1.3" fill="#d9dde0"/>
+    <rect x="18.4" y="4.5" width="3.2" height="24" rx="1.1" fill="#bfc5ca"/>
+    <path fill="var(--city)" d="M14.5 6a3.8 4.6 0 0 1 7.6 0z"/>
+    <rect x="22.6" y="8.5" width="6.6" height="20" rx="1.3" fill="#d9dde0"/>
+    <rect x="26" y="8.5" width="3.2" height="20" rx="1.1" fill="#bfc5ca"/>
+    <path fill="var(--city)" d="M22.1 10a3.8 4.6 0 0 1 7.6 0z"/>
+    <path fill="#b9503d" d="M2 31.5V18.5L6 12h6.5l4 6.5v13z"/>
+    <path fill="var(--city)" d="M.7 19 5.4 10.6h7.7L17.8 19l-1.7 1-4.4-7.2H6.8L2.4 20z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M4.2 12.8l1.2-2.2h7.7l1.2 2.2c-1.8.6-3.4-.2-5.4 0-1.7.2-3.1.5-4.7 0z"/>
+    <rect x="5.4" y="22.5" width="7.6" height="9" fill="#8f3a2b" stroke="#fff" stroke-width="1"/>
+    <path stroke="#fff" stroke-width=".9" d="M5.4 22.5l7.6 9M13 22.5l-7.6 9"/>
+    <path fill="#dff3f6" d="M15.5 32V22.5q0-6.5 11.2-6.5T38 22.5V32z"/>
+    ${plants}
+    <path fill="#a9dcea" opacity=".4" d="M15.5 32V22.5q0-6.5 11.2-6.5T38 22.5V32z"/>
+    <path fill="none" stroke="#fff" stroke-width="1.2" d="M15.5 32V22.5q0-6.5 11.2-6.5T38 22.5V32M15.5 22.8H38M21 17.3V32M26.7 16v16M32.4 17.3V32"/>
+    <path fill="none" stroke="#7fa9b5" stroke-width=".5" d="M15 32V22.5Q15 15.4 26.7 15.4T38.5 22.5V32"/>
+    <rect x="14.8" y="30.8" width="24" height="1.8" rx=".6" fill="var(--city)"/>`;
+}
+
+function levelUpIcon() {
+  return `
+    <circle cx="20" cy="20" r="14" fill="#fff3cd" stroke="#c99a1e" stroke-width="2"/>
+    <path fill="#3d8b47" stroke="#fff" stroke-width="1.2" stroke-linejoin="round" d="M20 9.5 29 19h-5v4.5h-8V19h-5z"/>
+    <rect x="16" y="25.5" width="8" height="3.6" rx=".9" fill="#3d8b47" stroke="#fff" stroke-width="1"/>`;
+}
+
 function clearIcon() {
   return `
     <circle cx="20" cy="20" r="14" fill="#f7dfd6" stroke="#c85c3f" stroke-width="2"/>
@@ -383,6 +496,11 @@ const PICTURES = {
   farm,
   mine,
   bank,
+  megaturbine,
+  hydroplant,
+  deepmine,
+  greenhouse,
+  levelup: levelUpIcon,
   clear: clearIcon,
 };
 
@@ -485,6 +603,83 @@ export function landIso(kind) {
     .map(([x, y]) => draw(x, y)).join('');
   return `<svg viewBox="0 0 100 50" aria-hidden="true" class="meadow-deco">
     <polygon points="50,3 94,25 50,47 6,25" fill="${soil}" stroke="${soil}" stroke-width="3" stroke-linejoin="round"/>${spots}</svg>`;
+}
+
+// Two small peaks with a few pines. The same drawing stands on the flat and the 2.5D map.
+function mountain() {
+  return `
+    <ellipse cx="20" cy="34.5" rx="18" ry="3.6" fill="#2c3327" opacity=".22"/>
+    <path fill="#8f97a0" d="M15 34.5 27 12.5q1.2-1.6 2.4 0L38.5 34.5z"/>
+    <path fill="#747c86" d="M28.4 11.7q.6.2 1 .8L38.5 34.5H30l-3-9z"/>
+    <path fill="#a4abb2" d="M1.5 34.5 13.8 6.6q1.4-2 2.8 0L30 34.5z"/>
+    <path fill="#858d97" d="M15.4 5.6q.7.2 1.2 1L30 34.5H18.5l2-9-4.5-7z"/>
+    <path fill="#fff" d="M10.2 14.8 13.8 6.6q1.4-2 2.8 0l4 8.4-2.8-1.4-2.3 2.6-2.4-2.4z"/>
+    <path fill="#fff" d="M24.8 16.6 27 12.5q1.2-1.6 2.4 0l1.8 4.3-2-.8-1.5 1.6-1.4-1.6z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M6.5 23.2 10.6 14l8.8-.6 5.6 11-4.4-2.6-3.6 3.4-4.4-3.8z"/>
+    <path fill="none" stroke="#6b737d" stroke-width=".9" stroke-linecap="round" d="M8.5 27.5l3-4M12.5 31l2.5-3.5M32 28l1.5 3"/>
+    <path fill="var(--pine-dark, #2f7d49)" d="M7 25.5l3.6 9.5H3.4zM33 26.5l3.4 8.5h-6.8z"/>
+    <path fill="var(--pine-mid, #459d5c)" d="M12 28.5l2.8 7H9.2z"/>`;
+}
+
+export const mountainPicture = () => `<svg viewBox="0 0 40 40" aria-hidden="true">${mountain()}</svg>`;
+export const mountainIso = () => `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${mountain()}</svg>`;
+
+// Drawn over a park, so its owner's color stays clear when the park withers.
+export const parkEdge = () => `<svg viewBox="0 0 40 40" aria-hidden="true" class="park-edge">
+    <rect x="3.5" y="3.5" width="33" height="33" rx="4.5" fill="none" stroke="var(--city)" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <path fill="var(--city)" d="M4.5 34.2h8v2a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1z"/></svg>`;
+
+export const parkEdgeIso = () => `<svg viewBox="0 0 100 50" aria-hidden="true" class="park-edge">
+    <polygon points="50,4.5 91,25 50,45.5 9,25" fill="none" stroke="var(--city)" stroke-width="2" stroke-dasharray="5 4"/></svg>`;
+
+// Trees and flowers, each drawn upright from the spot [x, y] where it stands on a 100 by 100 tile.
+const shade = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r / 3}" fill="#2c3327" opacity=".16"/>`;
+const PETALS = ['#ff8fab', '#ffd95a', '#fff', '#b79af0', '#ff9a62'];
+
+const PLANT_ART = {
+  trees: {
+    spots: [[34, 50], [70, 66], [32, 90]],
+    draw: (x, y) => `${shade(x, y, 13)}
+      <path stroke="#7a5436" stroke-width="4.5" stroke-linecap="round" d="M${x} ${y - 1}v-12"/>
+      <circle cx="${x}" cy="${y - 23}" r="14" fill="var(--leaf-dark, #3a8745)"/>
+      <circle cx="${x - 2.5}" cy="${y - 26}" r="10" fill="var(--leaf-mid, #52a858)"/>
+      <circle cx="${x - 5}" cy="${y - 29}" r="4.4" fill="var(--leaf-light, #7bc670)"/>
+      <path class="snow-cap" fill="#f7fbff" d="M${x - 12} ${y - 28}a13 11 0 0 1 24 0q-6-4-12-1-6 2-12 1z"/>`,
+  },
+  pines: {
+    spots: [[66, 48], [32, 64], [70, 92]],
+    draw: (x, y) => `${shade(x, y, 11)}
+      <path stroke="#7a5436" stroke-width="4" stroke-linecap="round" d="M${x} ${y - 1}v-8"/>
+      <path fill="var(--pine-dark, #2f7d49)" d="M${x} ${y - 32}l13 25h-26z"/>
+      <path fill="var(--pine-mid, #459d5c)" d="M${x} ${y - 41}l10 21h-20z"/>
+      <path class="snow-cap" fill="#f7fbff" d="M${x} ${y - 41}l6 12q-3 2-6 0t-6 0z"/>`,
+  },
+  flowers: {
+    spots: [[24, 36], [56, 30], [80, 48], [40, 60], [66, 74], [22, 84], [48, 92], [84, 90]],
+    draw: (x, y, i) => `
+      <path fill="none" stroke="#5c9a45" stroke-width="2" stroke-linecap="round" d="M${x} ${y}v-9M${x} ${y - 1}l-4-4M${x} ${y - 1}l4-4"/>
+      <path stroke="${PETALS[i % PETALS.length]}" stroke-width="5" stroke-linecap="round" d="M${x - 3} ${y - 14}h6M${x} ${y - 17}v6"/>
+      <circle cx="${x}" cy="${y - 14}" r="2" fill="#e09a2b"/>`,
+  },
+};
+
+// Every other tile is mirrored, so the plants look less alike. The farthest ones are drawn first.
+function plantShapes(kind, index, place) {
+  const { spots, draw } = PLANT_ART[kind];
+  return spots.map(([x, y]) => place(index % 2 ? 100 - x : x, y))
+    .sort((a, b) => a[1] - b[1])
+    .map(([x, y], i) => draw(x, y, i + index)).join('');
+}
+
+export function plants(kind, index) {
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="plants">${
+    plantShapes(kind, index, (x, y) => [x, y])}</svg>`;
+}
+
+// The same plants standing on the diamond, which is the lower half of this picture.
+export function plantsIso(kind, index) {
+  return `<svg viewBox="0 -50 100 100" aria-hidden="true" class="plants">${
+    plantShapes(kind, index, (x, y) => [50 + (x - y) / 2, (x + y) / 4])}</svg>`;
 }
 
 // Deterministic tiny grass details so empty land feels lively without randomness.
