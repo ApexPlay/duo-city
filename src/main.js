@@ -5,7 +5,9 @@ import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
   act, advanceMonth, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, whenFinished,
 } from './game.js';
-import { meadow, menuDiorama, picture } from './art.js';
+import {
+  ISO, isoPicture, isoPoint, isoSlab, meadow, meadowIso, menuDiorama, picture,
+} from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const CITY_NAMES = ['Blue City', 'Red City'];
@@ -32,17 +34,20 @@ const SEASONS = [
 let state = null;
 let history = [];
 let tool = 'house';
+let view = 'iso';
 let focused = 0;
 let hovered = null;
 let fresh = []; // Tiles that just changed, which pop into view.
 let bounced = [];
 let carsKey = '';
+let barsHtml = '';
 let message = '';
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
 const drawn = []; // The HTML now inside each tile.
 
 $('menu-scene').innerHTML = menuDiorama();
+$('iso-slab').innerHTML = isoSlab(COLS, ROWS);
 
 const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   const tile = document.createElement('button');
@@ -60,7 +65,7 @@ const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   return tile;
 });
 $('map').addEventListener('pointerleave', () => setHovered(null));
-$('map').style.setProperty('--cols', COLS);
+$('game').style.setProperty('--cols', COLS);
 
 const toolButtons = TOOLS.map((id, i) => {
   const { name, cost } = BUILDINGS[id] ?? { name: 'Clear', cost: CLEAR_COST };
@@ -208,6 +213,15 @@ function undo() {
   render();
 }
 
+function toggleView() {
+  view = view === 'iso' ? 'flat' : 'iso';
+  const btn = $('view-toggle');
+  btn.textContent = view === 'iso' ? '2.5D' : 'Flat';
+  btn.setAttribute('aria-pressed', view === 'iso');
+  carsKey = '';
+  render();
+}
+
 function showPayoutPop(player, paid) {
   if (paid <= 0) return;
   const targets = [];
@@ -222,8 +236,14 @@ function showPayoutPop(player, paid) {
   const pop = document.createElement('span');
   pop.className = 'float-pop';
   pop.textContent = `+$${paid}`;
-  pop.style.left = `${((col + 0.5) / COLS) * 100}%`;
-  pop.style.top = `${((row + 0.35) / ROWS) * 100}%`;
+  if (view === 'iso') {
+    const pt = isoPoint(col + 0.5, row + 0.2);
+    pop.style.left = `${(pt.x / ISO.viewW) * 100}%`;
+    pop.style.top = `${(pt.y / ISO.viewH) * 100}%`;
+  } else {
+    pop.style.left = `${((col + 0.5) / COLS) * 100}%`;
+    pop.style.top = `${((row + 0.35) / ROWS) * 100}%`;
+  }
   pop.addEventListener('animationend', () => pop.remove());
   $('pops').append(pop);
 }
@@ -354,35 +374,70 @@ function onMapKey(event) {
 }
 
 function renderCars() {
-  const nextKey = state.tiles.map((t) => (t?.type === 'road' ? 'R' : '.')).join('');
+  const nextKey = `${view}:${state.tiles.map((t) => (t?.type === 'road' ? 'R' : '.')).join('')}`;
   if (nextKey === carsKey) return;
   carsKey = nextKey;
 
   const cars = [];
   const mainRow = Math.floor(ROWS / 2);
-  // 4 lively cars cruising the main highway in opposite lanes.
-  for (let i = 0; i < 4; i++) {
-    const rev = i % 2 === 1;
-    const laneY = ((mainRow + (rev ? 0.36 : 0.64)) / ROWS) * 100;
-    const dur = 9 + i * 2.2;
-    const delay = -(i * 3.1);
-    cars.push(
-      `<span class="car" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};top:${laneY}%;animation:${rev ? 'drive-x-rev' : 'drive-x'} ${dur}s linear ${delay}s infinite"></span>`,
-    );
-  }
-  // Extra vertical road columns spanning at least 4 tiles get a little commuter car too.
-  for (let col = 0; col < COLS; col++) {
-    let run = 0;
-    for (let row = 0; row < ROWS; row++) {
-      if (isRoad(row * COLS + col)) run++;
-    }
-    if (run >= 4) {
-      const rev = col % 2 === 1;
-      const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
-      const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+
+  if (view === 'iso') {
+    const pct = (c, r) => {
+      const p = isoPoint(c, r);
+      return [`${(p.x / ISO.viewW) * 100}%`, `${(p.y / ISO.viewH) * 100}%`];
+    };
+    for (let i = 0; i < 4; i++) {
+      const rev = i % 2 === 1;
+      const laneR = mainRow + (rev ? 0.36 : 0.64);
+      const [x0, y0] = pct(rev ? COLS + 0.05 : -0.05, laneR);
+      const [x1, y1] = pct(rev ? -0.05 : COLS + 0.05, laneR);
+      const dur = 9 + i * 2.2;
+      const delay = -(i * 3.1);
       cars.push(
-        `<span class="car car-v" style="--car-color:${color};left:${laneX}%;animation:${rev ? 'drive-y-rev' : 'drive-y'} ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+        `<span class="car car-iso" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:26.5deg;animation:drive-iso ${dur}s linear ${delay}s infinite"></span>`,
       );
+    }
+    for (let col = 0; col < COLS; col++) {
+      let run = 0;
+      for (let row = 0; row < ROWS; row++) {
+        if (isRoad(row * COLS + col)) run++;
+      }
+      if (run >= 4) {
+        const rev = col % 2 === 1;
+        const laneC = col + (rev ? 0.38 : 0.62);
+        const [x0, y0] = pct(laneC, rev ? ROWS + 0.05 : -0.05);
+        const [x1, y1] = pct(laneC, rev ? -0.05 : ROWS + 0.05);
+        const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+        cars.push(
+          `<span class="car car-iso" style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:-26.5deg;animation:drive-iso ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+        );
+      }
+    }
+  } else {
+    // 4 lively cars cruising the main highway in opposite lanes.
+    for (let i = 0; i < 4; i++) {
+      const rev = i % 2 === 1;
+      const laneY = ((mainRow + (rev ? 0.36 : 0.64)) / ROWS) * 100;
+      const dur = 9 + i * 2.2;
+      const delay = -(i * 3.1);
+      cars.push(
+        `<span class="car" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};top:${laneY}%;animation:${rev ? 'drive-x-rev' : 'drive-x'} ${dur}s linear ${delay}s infinite"></span>`,
+      );
+    }
+    // Extra vertical road columns spanning at least 4 tiles get a little commuter car too.
+    for (let col = 0; col < COLS; col++) {
+      let run = 0;
+      for (let row = 0; row < ROWS; row++) {
+        if (isRoad(row * COLS + col)) run++;
+      }
+      if (run >= 4) {
+        const rev = col % 2 === 1;
+        const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
+        const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+        cars.push(
+          `<span class="car car-v" style="--car-color:${color};left:${laneX}%;animation:${rev ? 'drive-y-rev' : 'drive-y'} ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+        );
+      }
     }
   }
   $('cars').innerHTML = cars.join('');
@@ -390,11 +445,13 @@ function renderCars() {
 
 function render() {
   $('game').dataset.player = state.current;
+  $('game').dataset.view = view;
   renderClock();
   // Setting the same text again would make screen readers repeat it every month.
   if ($('message').textContent !== message) $('message').textContent = message;
   renderPlayers();
   tiles.forEach(renderTile);
+  renderBars();
   renderProgress();
   renderCars();
   updateRangeHighlight();
@@ -482,17 +539,46 @@ function renderTile(element, index) {
   if (tile?.owner == null) delete element.dataset.player;
   else element.dataset.player = tile.owner;
 
-  const ground = tile ? '' : meadow(index);
+  if (view === 'iso') {
+    const pt = isoPoint(col, row);
+    element.style.left = `${((pt.x - ISO.tw / 2) / ISO.viewW) * 100}%`;
+    element.style.top = `${(pt.y / ISO.viewH) * 100}%`;
+    element.style.width = `${(ISO.tw / ISO.viewW) * 100}%`;
+    element.style.height = `${(ISO.th / ISO.viewH) * 100}%`;
+    element.style.zIndex = String(row + col + 2);
+  } else {
+    element.style.left = '';
+    element.style.top = '';
+    element.style.width = '';
+    element.style.height = '';
+    element.style.zIndex = '';
+  }
+
   const waiting = tile && !isBuilt(state, tile);
-  const art = tile ? picture(tile.type, links, homeSize(state, index)) : '';
-  const picked = waiting ? `<span class="site">
-      <span class="plan">${art}</span><span class="rising">${art}</span>
-    </span><span class="progress"><i></i><em></em></span>` : art;
+  const size = homeSize(state, index);
+  // Under construction: a faint plan of the building, with the finished part drawn over it.
+  const site = (plan, rising) => `<span class="site"><span class="plan">${plan}</span><span class="rising">${
+    rising}</span></span>`;
   const count = tile?.type === 'house' && !waiting ? `<b>${people}</b>` : '';
-  const ghost = allowed
-    ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${picture(tool, links, 4)}</span>`
-    : '';
-  const nextHtml = ground + picked + count + ghost;
+  let nextHtml;
+  if (view === 'iso') {
+    const ground = tile ? '' : meadowIso(index);
+    const art = tile ? isoPicture(tile.type, links, size) : { ground: '', sprite: '' };
+    const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
+    const ghostArt = allowed ? isoPicture(tool, links, 4) : null;
+    const ghost = allowed
+      ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
+      : '';
+    nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${count}${ghost}`;
+  } else {
+    const ground = tile ? '' : meadow(index);
+    const art = tile ? picture(tile.type, links, size) : '';
+    const picked = waiting ? site(art, art) : art;
+    const ghost = allowed
+      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${picture(tool, links, 4)}</span>`
+      : '';
+    nextHtml = ground + picked + count + ghost;
+  }
   // Redraw only real changes, so a new month does not interrupt a tap or replay an animation.
   if (drawn[index] !== nextHtml) {
     drawn[index] = nextHtml;
@@ -507,14 +593,33 @@ function renderTile(element, index) {
   element.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}: ${label}`);
 }
 
+// The bars have a layer of their own, so the tiles in front never cover them.
+function renderBars() {
+  const html = state.tiles.map((tile, index) => {
+    if (!tile || isBuilt(state, tile)) return '';
+    const col = index % COLS;
+    const row = Math.floor(index / COLS);
+    let [x, y] = [(col + 0.5) / COLS, (row + 1) / ROWS];
+    if (view === 'iso') {
+      const pt = isoPoint(col + 0.5, row + 0.5);
+      [x, y] = [pt.x / ISO.viewW, (pt.y + ISO.th * 0.45) / ISO.viewH];
+    }
+    return `<span class="progress" data-tile="${index}" data-player="${tile.owner}" style="left:${x * 100}%;top:${y * 100}%"><i></i><em></em></span>`;
+  }).join('');
+  if (html === barsHtml) return;
+  barsHtml = html;
+  $('progress').innerHTML = html;
+}
+
 // Runs many times a second, so it only touches tiles that are being built.
 function renderProgress() {
-  state.tiles.forEach((tile, index) => {
-    if (!tile || isBuilt(state, tile)) return;
-    const percent = Math.floor(progress(state, tile, monthMs / MONTH_MS) * 100);
+  for (const bar of $('progress').children) {
+    const index = Number(bar.dataset.tile);
+    const percent = Math.floor(progress(state, state.tiles[index], monthMs / MONTH_MS) * 100);
     tiles[index].style.setProperty('--done', `${percent}%`);
-    tiles[index].querySelector('.progress em').textContent = `${percent}%`;
-  });
+    bar.style.setProperty('--done', `${percent}%`);
+    bar.querySelector('em').textContent = `${percent}%`;
+  }
 }
 
 document.querySelectorAll('[data-mode]').forEach((button) => {
@@ -522,6 +627,7 @@ document.querySelectorAll('[data-mode]').forEach((button) => {
 });
 $('map').addEventListener('keydown', onMapKey);
 $('undo').addEventListener('click', undo);
+$('view-toggle').addEventListener('click', toggleView);
 $('quit').addEventListener('click', quit);
 $('dialog-cancel').addEventListener('click', () => $('dialog').close());
 document.addEventListener('keydown', (event) => {
