@@ -220,6 +220,44 @@ function school() {
     <path fill="var(--city)" d="M33.5 10.5l4.2 1.8-4.2 1.8z"/>`;
 }
 
+// The farm and the mine leave the front of the tile open, so the ground below stays in view.
+function farm() {
+  return `
+    <ellipse cx="20" cy="32" rx="16" ry="3.4" fill="#2c3327" opacity=".2"/>
+    <rect x="27" y="11" width="8" height="20.5" rx="1.4" fill="#d9dde0"/>
+    <rect x="31" y="11" width="4" height="20.5" rx="1.2" fill="#bfc5ca"/>
+    <path fill="var(--city)" d="M26.4 12.4a4.6 5.4 0 0 1 9.2 0z"/>
+    <path stroke="#9aa2a8" stroke-width=".8" d="M27 17.5h8M27 23.5h8"/>
+    <path fill="#b9503d" d="M5 31.5V18l5-6.5h8L23 18v13.5z"/>
+    <path fill="#000" opacity=".12" d="M14 11.5h4L23 18v13.5h-9z"/>
+    <path fill="var(--city)" d="M3.4 18.6 9.4 10h9.2l6 8.6-1.8 1.2-5.2-7.4h-7.2l-5.2 7.4z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M7.6 12.6 9.4 10h9.2l1.8 2.6c-2 .7-4-.2-6.4 0-2.3.2-4.4.7-6.4 0z"/>
+    <rect x="11.7" y="14.8" width="4.6" height="3.8" rx=".6" fill="#ffe6a0" stroke="#fff" stroke-width=".9"/>
+    <rect x="9.5" y="21.5" width="9" height="10" fill="#8f3a2b" stroke="#fff" stroke-width="1.1"/>
+    <path stroke="#fff" stroke-width="1" d="M9.5 21.5l9 10M18.5 21.5l-9 10"/>
+    <rect x="21.5" y="27.5" width="6.5" height="4.5" rx="1.6" fill="#e8c558"/>
+    <path stroke="#bd9732" stroke-width=".8" d="M23.5 27.6v4.3M26 27.6v4.3"/>`;
+}
+
+function mine() {
+  return `
+    <ellipse cx="20" cy="32" rx="16.5" ry="3.4" fill="#2c3327" opacity=".22"/>
+    <path fill="#a39a8c" d="M3.5 31.5 8 20l6-4.5L20 9l7.5 5 4.5 7 4.5 10.5z"/>
+    <path fill="#000" opacity=".12" d="M20 9l7.5 5 4.5 7 4.5 10.5H24z"/>
+    <path fill="#fff" opacity=".22" d="M8 20l6-4.5L20 9l-3 9-8 5z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M14 15.5 20 9l7.5 5c-1.8 1.3-3.5-.3-5.5.6-2.5 1.1-5 1.7-8 .9z"/>
+    <path fill="#3b3631" d="M12 31.5V24a7 6 0 0 1 14 0v7.5z"/>
+    <path fill="none" stroke="#8b6240" stroke-width="2.2" d="M12 31.5V21.5M26 31.5V21.5"/>
+    <rect x="9.5" y="19.2" width="19" height="3.2" rx=".8" fill="#a9784f"/>
+    <rect x="14" y="14.8" width="10" height="4" rx="1" fill="var(--city)"/>
+    <circle cx="19" cy="24.6" r="1.3" fill="#ffe188"/>
+    <path stroke="#7d8490" stroke-width="1" d="M14 33.5h22M16 31.8v2.6M21 31.8v2.6M26 31.8v2.6M31 31.8v2.6"/>
+    <path fill="var(--city)" d="M25.5 26h10l-1.4 6h-7.2z"/>
+    <path fill="#4a4642" d="M26 26l1.8-2.2 2.4-.9 2.2 1 2.6 2.1z"/>
+    <circle cx="28.3" cy="32.7" r="1.4" fill="#4b4f58"/>
+    <circle cx="33" cy="32.7" r="1.4" fill="#4b4f58"/>`;
+}
+
 function clearIcon() {
   return `
     <circle cx="20" cy="20" r="14" fill="#f7dfd6" stroke="#c85c3f" stroke-width="2"/>
@@ -234,6 +272,8 @@ const PICTURES = {
   factory,
   park,
   school,
+  farm,
+  mine,
   clear: clearIcon,
 };
 
@@ -263,6 +303,52 @@ export function picture(type, links = [false, true, false, true], people = 4) {
   else if (type === 'house') shapes = housePicture(people);
   else shapes = PICTURES[type]();
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${shapes}</svg>`;
+}
+
+// Patches in the ground, as [x, y] spots on a 100 by 100 tile seen from above.
+// Crops are rows of plants, coal is round and dark, iron is pointed and rusty with a shine.
+const PATCH_SPOTS = [[22, 30], [50, 22], [76, 32], [34, 56], [64, 54], [22, 78], [50, 80], [79, 76]];
+
+const PATCHES = {
+  crops: {
+    soil: '#b58a55',
+    draw: (x, y) => `
+      <path stroke="#5f8f34" stroke-width="1.6" stroke-linecap="round" d="M${x} ${y + 4}v-8"/>
+      <ellipse cx="${x}" cy="${y - 5}" rx="2" ry="3.4" fill="#f2cc4d"/>
+      <path fill="none" stroke="#6fa53d" stroke-width="1.5" stroke-linecap="round" d="M${x - 3.5} ${y}l3.5 3 3.5-3"/>`,
+  },
+  coal: {
+    soil: '#8d8a80',
+    draw: (x, y) => `
+      <circle cx="${x}" cy="${y}" r="4.6" fill="#2f3136"/>
+      <circle cx="${x + 4.5}" cy="${y + 1.5}" r="3.2" fill="#43464d"/>
+      <circle cx="${x - 1.5}" cy="${y - 1.6}" r="1.2" fill="#8f949e"/>`,
+  },
+  iron: {
+    soil: '#c9ab8c',
+    draw: (x, y) => `
+      <path fill="#b4592c" d="M${x - 6} ${y + 4}l3-8 4-2 5 10z"/>
+      <path fill="#8a3f1d" d="M${x + 1} ${y - 6}l5 10h-5z"/>
+      <path fill="#fff" d="M${x - 2} ${y - 4}l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/>`,
+  },
+};
+
+export function land(kind) {
+  const { soil, draw } = PATCHES[kind];
+  const spots = PATCH_SPOTS.map(([x, y]) => draw(x, y)).join('');
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="meadow-deco">
+    <rect x="4" y="4" width="92" height="92" rx="16" fill="${soil}"/>${spots}</svg>`;
+}
+
+// The same patch laid on the diamond. The things in it stay upright.
+export function landIso(kind) {
+  const { soil, draw } = PATCHES[kind];
+  const spots = PATCH_SPOTS
+    .map(([x, y]) => [50 + (x - y) / 2, (x + y) / 4])
+    .sort((a, b) => a[1] - b[1])
+    .map(([x, y]) => draw(x, y)).join('');
+  return `<svg viewBox="0 0 100 50" aria-hidden="true" class="meadow-deco">
+    <polygon points="50,3 94,25 50,47 6,25" fill="${soil}" stroke="${soil}" stroke-width="3" stroke-linejoin="round"/>${spots}</svg>`;
 }
 
 // Deterministic tiny grass details so empty land feels lively without randomness.

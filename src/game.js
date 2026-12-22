@@ -29,8 +29,22 @@ export const BUILDINGS = {
   factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
   park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people.' },
   school: { name: 'School', cost: 90, months: 5, jobs: 2, pay: 4, help: '2 jobs ($4/yr). Homes nearby gain 1 person.' },
+  farm: { name: 'Farm', cost: 60, months: 3, jobs: 4, pay: 6, on: ['crops'], help: 'Goes on crops. 4 jobs that pay $6 a year each.' },
+  mine: { name: 'Mine', cost: 70, months: 5, jobs: 4, pay: 5, on: ['coal', 'iron'], help: 'Goes on coal or iron. 4 jobs that pay $5 a year each. A coal mine and an iron mine together earn a factory $60 a year extra.' },
 };
 export const CLEAR_COST = 10;
+
+// Patches of land that only one kind of building fits on. sizes: tiles in each patch.
+// There are two of each, so both players can find some.
+export const LAND = {
+  crops: { name: 'Crops', sizes: [3, 2], hint: 'Crops grow here. A farm fits on them.' },
+  coal: { name: 'Coal', sizes: [2, 2], hint: 'There is coal here. A mine fits on it.' },
+  iron: { name: 'Iron', sizes: [2, 2], hint: 'There is iron here. A mine fits on it.' },
+};
+// Patches are at least this many tiles from the main road.
+export const PATCH_DISTANCE = 3;
+// Extra yearly money for a factory that gets coal from one mine and iron from another.
+export const SUPPLY_BONUS = 60;
 
 const HOME_BASE = 4;
 const HOME_SWING = 2;
@@ -41,10 +55,68 @@ const TAX_PER_PERSON = 2;
 // Solo star goals, in points.
 export const STAR_GOALS = [300, 600, 900];
 
-export function newGame(mode) {
+const mainRoad = Math.floor(ROWS / 2);
+
+// Small repeatable number generator (mulberry32): the same seed always gives the same map.
+function generator(seed) {
+  let a = seed >>> 0;
+  return (below) => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) % below;
+  };
+}
+
+// Lays out the patches of crops, coal and iron. Two patches of the same kind never touch.
+export function makeLand(seed) {
+  const pick = generator(seed);
+  let land;
+  do land = scatterPatches(pick); while (!allReachable(land));
+  return land;
+}
+
+function scatterPatches(pick) {
+  const farFromRoad = (index) => Math.abs(Math.floor(index / COLS) - mainRoad) >= PATCH_DISTANCE;
+  const land = Array(COLS * ROWS).fill(null);
+  for (const [kind, { sizes }] of Object.entries(LAND)) {
+    const open = (index) => farFromRoad(index) && !land[index]
+      && !neighbors(index).some((n) => land[n] === kind);
+    for (const size of sizes) {
+      let patch = [];
+      while (patch.length < size) {
+        // Start again somewhere else whenever a patch has no room to grow.
+        const from = patch.length ? patch.flatMap(neighbors) : land.map((_, index) => index);
+        const spots = from.filter((index) => open(index) && !patch.includes(index));
+        if (spots.length) patch.push(spots[pick(spots.length)]);
+        else patch = [];
+      }
+      for (const index of patch) land[index] = kind;
+    }
+  }
+  return land;
+}
+
+// Roads can't cross patches, so check that a road can get next to every tile of every patch.
+function allReachable(land) {
+  const queue = [mainRoad * COLS];
+  const reached = new Set(queue);
+  for (const index of queue) {
+    if (land[index]) continue;
+    for (const next of neighbors(index)) {
+      if (!reached.has(next)) {
+        reached.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return land.every((kind, index) => !kind || reached.has(index));
+}
+
+// Without a seed the land is all empty grass.
+export function newGame(mode, seed = null) {
   const { players } = MODES[mode];
   const tiles = Array(COLS * ROWS).fill(null);
-  const mainRoad = Math.floor(ROWS / 2);
   for (let col = 0; col < COLS; col++) {
     tiles[mainRoad * COLS + col] = { type: 'road', owner: null };
   }
@@ -58,6 +130,8 @@ export function newGame(mode) {
     // Pay too small to make a whole dollar yet, in twelfths of a dollar.
     change: Array(players).fill(0),
     tiles,
+    // What is in the ground. It stays there under a building.
+    land: seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed),
     over: false,
   };
 }
@@ -119,30 +193,38 @@ export function residents(state, index) {
   return tile?.type === 'house' && isBuilt(state, tile) ? homeSize(state, index) : 0;
 }
 
+// Working coal and iron mines on the whole map, and how many of this player's factories get both.
+// Cities share what they mine: each pair of mines supplies one factory in every city.
+export function supply(state, player) {
+  const count = (type, matches) => state.tiles
+    .filter((tile, index) => tile?.type === type && isBuilt(state, tile) && matches(tile, index)).length;
+  const coal = count('mine', (_, index) => state.land[index] === 'coal');
+  const iron = count('mine', (_, index) => state.land[index] === 'iron');
+  const factories = count('factory', (tile) => tile.owner === player);
+  return { coal, iron, supplied: Math.min(coal, iron, factories) };
+}
+
+// Better paid jobs fill up first.
+const WORKPLACES = Object.values(BUILDINGS).filter(({ jobs }) => jobs).sort((a, b) => b.pay - a.pay);
+
 export function stats(state, player) {
   let people = 0;
-  let shopJobs = 0;
-  let factoryJobs = 0;
-  let schoolJobs = 0;
+  const open = new Map(WORKPLACES.map((building) => [building, 0]));
   state.tiles.forEach((tile, index) => {
     if (tile?.owner !== player || !isBuilt(state, tile)) return;
-    if (tile.type === 'house') people += residents(state, index);
-    if (tile.type === 'shop') shopJobs += BUILDINGS.shop.jobs;
-    if (tile.type === 'factory') factoryJobs += BUILDINGS.factory.jobs;
-    if (tile.type === 'school') schoolJobs += BUILDINGS.school.jobs;
+    people += residents(state, index);
+    const building = BUILDINGS[tile.type];
+    if (building.jobs) open.set(building, open.get(building) + building.jobs);
   });
-  const jobs = shopJobs + factoryJobs + schoolJobs;
-  const workers = Math.min(people, jobs);
-  // Better paid jobs fill up first: shop ($7), factory ($5), school ($4).
-  const shopWorkers = Math.min(workers, shopJobs);
-  const afterShops = workers - shopWorkers;
-  const factoryWorkers = Math.min(afterShops, factoryJobs);
-  const schoolWorkers = afterShops - factoryWorkers;
-  const income =
-    people * TAX_PER_PERSON +
-    shopWorkers * BUILDINGS.shop.pay +
-    factoryWorkers * BUILDINGS.factory.pay +
-    schoolWorkers * BUILDINGS.school.pay;
+  let jobs = 0;
+  let workers = 0;
+  let income = people * TAX_PER_PERSON + supply(state, player).supplied * SUPPLY_BONUS;
+  for (const [{ pay }, count] of open) {
+    const hired = Math.min(people - workers, count);
+    jobs += count;
+    workers += hired;
+    income += hired * pay;
+  }
   return { people, jobs, workers, income, score: people * 10 + workers * 5 };
 }
 
@@ -188,8 +270,13 @@ export function problemWith(state, tool, index) {
   const building = BUILDINGS[tool];
   if (!building) return 'Pick something to build first.';
   if (tile) return 'That spot is taken.';
+  const kind = state.land[index];
+  if (building.on && !building.on.includes(kind)) {
+    return tool === 'farm' ? 'Farms go on crops.' : 'Mines go on coal or iron.';
+  }
+  if (kind && !building.on) return LAND[kind].hint;
   if (!neighbors(index).some((n) => state.tiles[n]?.type === 'road')) {
-    return 'Build next to a road.';
+    return building.on ? 'Build a road to this patch first.' : 'Build next to a road.';
   }
   if (!canAfford(state, tool)) return `You need $${building.cost} for that.`;
   return null;

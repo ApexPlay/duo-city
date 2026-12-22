@@ -2,11 +2,11 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
-  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, whenFinished,
+  BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, LAND, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS,
+  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, monthsLeft, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
 } from './game.js';
 import {
-  ISO, isoPicture, isoPoint, isoSlab, meadow, meadowIso, menuDiorama, picture,
+  ISO, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, picture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
@@ -92,7 +92,7 @@ const monthMarks = MONTHS.map((name) => {
 });
 
 function start(mode) {
-  state = newGame(mode);
+  state = newGame(mode, Math.floor(Math.random() * 2 ** 32));
   monthMs = 0;
   history = [];
   tool = 'house';
@@ -241,7 +241,7 @@ function showPayoutPop(player, paid) {
   if (paid <= 0) return;
   const targets = [];
   state.tiles.forEach((tile, idx) => {
-    if (tile?.owner === player && ['house', 'shop', 'factory'].includes(tile.type)) {
+    if (tile?.owner === player && (tile.type === 'house' || BUILDINGS[tile.type].jobs)) {
       targets.push(idx);
     }
   });
@@ -325,10 +325,14 @@ function describeOpenings(before) {
     const names = fresh
       .filter((index) => state.tiles[index].owner === player)
       .map((index) => BUILDINGS[state.tiles[index].type].name.toLowerCase());
-    if (!names.length) return '';
+    const more = supply(state, player).supplied - supply(before, player).supplied;
+    // Mines are shared, so a city can get this bonus from what the other one opened.
+    const bonus = more > 0 ? `Coal and iron now reach ${state.mode === 'duo' ? `${CITY_NAMES[player]}'s` : 'your'} factory: +$${more * SUPPLY_BONUS} a year!` : '';
+    if (!names.length) return bonus;
     const whose = state.mode === 'duo' ? `${CITY_NAMES[player]}'s` : 'Your';
     const what = names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are`;
-    return `${whose} ${what} ready${describeChange(stats(before, player), stats(state, player))}.`;
+    const ready = `${whose} ${what} ready${describeChange(stats(before, player), stats(state, player))}.`;
+    return bonus ? `${ready} ${bonus}` : ready;
   }).filter(Boolean).join(' ');
 }
 
@@ -407,11 +411,25 @@ function vehicleAttrs(spot, classes, cab) {
   return `class="car ${classes} cab-${cab}${semis.get(spot) ? ' semi' : ''}" data-spot="${spot}"`;
 }
 
-// Each trip ends off the map, so that is where the next car or semi-truck is picked.
+// Vehicles are faded out at the end of each trip, so that is when the next car or semi-truck is picked.
 function onTripEnd(event) {
   const { spot } = event.target.dataset;
   semis.set(spot, rollSemi());
   event.target.classList.toggle('semi', semis.get(spot));
+}
+
+function roadSegments(length, hasRoad) {
+  const segs = [];
+  let start = -1;
+  for (let i = 0; i <= length; i++) {
+    if (i < length && hasRoad(i)) {
+      if (start === -1) start = i;
+    } else if (start !== -1) {
+      segs.push([start, i - 1]);
+      start = -1;
+    }
+  }
+  return segs;
 }
 
 function renderCars() {
@@ -422,64 +440,90 @@ function renderCars() {
   const cars = [];
   const mainRow = Math.floor(ROWS / 2);
 
+  // Find contiguous horizontal runs (main road plus any player-built horizontal streets >= 3 tiles).
+  const hRuns = [];
+  for (let row = 0; row < ROWS; row++) {
+    for (const [c0, c1] of roadSegments(COLS, (c) => isRoad(row * COLS + c))) {
+      const len = c1 - c0 + 1;
+      if (row === mainRow ? len >= 2 : len >= 3) hRuns.push([row, c0, c1]);
+    }
+  }
+  // Find contiguous vertical runs >= 3 tiles.
+  const vRuns = [];
+  for (let col = 0; col < COLS; col++) {
+    for (const [r0, r1] of roadSegments(ROWS, (r) => isRoad(r * COLS + col))) {
+      if (r1 - r0 + 1 >= 3) vRuns.push([col, r0, r1]);
+    }
+  }
+
   if (view === 'iso') {
     const pct = (c, r) => {
       const p = isoPoint(c, r);
       return [`${(p.x / ISO.viewW) * 100}%`, `${(p.y / ISO.viewH) * 100}%`];
     };
-    for (let i = 0; i < 4; i++) {
-      const rev = i % 2 === 1;
-      const laneR = mainRow + (rev ? 0.36 : 0.64);
-      const [x0, y0] = pct(rev ? COLS + 0.05 : -0.05, laneR);
-      const [x1, y1] = pct(rev ? -0.05 : COLS + 0.05, laneR);
-      const dur = 9 + i * 2.2;
-      const delay = -(i * 3.1);
-      cars.push(
-        `<span ${vehicleAttrs(`main-${i}`, 'car-iso', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:26.5deg;animation:drive-iso ${dur}s linear ${delay}s infinite"></span>`,
-      );
-    }
-    for (let col = 0; col < COLS; col++) {
-      let run = 0;
-      for (let row = 0; row < ROWS; row++) {
-        if (isRoad(row * COLS + col)) run++;
-      }
-      if (run >= 4) {
-        const rev = col % 2 === 1;
-        const laneC = col + (rev ? 0.38 : 0.62);
-        const [x0, y0] = pct(laneC, rev ? ROWS + 0.05 : -0.05);
-        const [x1, y1] = pct(laneC, rev ? -0.05 : ROWS + 0.05);
-        const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+    hRuns.forEach(([row, c0, c1]) => {
+      const count = row === mainRow ? 4 : 1;
+      const startC = c0 === 0 ? -0.05 : c0 + 0.25;
+      const endC = c1 === COLS - 1 ? COLS + 0.05 : c1 + 0.75;
+      const span = Math.max(2, endC - startC);
+      for (let i = 0; i < count; i++) {
+        const rev = (i + row) % 2 === 1;
+        const laneR = row + (rev ? 0.36 : 0.64);
+        const [x0, y0] = pct(rev ? endC : startC, laneR);
+        const [x1, y1] = pct(rev ? startC : endC, laneR);
+        const dur = (span / COLS) * (9 + i * 2.1);
+        const delay = -(i * 2.6 + row * 0.9);
         cars.push(
-          `<span ${vehicleAttrs(`col-${col}`, 'car-iso', rev ? 'right' : 'left')} style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:-26.5deg;animation:drive-iso ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+          `<span ${vehicleAttrs(`row-${row}-${c0}-${i}`, 'car-iso', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
         );
       }
-    }
+    });
+    vRuns.forEach(([col, r0, r1]) => {
+      const startR = r0 === 0 ? -0.05 : r0 + 0.25;
+      const endR = r1 === ROWS - 1 ? ROWS + 0.05 : r1 + 0.75;
+      const span = Math.max(2, endR - startR);
+      const rev = col % 2 === 1;
+      const laneC = col + (rev ? 0.38 : 0.62);
+      const [x0, y0] = pct(laneC, rev ? endR : startR);
+      const [x1, y1] = pct(laneC, rev ? startR : endR);
+      const dur = (span / ROWS) * (9 + (col % 3) * 1.8);
+      const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+      cars.push(
+        `<span ${vehicleAttrs(`col-${col}-${r0}`, 'car-iso', rev ? 'right' : 'left')} style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:-26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
+      );
+    });
   } else {
-    // 4 lively cars cruising the main highway in opposite lanes.
-    for (let i = 0; i < 4; i++) {
-      const rev = i % 2 === 1;
-      const laneY = ((mainRow + (rev ? 0.36 : 0.64)) / ROWS) * 100;
-      const dur = 9 + i * 2.2;
-      const delay = -(i * 3.1);
-      cars.push(
-        `<span ${vehicleAttrs(`main-${i}`, 'car-h', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};top:${laneY}%;animation:${rev ? 'drive-x-rev' : 'drive-x'} ${dur}s linear ${delay}s infinite"></span>`,
-      );
-    }
-    // Extra vertical road columns spanning at least 4 tiles get a little commuter car too.
-    for (let col = 0; col < COLS; col++) {
-      let run = 0;
-      for (let row = 0; row < ROWS; row++) {
-        if (isRoad(row * COLS + col)) run++;
-      }
-      if (run >= 4) {
-        const rev = col % 2 === 1;
-        const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
-        const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+    hRuns.forEach(([row, c0, c1]) => {
+      const count = row === mainRow ? 4 : 1;
+      const startC = c0 === 0 ? -0.02 : c0 + 0.25;
+      const endC = c1 === COLS - 1 ? COLS + 0.02 : c1 + 0.75;
+      const sPct = `${(startC / COLS) * 100}%`;
+      const ePct = `${(endC / COLS) * 100}%`;
+      const span = Math.max(2, endC - startC);
+      for (let i = 0; i < count; i++) {
+        const rev = (i + row) % 2 === 1;
+        const laneY = ((row + (rev ? 0.36 : 0.64)) / ROWS) * 100;
+        const dur = (span / COLS) * (9 + i * 2.1);
+        const delay = -(i * 2.6 + row * 0.9);
         cars.push(
-          `<span ${vehicleAttrs(`col-${col}`, 'car-v', rev ? 'top' : 'bottom')} style="--car-color:${color};left:${laneX}%;animation:${rev ? 'drive-y-rev' : 'drive-y'} ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+          `<span ${vehicleAttrs(`row-${row}-${c0}-${i}`, 'car-h', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};top:${laneY}%;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-x ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
         );
       }
-    }
+    });
+    vRuns.forEach(([col, r0, r1]) => {
+      const startR = r0 === 0 ? -0.02 : r0 + 0.25;
+      const endR = r1 === ROWS - 1 ? ROWS + 0.02 : r1 + 0.75;
+      const sPct = `${(startR / ROWS) * 100}%`;
+      const ePct = `${(endR / ROWS) * 100}%`;
+      const span = Math.max(2, endR - startR);
+      const rev = col % 2 === 1;
+      const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
+      const dur = (span / ROWS) * (9 + (col % 3) * 1.8);
+      const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+      cars.push(
+        `<span ${vehicleAttrs(`col-${col}-${r0}`, 'car-v', rev ? 'top' : 'bottom')} style="--car-color:${color};left:${laneX}%;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-y ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
+      );
+    });
   }
   $('cars').innerHTML = cars.join('');
 }
@@ -542,6 +586,10 @@ function renderClock() {
 function renderPlayers() {
   $('players').innerHTML = state.money.map((money, player) => {
     const { people, jobs, income, score } = stats(state, player);
+    const { coal, iron, supplied } = supply(state, player);
+    const mines = coal + iron
+      ? `<p class="mines-row">${state.mode === 'duo' ? 'Shared mines' : 'Mines'}: ${coal} coal, ${iron} iron${supplied ? ` <strong>+$${supplied * SUPPLY_BONUS}/year</strong>` : ''}</p>`
+      : '';
     const active = player === state.current && !state.over;
     const name = state.mode === 'duo' ? CITY_NAMES[player] : 'Your city';
     const tag = active ? (state.mode === 'duo' ? 'Your turn' : 'Building') : state.over ? 'Finished' : 'Waiting';
@@ -566,7 +614,7 @@ function renderPlayers() {
           <div><dt>People</dt><dd>${people}</dd></div>
           <div><dt>Jobs</dt><dd>${jobs}</dd></div>
           <div><dt>Points</dt><dd>${score}</dd></div>
-        </dl>
+        </dl>${mines}
       </section>`;
   }).join('');
 }
@@ -616,6 +664,7 @@ function renderTile(element, index) {
     element.style.zIndex = '';
   }
 
+  const kind = state.land[index];
   const waiting = tile && !isBuilt(state, tile);
   const size = homeSize(state, index);
   // Under construction: a faint plan of the building, with the finished part drawn over it.
@@ -624,7 +673,7 @@ function renderTile(element, index) {
   const count = tile?.type === 'house' && !waiting ? `<b>${people}</b>` : '';
   let nextHtml;
   if (view === 'iso') {
-    const ground = tile ? '' : meadowIso(index);
+    const ground = kind ? landIso(kind) : tile ? '' : meadowIso(index);
     const art = tile ? isoPicture(tile.type, links, size) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
     const ghostArt = allowed ? isoPicture(tool, links, 4) : null;
@@ -633,7 +682,7 @@ function renderTile(element, index) {
       : '';
     nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${count}${ghost}`;
   } else {
-    const ground = tile ? '' : meadow(index);
+    const ground = kind ? land(kind) : tile ? '' : meadow(index);
     const art = tile ? picture(tile.type, links, size) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = allowed
@@ -647,7 +696,8 @@ function renderTile(element, index) {
     element.innerHTML = nextHtml;
   }
 
-  let label = tile ? BUILDINGS[tile.type].name : 'Empty land';
+  let label = tile ? BUILDINGS[tile.type].name : kind ? LAND[kind].name : 'Empty land';
+  if (tile && kind) label += ` on ${LAND[kind].name.toLowerCase()}`;
   if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
   else if (tile?.type === 'house') label += `, ${people} people`;
   if (tile?.owner != null && state.mode === 'duo') label += `, ${CITY_NAMES[tile.owner]}`;
