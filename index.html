@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duo City</title>
+  <meta name="description" content="Build a little city on your own, or share the map with a friend.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <main id="menu" class="menu">
+    <h1>Duo City</h1>
+    <p class="lede">One map, a handful of roads, and room for a whole town.</p>
+    <div class="modes">
+      <button type="button" class="mode" data-mode="solo">
+        <strong>1 player</strong>
+        <span>Grow a town for 20 years and earn up to 3 stars.</span>
+      </button>
+      <button type="button" class="mode" data-mode="duo">
+        <strong>2 players</strong>
+        <span>Take turns on this screen. The bigger city after 12 years wins.</span>
+      </button>
+    </div>
+    <section class="rules" aria-label="How to play">
+      <p>Build up to 3 things a year, always next to a road.</p>
+      <p>Homes bring people. Shops and factories give them jobs. Both earn money when the year ends.</p>
+      <p>Parks help every home nearby, and factories bother them, even across city lines.</p>
+    </section>
+  </main>
+
+  <main id="game" class="game" hidden>
+    <header class="bar">
+      <h1>Duo City</h1>
+      <p id="year"></p>
+      <button type="button" id="quit" class="quiet">New game</button>
+    </header>
+    <div id="players" class="players"></div>
+    <div id="map" class="map" role="group" aria-label="City map. Use the arrow keys to move around."></div>
+    <div class="panel">
+      <p id="message" class="message" role="status"></p>
+      <div id="tools" class="tools" role="group" aria-label="Things to build"></div>
+      <div class="turn">
+        <button type="button" id="undo" class="quiet">Undo</button>
+        <button type="button" id="end" class="primary">End year</button>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2>
+    <div id="dialog-body"></div>
+    <div class="dialog-actions">
+      <button type="button" id="dialog-cancel" class="quiet"></button>
+      <button type="button" id="dialog-ok" class="primary"></button>
+    </div>
+  </dialog>
+</body>
+</html>

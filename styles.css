@@ -1,0 +1,107 @@
+:root {
+  --ink: #2c3327;
+  --soft: #5d6656;
+  --page: #e9f0dc;
+  --card: #fdfef8;
+  --line: #c4d0b2;
+  --grass: #a9cf8d;
+  --grass-dark: #96c079;
+  --blue: #2458b8;
+  --red: #c9471f;
+  --city: var(--blue);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.45 ui-rounded, "SF Pro Rounded", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+}
+
+h1, h2, p, dl, dd { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; opacity: .5; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+[data-player="0"] { --city: var(--blue); }
+[data-player="1"] { --city: var(--red); }
+
+/* Menu */
+.menu { max-width: 40rem; margin: 0 auto; padding: clamp(2rem, 10vh, 6rem) 1.25rem 2rem; }
+.menu h1 { font-size: clamp(3rem, 14vw, 5.5rem); line-height: 1; letter-spacing: -.03em; }
+.lede { margin-top: .75rem; font-size: 1.2rem; color: var(--soft); }
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin: 2rem 0; }
+.mode { padding: 1.25rem; border: 0; border-radius: 14px; background: var(--blue); color: #fff; text-align: left; }
+.mode[data-mode="duo"] { background: var(--red); }
+.mode strong { display: block; font-size: 1.5rem; }
+.mode:hover { filter: brightness(1.08); }
+.rules { display: grid; gap: .5rem; color: var(--soft); }
+
+/* Game: one column on phones, map beside the controls on wide screens */
+.game { max-width: 34rem; margin: 0 auto; padding: .5rem .75rem; display: grid; gap: .6rem; }
+.bar { display: flex; align-items: center; gap: .75rem; }
+.bar h1 { font-size: 1.25rem; }
+.bar p { margin-right: auto; color: var(--soft); }
+.bar .quiet { padding: .3rem .75rem; }
+
+.players { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
+.player { padding: .6rem .75rem; border-radius: 12px; background: var(--card); border: 2px solid var(--line); }
+.player[data-active] { border-color: var(--city); }
+.player h2 { font-size: 1rem; color: var(--city); }
+.builds { font-size: .85rem; color: var(--soft); }
+.player dl { display: grid; gap: 0 1.5rem; margin-top: .25rem; line-height: 1.3; }
+.player:only-child dl { grid-template-columns: 1fr 1fr; }
+.player dl div { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: .4rem; }
+.player dt { font-size: .85rem; color: var(--soft); }
+.player dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+.player dd small { font-weight: 400; color: var(--soft); }
+
+.map { display: grid; grid-template-columns: repeat(var(--cols), 1fr); border-radius: 12px; overflow: hidden; background: var(--grass); }
+.tile { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: var(--grass); box-shadow: inset 0 0 0 .5px var(--grass-dark); }
+.tile svg { display: block; width: 100%; height: 100%; }
+/* Red City also has striped ground, so color is not the only clue to who owns what. */
+.tile[data-player="1"] { background: repeating-linear-gradient(45deg, var(--grass) 0 4px, #c3dfa9 4px 8px); }
+.tile.allowed { background: #d3ebb4; }
+.tile.allowed:hover { background: #f0f8d8; }
+.tile:focus-visible { outline-offset: -3px; z-index: 1; }
+.tile b { position: absolute; right: 1px; bottom: 1px; min-width: 1.3em; border-radius: 5px; background: var(--city); color: #fff; font-size: .7rem; line-height: 1.3; }
+
+.panel { display: grid; gap: .6rem; align-content: start; }
+.message { min-height: 2.6em; display: flex; align-items: center; line-height: 1.3; }
+.tools { display: grid; grid-template-columns: repeat(6, 1fr); gap: .35rem; }
+.tool { padding: .35rem .1rem; border: 2px solid var(--line); border-radius: 10px; background: var(--card); line-height: 1.2; }
+.tool svg { width: 2rem; height: 2rem; }
+.tool span, .tool small { display: block; font-size: .8rem; }
+.tool small { color: var(--soft); }
+.tool[aria-pressed="true"] { border-color: var(--city); background: #fff; box-shadow: inset 0 0 0 1px var(--city); }
+
+.turn { display: flex; gap: .5rem; }
+.primary, .quiet { padding: .65rem 1rem; border-radius: 10px; border: 2px solid transparent; font-weight: 700; }
+.primary { background: var(--city); color: #fff; }
+.turn .primary { flex: 1; }
+.quiet { background: none; border-color: var(--line); }
+
+dialog { max-width: 22rem; padding: 1.5rem; border: 0; border-radius: 16px; background: var(--card); color: var(--ink); }
+dialog::backdrop { background: rgb(44 51 39 / .5); }
+#dialog-body { margin: .75rem 0 1.25rem; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.stars { font-size: 2.75rem; line-height: 1.1; color: var(--line); }
+.stars .won { color: #e0a100; }
+
+@media (min-width: 56rem) {
+  .game {
+    max-width: min(76rem, calc((100vh - 5.5rem) * 1.25 + 23rem));
+    grid-template-columns: 1fr 20rem;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 1.25rem;
+    padding: 1rem;
+  }
+  .bar { grid-column: 1 / -1; }
+  .map { grid-column: 1; grid-row: 2 / 4; align-self: start; }
+  .players { grid-auto-flow: row; }
+  .tools { grid-template-columns: repeat(3, 1fr); }
+}

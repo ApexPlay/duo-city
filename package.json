@@ -1,0 +1,13 @@
+{
+  "name": "duo-city",
+  "version": "0.1.0",
+  "description": "A small, family-friendly city building game for 1 or 2 players.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check.mjs && npm test"
+  }
+}

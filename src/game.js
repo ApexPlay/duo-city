@@ -1,0 +1,159 @@
+// The rules of Duo City. Pure functions only: no DOM, no timers, no randomness.
+// Every action returns { ok, state } or { ok: false, reason } and never changes
+// the state it was given, which is what makes undo and testing simple.
+
+export const COLS = 10;
+export const ROWS = 8;
+export const BUILDS_PER_TURN = 3;
+export const EFFECT_RANGE = 2;
+export const START_MONEY = 200;
+// Makes up for going second. In simulated games $0 favors player 1 and $40 favors player 2.
+export const SECOND_PLAYER_BONUS = 20;
+
+export const MODES = {
+  solo: { players: 1, years: 20 },
+  duo: { players: 2, years: 12 },
+};
+
+export const BUILDINGS = {
+  road: { name: 'Road', cost: 10, help: 'Connects new land. Shared by everyone.' },
+  house: { name: 'House', cost: 50, help: 'Home for 4. Likes parks, dislikes factories.' },
+  shop: { name: 'Shop', cost: 80, jobs: 3, pay: 7, help: '3 jobs that pay $7 each.' },
+  factory: { name: 'Factory', cost: 100, jobs: 6, pay: 5, help: '6 jobs that pay $5 each. Homes nearby lose 2 people.' },
+  park: { name: 'Park', cost: 40, help: 'Homes nearby gain 2 people.' },
+};
+export const CLEAR_COST = 10;
+
+const HOME_BASE = 4;
+const HOME_SWING = 2;
+const MAX_EFFECTS = 2;
+const TAX_PER_PERSON = 2;
+
+// Solo star goals, in points.
+export const STAR_GOALS = [300, 600, 900];
+
+export function newGame(mode) {
+  const { players } = MODES[mode];
+  const tiles = Array(COLS * ROWS).fill(null);
+  const mainRoad = Math.floor(ROWS / 2);
+  for (let col = 0; col < COLS; col++) {
+    tiles[mainRoad * COLS + col] = { type: 'road', owner: null };
+  }
+  return {
+    mode,
+    year: 1,
+    current: 0,
+    buildsLeft: BUILDS_PER_TURN,
+    money: Array.from({ length: players }, (_, i) => START_MONEY + i * SECOND_PLAYER_BONUS),
+    tiles,
+    over: false,
+  };
+}
+
+export function neighbors(index) {
+  const col = index % COLS;
+  const row = Math.floor(index / COLS);
+  const found = [];
+  if (row > 0) found.push(index - COLS);
+  if (col < COLS - 1) found.push(index + 1);
+  if (row < ROWS - 1) found.push(index + COLS);
+  if (col > 0) found.push(index - 1);
+  return found;
+}
+
+function countNearby(tiles, index, type) {
+  const col = index % COLS;
+  const row = Math.floor(index / COLS);
+  let count = 0;
+  for (let r = Math.max(0, row - EFFECT_RANGE); r <= Math.min(ROWS - 1, row + EFFECT_RANGE); r++) {
+    for (let c = Math.max(0, col - EFFECT_RANGE); c <= Math.min(COLS - 1, col + EFFECT_RANGE); c++) {
+      if (tiles[r * COLS + c]?.type === type) count++;
+    }
+  }
+  return count;
+}
+
+export function residents(state, index) {
+  if (state.tiles[index]?.type !== 'house') return 0;
+  const parks = Math.min(MAX_EFFECTS, countNearby(state.tiles, index, 'park'));
+  const factories = Math.min(MAX_EFFECTS, countNearby(state.tiles, index, 'factory'));
+  return HOME_BASE + HOME_SWING * (parks - factories);
+}
+
+export function stats(state, player) {
+  let people = 0;
+  let shopJobs = 0;
+  let factoryJobs = 0;
+  state.tiles.forEach((tile, index) => {
+    if (tile?.owner !== player) return;
+    if (tile.type === 'house') people += residents(state, index);
+    if (tile.type === 'shop') shopJobs += BUILDINGS.shop.jobs;
+    if (tile.type === 'factory') factoryJobs += BUILDINGS.factory.jobs;
+  });
+  const jobs = shopJobs + factoryJobs;
+  const workers = Math.min(people, jobs);
+  // Better paid shop jobs fill up first.
+  const shopWorkers = Math.min(workers, shopJobs);
+  const income =
+    people * TAX_PER_PERSON +
+    shopWorkers * BUILDINGS.shop.pay +
+    (workers - shopWorkers) * BUILDINGS.factory.pay;
+  return { people, jobs, workers, income, score: people * 10 + workers * 5 };
+}
+
+// Why this move is not allowed, or null if it is fine.
+export function problemWith(state, tool, index) {
+  if (state.over) return 'The game is over.';
+  if (state.buildsLeft < 1) return 'No builds left this year. End your turn.';
+  const tile = state.tiles[index];
+  const money = state.money[state.current];
+
+  if (tool === 'clear') {
+    if (!tile) return 'There is nothing to clear here.';
+    if (tile.type === 'road') return 'Roads are shared, so they stay.';
+    if (tile.owner !== state.current) return 'That belongs to the other player.';
+    if (money < CLEAR_COST) return `Clearing costs $${CLEAR_COST}.`;
+    return null;
+  }
+
+  const building = BUILDINGS[tool];
+  if (!building) return 'Pick something to build first.';
+  if (tile) return 'That spot is taken.';
+  if (!neighbors(index).some((n) => state.tiles[n]?.type === 'road')) {
+    return 'Build next to a road.';
+  }
+  if (money < building.cost) return `You need $${building.cost} for that.`;
+  return null;
+}
+
+export function act(state, tool, index) {
+  const reason = problemWith(state, tool, index);
+  if (reason) return { ok: false, reason };
+  const clearing = tool === 'clear';
+  const cost = clearing ? CLEAR_COST : BUILDINGS[tool].cost;
+  const tiles = state.tiles.slice();
+  tiles[index] = clearing ? null : { type: tool, owner: tool === 'road' ? null : state.current };
+  const money = state.money.slice();
+  money[state.current] -= cost;
+  return { ok: true, state: { ...state, tiles, money, buildsLeft: state.buildsLeft - 1 } };
+}
+
+export function endTurn(state) {
+  if (state.over) return state;
+  const money = state.money.slice();
+  money[state.current] += stats(state, state.current).income;
+  const { players, years } = MODES[state.mode];
+  const current = (state.current + 1) % players;
+  const year = current === 0 ? state.year + 1 : state.year;
+  if (year > years) return { ...state, money, buildsLeft: 0, over: true };
+  return { ...state, money, current, year, buildsLeft: BUILDS_PER_TURN };
+}
+
+export function result(state) {
+  const scores = state.money.map((_, player) => stats(state, player).score);
+  if (state.mode === 'solo') {
+    return { scores, stars: STAR_GOALS.filter((goal) => scores[0] >= goal).length };
+  }
+  const winner = scores[0] === scores[1] ? null : scores[0] > scores[1] ? 0 : 1;
+  return { scores, winner };
+}
