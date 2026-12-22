@@ -6,7 +6,7 @@ import {
   act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
-  ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
+  ISO, bridgeDeck, bridgeIso, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { createPeople } from './people.js';
@@ -81,6 +81,7 @@ const placed = []; // The view each tile's position was last set for.
 const labelled = []; // The aria-label now on each tile.
 // The art depends only on what it is given, so each picture is built once and reused.
 const pictures = new Map();
+const BRIDGE_ISO = bridgeIso();
 function cached(kind, make, type, links, size, face = 'front') {
   // Only roads draw differently for each set of links; a building depends on its facing alone.
   const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}`;
@@ -164,6 +165,15 @@ const upgradeButtons = Object.entries(UPGRADES).map(([id, { name, help }]) => {
   $('upgrade-list').append(item);
   return button;
 });
+
+// A faded stand-in for the upgrades that are still to come, so the tray shows a way forward.
+{
+  const item = document.createElement('li');
+  item.className = 'upgrade-soon';
+  item.title = 'More upgrades will open up as the game grows.';
+  item.innerHTML = `<button type="button" class="upgrade" disabled>${picture('road')}<span><strong>More to come</strong><span>New upgrades will appear here.</span></span><small>\u{1F512}</small></button>`;
+  $('upgrade-list').append(item);
+}
 
 const monthMarks = MONTHS.map((name) => {
   const mark = document.createElement('span');
@@ -1203,6 +1213,7 @@ function renderTile(element, index) {
     if (row < ROWS - 1 && state.tiles[index + COLS]?.type === 'park') classes.push('park-link-down');
     if (col > 0 && state.tiles[index - 1]?.type === 'park') classes.push('park-link-left');
   }
+  if (index === selectedHouse) classes.push('selected');
   if (fresh.includes(index)) classes.push('just-built');
   if (bounced.includes(index)) classes.push('neighbor-bounce');
 
@@ -1241,7 +1252,8 @@ function renderTile(element, index) {
   if (view === 'iso') {
     const ground = wet ? waterIso(index) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
     const art = tile ? cached('iso', isoPicture, shown, links, size, face) : { ground: '', sprite: '' };
-    const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
+    const bridge = wet && tile?.type === 'road' && !waiting ? BRIDGE_ISO : null;
+    const body = waiting ? site(art.ground + art.sprite, art.sprite) : (bridge ? bridge.under : '') + art.ground + art.sprite + (bridge ? bridge.over : '');
     const ghostArt = showGhost ? cached('iso', isoPicture, offered, links, 4, face) : null;
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
