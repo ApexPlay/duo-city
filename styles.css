@@ -329,8 +329,11 @@ button:disabled { cursor: default; opacity: .5; }
   filter: sepia(var(--burnt)) brightness(calc(1 - var(--burnt)));
   opacity: calc((1 - var(--wither, 0)) * 6);
 }
+.tile .props { pointer-events: none; }
 .tile.allowed:hover .plants,
-.tile.allowed:focus-visible .plants { opacity: 0; }
+.tile.allowed:focus-visible .plants,
+.tile.allowed:hover .props,
+.tile.allowed:focus-visible .props { opacity: 0; }
 
 /* A park next to a factory turns dark the same way, but it stays. */
 .tile.park-tile > svg:not(.park-edge) {
@@ -695,6 +698,9 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   pointer-events: none;
 }
 .cars-layer { z-index: 4; }
+/* Each city's border: a bold colored line with posts, drawn from its buildings by src/territory.js. */
+.territory-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.territory-svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .cloud-layer {
   z-index: 5;
   background: radial-gradient(ellipse 26% 18% at 20% 30%, rgb(255 255 255 / .12), transparent 70%);
@@ -1058,7 +1064,8 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   pointer-events: none;
 }
 
-[data-view="iso"] .tile .plants {
+[data-view="iso"] .tile .plants,
+[data-view="iso"] .tile .props {
   position: absolute;
   inset: auto 0 0;
   height: auto;
@@ -1081,6 +1088,9 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   overflow: visible;
   filter: drop-shadow(0 2px 2px rgb(39 48 34 / .16));
 }
+
+/* Mountains are the biggest thing on the map */
+[data-view="iso"] .tile .mountain-sprite { width: 150%; bottom: 14%; }
 
 /* Ghost preview matches upright sprite or flush road */
 [data-view="iso"] .tile .ghost {
@@ -1147,6 +1157,22 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   96% { opacity: 1; }
   to { left: var(--x1); top: var(--y1); opacity: 0; }
 }
+
+/* The 64 by 64 diamond map is as big as the zoom says. JS sets --iso-w and --iso-h in pixels from the zoom. */
+.game[data-view="iso"] .map-frame { padding: 3.6rem 0 7rem; }
+.game[data-view="iso"] .map-wrap {
+  width: var(--iso-w, 6560px);
+  height: var(--iso-h, 3400px);
+  min-width: var(--iso-w, 6560px);
+  min-height: var(--iso-h, 3400px);
+  aspect-ratio: auto;
+  box-shadow: none;
+}
+.game[data-view="iso"] .map { width: 100%; height: 100%; }
+.game[data-view="iso"] .car.car-iso { width: calc(var(--tile-px) * .42); height: calc(var(--tile-px) * .3); }
+.game[data-view="iso"] .car.car-iso.semi { width: calc(var(--tile-px) * .9); height: calc(var(--tile-px) * .34); }
+.game[data-view="iso"] .progress { width: calc(var(--tile-px) * .9); }
+.game[data-view="iso"] .person { --person: max(4px, calc(var(--tile-px) * .22)); }
 
 /* Laptop viewport fit: keep diorama, Undo, and countdown clock above the fold */
 @media (min-width: 56rem) {

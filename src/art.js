@@ -1,3 +1,5 @@
+import { COLS, ROWS } from './game.js';
+
 // Tile pictures, drawn on a 40 by 40 grid. "var(--city)" is the owner's color.
 // Storybook European village/city art: warm sepia ink outlines, half-timbered
 // plaster walls, shingled slate/terracotta roofs, brick masonry, fences, and
@@ -784,24 +786,56 @@ export function landIso(kind) {
     <polygon points="50,3 94,25 50,47 6,25" fill="${soil}" stroke="${soil}" stroke-width="3" stroke-linejoin="round"/>${kind === 'crops' ? `<polygon points="50,8 88,25 50,42 12,25" ${FENCE_RAIL}/><polygon points="50,8 88,25 50,42 12,25" fill="none" stroke="#b88c5c" stroke-width="3" stroke-dasharray="2.5 9"/>` : ''}${spots}</svg>`;
 }
 
-// Two small peaks with a few pines. The same drawing stands on the flat and the 2.5D map.
-function mountain() {
-  return `
-    <path fill="rgba(30,35,30,.24)" d="M5 34.8 38.5 34.2 L47 39 L40 41.5 L22 40 L9 38z"/>
-    <path fill="#8f97a0" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round" d="M15 34.5 27 12.5q1.2-1.6 2.4 0L38.5 34.5z"/>
-    <path fill="#747c86" d="M28.4 11.7q.6.2 1 .8L38.5 34.5H30l-3-9z"/>
-    <path fill="#a4abb2" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round" d="M1.5 34.5 13.8 6.6q1.4-2 2.8 0L30 34.5z"/>
-    <path fill="#858d97" d="M15.4 5.6q.7.2 1.2 1L30 34.5H18.5l2-9-4.5-7z"/>
-    <path fill="#fff" d="M10.2 14.8 13.8 6.6q1.4-2 2.8 0l4 8.4-2.8-1.4-2.3 2.6-2.4-2.4z"/>
-    <path fill="#fff" d="M24.8 16.6 27 12.5q1.2-1.6 2.4 0l1.8 4.3-2-.8-1.5 1.6-1.4-1.6z"/>
-    <path class="snow-cap" fill="#f7fbff" d="M6.5 23.2 10.6 14l8.8-.6 5.6 11-4.4-2.6-3.6 3.4-4.4-3.8z"/>
-    <path fill="none" stroke="#6b737d" stroke-width=".9" stroke-linecap="round" d="M8.5 27.5l3-4M12.5 31l2.5-3.5M32 28l1.5 3"/>
-    <path fill="var(--pine-dark, #2f7d49)" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round" d="M7 25.5l3.6 9.5H3.4zM33 26.5l3.4 8.5h-6.8z"/>
-    <path fill="var(--pine-mid, #459d5c)" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round" d="M12 28.5l2.8 7H9.2z"/>`;
+// Brown rocky peaks with a lit face, a shaded face and a snow cap, plus a few pines at the foot.
+// There are six arrangements, picked by the tile number, so neighbors differ. The same drawing stands on the flat and the 2.5D map.
+const BASE = 35;
+// [center x, width, height] of each peak, tallest last so it is drawn in front.
+const RANGES = [
+  [[11, 17, 14], [27, 24, 27]],
+  [[28, 17, 13], [13, 24, 25]],
+  [[9, 14, 12], [31, 15, 15], [20, 23, 29]],
+  [[20, 34, 22]],
+  [[30, 20, 19], [14, 20, 23], [22, 14, 30]],
+  [[12, 16, 15], [26, 26, 24]],
+];
+
+function peak([cx, w, h]) {
+  const l = cx - w / 2;
+  const r = cx + w / 2;
+  const top = BASE - h;
+  const lean = w * .06;
+  const snowY = top + h * .36;
+  const sx = (t) => w / 2 * t; // how far in from the apex the slope is at fraction t of the height
+  // the ridge between the lit and shaded face wanders down the middle
+  const ridge = [[cx + lean, top + h * .3], [cx - lean * .5, top + h * .52], [cx + lean * 1.4, top + h * .74], [cx + lean * .4, BASE]];
+  const edge = `M${l} ${BASE}L${cx - .8} ${top + .6}Q${cx} ${top - .6} ${cx + .8} ${top + .6}L${r} ${BASE}z`;
+  return `<path fill="#9a7a58" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" d="${edge}"/>
+    <path fill="#b8946b" d="M${l + .6} ${BASE - .4}L${cx - .8} ${top + 1}Q${cx} ${top + .1} ${cx + .2} ${top + .9}L${ridge.map((p) => p.join(' ')).join('L')}z"/>
+    <path fill="#80613f" d="M${cx + .2} ${top + .9}Q${cx + .8} ${top + .4} ${cx + .9} ${top + .8}L${r - .6} ${BASE - .4}L${ridge[3].join(' ')}L${ridge.slice(0, 3).reverse().map((p) => p.join(' ')).join('L')}z"/>
+    <path fill="none" stroke="#6b4f33" stroke-width=".7" stroke-linecap="round" stroke-linejoin="round" d="M${cx - w * .28} ${BASE - 1.2}l${w * .08} -${h * .2}l${w * .07} ${h * .08}M${cx + w * .22} ${BASE - 1}l-${w * .06} -${h * .18}l-${w * .07} ${h * .07}M${ridge[1].join(' ')}l${w * .12} ${h * .1}"/>
+    <path fill="#f9fcff" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M${cx - sx(.36)} ${snowY}L${cx - .8} ${top + .6}Q${cx} ${top - .6} ${cx + .8} ${top + .6}L${cx + sx(.36)} ${snowY}l-${w * .06} ${h * .05}l-${w * .07} -${h * .045}l-${w * .06} ${h * .075}l-${w * .07} -${h * .06}l-${w * .06} ${h * .05}z"/>
+    <path fill="#cfdeea" d="M${cx + .1} ${top + .9}Q${cx + .6} ${top + .2} ${cx + .9} ${top + .7}L${cx + sx(.36)} ${snowY}l-${w * .06} ${h * .05}l-${w * .07} -${h * .045}z"/>`;
 }
 
-export const mountainPicture = () => `<svg viewBox="0 0 40 40" aria-hidden="true">${mountain()}</svg>`;
-export const mountainIso = () => `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${mountain()}</svg>`;
+const PINE = (x, s, fill) => `<path fill="${fill}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round" d="M${x} ${BASE + 1 - 8 * s}l${3 * s} ${8 * s}h${-6 * s}z"/>`;
+
+const mountainArt = [];
+function mountain(index = 0) {
+  const v = Math.floor(rand(index, 77, 5) * RANGES.length);
+  if (!mountainArt[v]) {
+    const peaks = [...RANGES[v]].sort((a, b) => a[2] - b[2]).map(peak).join('');
+    const left = v % 2 ? 36 : 4;
+    mountainArt[v] = `
+    <path fill="rgba(30,35,30,.24)" d="M4 34.8 38.5 34.2 L47 39 L40 41.5 L22 40 L9 38z"/>
+    ${peaks}
+    ${PINE(left, 1, 'var(--pine-dark, #2f7d49)')}${PINE(left + (v % 2 ? -4 : 4.2), .75, 'var(--pine-mid, #459d5c)')}
+    <path fill="#a2a39e" stroke="${INK}" stroke-width="1" stroke-linejoin="round" d="M${v % 3 ? 30 : 9} ${BASE + 3}l1.2-2.6 2.8-.7 1.8 1.6.3 1.7z"/>`;
+  }
+  return mountainArt[v];
+}
+
+export const mountainPicture = (index = 0) => `<svg viewBox="0 0 40 40" aria-hidden="true">${mountain(index)}</svg>`;
+export const mountainIso = (index = 0) => `<svg class="iso-sprite mountain-sprite" viewBox="0 0 40 40" aria-hidden="true">${mountain(index)}</svg>`;
 
 // Drawn over a park, so its owner's color stays clear when the park withers.
 export const parkEdge = () => `<svg viewBox="0 0 40 40" aria-hidden="true" class="park-edge">
@@ -818,8 +852,18 @@ const SHADOW = 'rgba(30,35,30,.24)';
 const cast = (x, y, w, len) => `<polygon fill="${SHADOW}" points="${x - w} ${y + 1} ${x + w * .5} ${y - 2.5} ${x + len} ${y + len * .22 + 3} ${x + len - w * .6} ${y + len * .22 + 8} ${x} ${y + 4}"/>`;
 const PETALS = ['#ff8fab', '#ffd95a', '#fff', '#b79af0', '#ff9a62'];
 const f = (n) => Math.round(n * 10) / 10;
+// Three families of leaf greens: the season's own, golden olive and cool teal. Each tree picks one.
+const LEAVES = [
+  '',
+  '--lv-d:color-mix(in srgb,var(--leaf-dark,#3a8745) 60%,#a39a2c);--lv-m:color-mix(in srgb,var(--leaf-mid,#52a858) 60%,#c4bd48);--lv-l:color-mix(in srgb,var(--leaf-light,#7bc670) 55%,#e4de6c)',
+  '--lv-d:color-mix(in srgb,var(--leaf-dark,#3a8745) 68%,#1d6a6c);--lv-m:color-mix(in srgb,var(--leaf-mid,#52a858) 70%,#2f9a8c);--lv-l:color-mix(in srgb,var(--leaf-light,#7bc670) 70%,#6fd0b8)',
+];
+const LD = 'var(--lv-d, var(--leaf-dark, #3a8745))';
+const LM = 'var(--lv-m, var(--leaf-mid, #52a858))';
+const LL = 'var(--lv-l, var(--leaf-light, #7bc670))';
 
 // Painted canopy: three overlapping blobs of different sizes. Inked outline first, then fills over it.
+// Some trees are wide, some tall, and a few carry fruit.
 function canopy(x, y, r) {
   const blobs = [
     [x + (r.a - .5) * 3, y - 23 - r.b * 2, 12 + r.c * 3.5],
@@ -827,101 +871,196 @@ function canopy(x, y, r) {
     [x + 5 + r.c * 4, y - 27 + r.a * 3, 7.5 + r.d * 3.5],
   ];
   const circles = (extra) => blobs.map(([cx, cy, cr]) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(cr)}" ${extra}/>`).join('');
-  return `<g fill="var(--leaf-dark, #3a8745)">${circles('stroke="#2a2b2e" stroke-width="3.2" stroke-linejoin="round"')}${circles('stroke="none"')}</g>
-      <circle cx="${f(x - 2.5 - r.d * 2)}" cy="${f(y - 26 - r.a * 2)}" r="${f(8.5 + r.b * 2.5)}" fill="var(--leaf-mid, #52a858)"/>
-      <circle cx="${f(blobs[2][0] - 1)}" cy="${f(blobs[2][1] - 1.5)}" r="${f(blobs[2][2] * .55)}" fill="var(--leaf-mid, #52a858)"/>
-      <circle cx="${f(x - 5 - r.c * 2)}" cy="${f(y - 29 - r.b * 2)}" r="${f(3.6 + r.d * 1.8)}" fill="var(--leaf-light, #7bc670)"/>
-      <path class="snow-cap" fill="#f7fbff" d="M${f(x - 12)} ${f(y - 28)}a13 11 0 0 1 24 0q-6-4-12-1-6 2-12 1z"/>`;
+  const form = r.d < .22 ? [1.28, .86] : r.d > .78 ? [.82, 1.2] : [1, 1];
+  const fruit = r.b > .82
+    ? [[-6, -26], [4, -21], [8, -30], [-2, -32]].map(([dx, dy], k) => `<circle cx="${f(x + dx)}" cy="${f(y + dy)}" r="1.9" fill="${k % 2 ? '#e8563f' : '#f0b429'}" stroke="${INK}" stroke-width=".9"/>`).join('')
+    : '';
+  return `<g transform="translate(${x} ${y}) scale(${form[0]} ${form[1]}) translate(${-x} ${-y})"><g fill="${LD}">${circles('stroke="#2a2b2e" stroke-width="3.2" stroke-linejoin="round"')}${circles('stroke="none"')}</g>
+      <circle cx="${f(x - 2.5 - r.d * 2)}" cy="${f(y - 26 - r.a * 2)}" r="${f(8.5 + r.b * 2.5)}" fill="${LM}"/>
+      <circle cx="${f(blobs[2][0] - 1)}" cy="${f(blobs[2][1] - 1.5)}" r="${f(blobs[2][2] * .55)}" fill="${LM}"/>
+      <circle cx="${f(x - 5 - r.c * 2)}" cy="${f(y - 29 - r.b * 2)}" r="${f(3.6 + r.d * 1.8)}" fill="${LL}"/>${fruit}
+      <path class="snow-cap" fill="#f7fbff" d="M${f(x - 12)} ${f(y - 28)}a13 11 0 0 1 24 0q-6-4-12-1-6 2-12 1z"/></g>`;
 }
+
+// Small things for the gaps. Each is drawn upright at the spot [x, y] on the 100 by 100 tile.
+const blob = (x, y, rx, ry, fill, extra = '') => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" stroke="${INK}" stroke-width="2.4" ${extra}/>`;
+const PROP = {
+  bush: (x, y, r) => {
+    const s = 1 + r.a * .45;
+    const berries = r.b > .3 ? [[-6, -9], [3, -12], [7, -6], [-1, -5]].map(([dx, dy], k) => `<circle cx="${f(x + dx * s)}" cy="${f(y + dy * s)}" r="1.7" fill="${r.c < .5 ? '#d23c52' : '#6a55c4'}" stroke="${INK}" stroke-width=".8"/>`).join('') : '';
+    return `<ellipse cx="${f(x + 3)}" cy="${f(y + 1)}" rx="${f(11 * s)}" ry="3" fill="${SHADOW}"/>
+      <g style="${LEAVES[r.d < .3 ? 1 : r.d > .75 ? 2 : 0]}"><g fill="${LD}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round">
+        <circle cx="${f(x - 6 * s)}" cy="${f(y - 5 * s)}" r="${f(6.5 * s)}"/><circle cx="${f(x + 6 * s)}" cy="${f(y - 5.5 * s)}" r="${f(7 * s)}"/><circle cx="${f(x)}" cy="${f(y - 9 * s)}" r="${f(7.4 * s)}"/></g>
+      <circle cx="${f(x - 6 * s)}" cy="${f(y - 5 * s)}" r="${f(6.5 * s - 1.3)}" fill="${LD}"/><circle cx="${f(x + 6 * s)}" cy="${f(y - 5.5 * s)}" r="${f(7 * s - 1.3)}" fill="${LD}"/>
+      <circle cx="${f(x - 1)}" cy="${f(y - 10 * s)}" r="${f(5 * s)}" fill="${LM}"/><circle cx="${f(x - 3)}" cy="${f(y - 12 * s)}" r="${f(2.3 * s)}" fill="${LL}"/>${berries}</g>`;
+  },
+  rock: (x, y, r) => {
+    const s = .8 + r.a * .6;
+    const p = (dx, dy) => `${f(x + dx * s)} ${f(y + dy * s)}`;
+    return `<ellipse cx="${f(x + 3)}" cy="${f(y + 1)}" rx="${f(10 * s)}" ry="2.8" fill="${SHADOW}"/>
+      <path fill="#a2a39e" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" d="M${p(-9, 0)}L${p(-7, -7)}L${p(-1, -11)}L${p(6, -8)}L${p(10, -1)}L${p(5, 1)}z"/>
+      <path fill="#c4c4bd" d="M${p(-7, -6.5)}L${p(-1, -10)}L${p(2, -5)}L${p(-4, -2)}z"/>
+      <path fill="#7f817d" d="M${p(6, -7.6)}L${p(9.4, -1)}L${p(5, .4)}L${p(1, -3)}z"/>`;
+  },
+  mushroom: (x, y, r) => {
+    const cap = r.a < .5 ? '#d8573f' : '#e0963a';
+    return `<ellipse cx="${f(x + 2)}" cy="${f(y + 1)}" rx="6" ry="1.8" fill="${SHADOW}"/>
+      <path fill="#f3ead2" stroke="${INK}" stroke-width="2" stroke-linejoin="round" d="M${x - 2} ${y}q.6-5 .2-6.5h3.6q-.4 1.5.2 6.5z"/>
+      <path fill="${cap}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round" d="M${x - 6.4} ${y - 6}q.6-6.4 6.4-6.6 5.8.2 6.4 6.6q-6.4 1.6-12.8 0z"/>
+      <circle cx="${x - 2}" cy="${y - 9}" r="1.2" fill="#fff"/><circle cx="${x + 2.4}" cy="${y - 8}" r="1" fill="#fff"/>`;
+  },
+  pumpkin: (x, y, r) => {
+    const s = .85 + r.a * .35;
+    return `<ellipse cx="${f(x + 2)}" cy="${f(y + 1)}" rx="${f(8 * s)}" ry="2.2" fill="${SHADOW}"/>
+      <path fill="none" stroke="#5f8f34" stroke-width="1.6" stroke-linecap="round" d="M${f(x + 4 * s)} ${f(y - 8 * s)}q5-4 9-1"/>
+      ${blob(x, y - 5 * s, 7.6 * s, 5.8 * s, '#ea8a2c')}
+      <path fill="none" stroke="#b9561a" stroke-width="1.3" stroke-linecap="round" d="M${f(x - 2.4 * s)} ${f(y - 10 * s)}q-2.4 5 0 9.6M${f(x + 2.6 * s)} ${f(y - 10 * s)}q2.4 5 0 9.6"/>
+      <path fill="#5f8f34" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round" d="M${f(x - 1)} ${f(y - 10.6 * s)}h2.4l.4-3h-3z"/>`;
+  },
+  rabbit: (x, y, r) => {
+    const fur = r.a < .5 ? '#f4efe2' : '#c9a57d';
+    return `<ellipse cx="${x + 1}" cy="${y + 1}" rx="8" ry="2" fill="${SHADOW}"/>
+      ${blob(x - 1, y - 4, 6.4, 4.4, fur)}
+      <circle cx="${x - 7.4}" cy="${y - 4.6}" r="2.3" fill="#fff" stroke="${INK}" stroke-width="1.4"/>
+      ${blob(x + 4, y - 8.4, 3.6, 3.2, fur)}
+      <ellipse cx="${x + 3.4}" cy="${y - 14}" rx="1.3" ry="3.4" fill="${fur}" stroke="${INK}" stroke-width="1.5"/><ellipse cx="${x + 6.2}" cy="${y - 13.4}" rx="1.3" ry="3.2" fill="${fur}" stroke="${INK}" stroke-width="1.5"/>
+      <circle cx="${x + 5.4}" cy="${y - 8.8}" r=".8" fill="${INK}"/>`;
+  },
+  sheep: (x, y) => `<ellipse cx="${x + 1}" cy="${y + 1}" rx="9" ry="2.2" fill="${SHADOW}"/>
+      <path stroke="${INK}" stroke-width="2.4" stroke-linecap="round" d="M${x - 4} ${y}v-3M${x + 3} ${y}v-3"/>
+      ${blob(x - 1, y - 6, 8.4, 5.8, '#f6f3ea')}${blob(x - 6, y - 7.4, 3.6, 3.4, '#f6f3ea')}
+      <ellipse cx="${x + 7}" cy="${y - 6.6}" rx="3.2" ry="3.4" fill="#4a4540" stroke="${INK}" stroke-width="1.6"/>`,
+  tuft: (x, y) => `<path fill="none" stroke="#5c9a45" stroke-width="2" stroke-linecap="round" d="M${x - 4} ${y}l-2-6M${x - 1} ${y}l-.4-8M${x + 2} ${y}l1.6-7M${x + 5} ${y}l3-5"/>`,
+  flower: (x, y, r) => `
+      <path fill="none" stroke="#5c9a45" stroke-width="2" stroke-linecap="round" d="M${x} ${y}v-9M${x} ${y - 1}l-4-4M${x} ${y - 1}l4-4"/>
+      <path stroke="${PETALS[Math.floor(r.a * PETALS.length)]}" stroke-width="5" stroke-linecap="round" d="M${x - 3} ${y - 14}h6M${x} ${y - 17}v6"/>
+      <circle cx="${x}" cy="${y - 14}" r="2" fill="#e09a2b"/>`,
+};
 
 const PLANT_ART = {
   trees: {
     spots: [[34, 50], [70, 66], [32, 90]],
     draw: (x, y, i, r) => `${cast(x, y, 6, 26)}
       <path stroke="${INK}" stroke-width="7.6" stroke-linecap="round" d="M${x} ${y - 1}v-12"/><path stroke="#7a5436" stroke-width="4.4" stroke-linecap="round" d="M${x} ${y - 1}v-12"/>
-      ${canopy(x, y, r)}`,
+      <g style="${LEAVES[r.a < .5 ? 0 : r.c < .5 ? 1 : 2]}">${canopy(x, y, r)}</g>`,
   },
   pines: {
     spots: [[66, 48], [32, 64], [70, 92]],
     draw: (x, y, i, r) => {
-      const w = 11.5 + r.a * 3;
-      const w2 = 8.5 + r.b * 3;
+      const n = r.c < .4 ? 2 : 3; // two or three tiers
+      const tiers = [];
+      for (let k = 0; k < n; k++) {
+        const base = y - 6 - k * (n === 3 ? 12 : 15);
+        const half = (n === 3 ? 13 : 12.5) - k * 3 + r.b * 2 - (k === n - 1 ? 1 : 0);
+        const apex = base - (n === 3 ? 21 : 24) - r.d * 3;
+        tiers.push(`<path fill="${k % 2 ? 'var(--pine-mid, #459d5c)' : 'var(--pine-dark, #2f7d49)'}" stroke="${INK}" stroke-width="3" stroke-linejoin="round" d="M${f(x + (r.a - .5) * 1.5)} ${f(apex)}l${f(half)} ${f(base - apex)}h${f(-2 * half)}z"/>`);
+      }
+      const top = y - 6 - (n - 1) * (n === 3 ? 12 : 15) - (n === 3 ? 21 : 24) - r.d * 3;
       return `${cast(x, y, 5, 22)}
-      <path stroke="${INK}" stroke-width="7" stroke-linecap="round" d="M${x} ${y - 1}v-8"/><path stroke="#7a5436" stroke-width="3.8" stroke-linecap="round" d="M${x} ${y - 1}v-8"/>
-      <path fill="var(--pine-dark, #2f7d49)" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" d="M${f(x + (r.c - .5) * 2)} ${f(y - 32 - r.d * 3)}l${f(w)} 25h${f(-2 * w)}z"/>
-      <path fill="var(--pine-mid, #459d5c)" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" d="M${f(x + (r.d - .5) * 2)} ${f(y - 41 - r.c * 3)}l${f(w2)} 21h${f(-2 * w2)}z"/>
-      <path class="snow-cap" fill="#f7fbff" d="M${x} ${y - 41}l6 12q-3 2-6 0t-6 0z"/>`;
+      <path stroke="${INK}" stroke-width="7" stroke-linecap="round" d="M${x} ${y - 1}v-7"/><path stroke="#7a5436" stroke-width="3.8" stroke-linecap="round" d="M${x} ${y - 1}v-7"/>
+      ${tiers.join('')}
+      <path class="snow-cap" fill="#f7fbff" d="M${f(x + (r.a - .5) * 1.5)} ${f(top)}l5 10q-2.6 1.6-5 0t-5 0z"/>`;
     },
   },
   flowers: {
     spots: [[24, 36], [56, 30], [80, 48], [40, 60], [66, 74], [22, 84], [48, 92], [84, 90]],
-    draw: (x, y, i) => `
-      <path fill="none" stroke="#5c9a45" stroke-width="2" stroke-linecap="round" d="M${x} ${y}v-9M${x} ${y - 1}l-4-4M${x} ${y - 1}l4-4"/>
-      <path stroke="${PETALS[i % PETALS.length]}" stroke-width="5" stroke-linecap="round" d="M${x - 3} ${y - 14}h6M${x} ${y - 17}v6"/>
-      <circle cx="${x}" cy="${y - 14}" r="2" fill="#e09a2b"/>`,
   },
 };
 
+// What a patch of flowers tile holds: seeded from the tile, so it never changes. Each entry is [prop, x, y].
+const PATCHES_OF = [
+  [['flower', 24, 36], ['flower', 56, 30], ['flower', 80, 48], ['flower', 40, 60], ['flower', 66, 74], ['flower', 22, 84], ['flower', 48, 92], ['flower', 84, 90]],
+  [['bush', 30, 52], ['bush', 72, 80], ['flower', 62, 36], ['flower', 20, 84], ['flower', 50, 94]],
+  [['rock', 28, 50], ['rock', 74, 78], ['mushroom', 58, 56], ['mushroom', 66, 62], ['mushroom', 44, 88], ['tuft', 18, 80], ['tuft', 82, 40]],
+  [['pumpkin', 26, 42], ['pumpkin', 62, 44], ['pumpkin', 42, 70], ['pumpkin', 76, 76], ['pumpkin', 24, 92], ['tuft', 84, 52]],
+  [['rabbit', 52, 52], ['flower', 22, 40], ['flower', 78, 38], ['flower', 30, 80], ['flower', 74, 90], ['tuft', 64, 74]],
+  [['sheep', 44, 56], ['sheep', 74, 84], ['tuft', 20, 40], ['tuft', 82, 46], ['flower', 24, 84], ['flower', 60, 34]],
+];
+
+// Props for tiles with nothing on them: most get something small, so no stretch of grass looks bare.
+const EMPTY_SPOTS = [[24, 38], [52, 34], [78, 42], [34, 62], [62, 58], [22, 84], [50, 80], [80, 86], [40, 92], [70, 70]];
+const EMPTY_KINDS = ['flower', 'flower', 'tuft', 'tuft', 'bush', 'bush', 'rock', 'rock', 'mushroom', 'flower'];
+function emptyProps(index) {
+  const roll = rand(index, 40, 1);
+  if (roll < .5) return [];
+  const count = roll > .96 ? 3 : roll > .8 ? 2 : 1;
+  const out = [];
+  for (let k = 0; k < count; k++) {
+    const at = Math.floor(rand(index, 41, k) * EMPTY_SPOTS.length);
+    const [x, y] = EMPTY_SPOTS[at];
+    out.push([EMPTY_KINDS[Math.floor(rand(index, 42, k) * EMPTY_KINDS.length)], x + (rand(index, 43, k) - .5) * 8, y]);
+  }
+  return out;
+}
+
+// Draws a list of [prop, x, y] things, the farthest first. Every other tile is mirrored.
+function propShapes(list, index, place) {
+  return list.map(([kind, x, y], n) => {
+    const [px, py] = place(index % 2 ? 100 - x : x, y);
+    return [kind, f(px + (rand(index, n, 11) - .5) * 5), f(py), n];
+  }).sort((a, b) => a[2] - b[2]).map(([kind, x, y, n]) => {
+    const r = { a: rand(index, n, 12), b: rand(index, n, 13), c: rand(index, n, 14), d: rand(index, n, 15) };
+    return PROP[kind](x, y, r);
+  }).join('');
+}
+
 // Every other tile is mirrored, so the plants look less alike. The farthest ones are drawn first.
-// Each tree also gets its own seeded nudge, size (0.85 to 1.15 times) and canopy shape, from the tile and spot number.
+// Each tree also gets its own seeded nudge, size (0.75 to 1.2 times) and canopy shape, from the tile and spot number.
 function plantShapes(kind, index, place) {
+  if (kind === 'flowers') return propShapes(PATCHES_OF[Math.floor(rand(index, 9, 9) * PATCHES_OF.length)], index, place);
   const { spots, draw } = PLANT_ART[kind];
-  const woody = kind !== 'flowers';
   return spots.map(([x, y], n) => {
     const [px, py] = place(index % 2 ? 100 - x : x, y);
-    if (!woody) return [px, py, n];
     return [f(px + (rand(index, n, 1) - .5) * 9), f(py + (rand(index, n, 2) - .5) * 5), n];
   })
     .sort((a, b) => a[1] - b[1])
     .map(([x, y, n], i) => {
-      if (!woody) return draw(x, y, i + index);
       const r = { a: rand(index, n, 3), b: rand(index, n, 4), c: rand(index, n, 5), d: rand(index, n, 6) };
-      const scale = f(.85 + rand(index, n, 7) * .3);
+      const scale = f(.78 + rand(index, n, 7) * .42);
       return `<g transform="translate(${x} ${y}) scale(${scale}) translate(${-x} ${-y})">${draw(x, y, i + index, r)}</g>`;
     }).join('');
 }
 
 const SWAY = new Set(['trees', 'pines']);
 
+// The art depends only on the kind and the tile, so each picture is built once.
+const built = new Map();
+function once(key, make) {
+  let found = built.get(key);
+  if (found === undefined) {
+    found = make();
+    built.set(key, found);
+  }
+  return found;
+}
+
+const flatPlace = (x, y) => [x, y];
+const isoPlace = (x, y) => [50 + (x - y) / 2, (x + y) / 4];
+// Props on bare land never wither, so they skip the wither filter that plants carry.
+const plantsSvg = (box, kind, body) => `<svg viewBox="${box}" aria-hidden="true" class="${kind === 'meadow' ? 'props' : `plants${SWAY.has(kind) ? ' sway' : ''}`}">${body}</svg>`;
+
 export function plants(kind, index) {
-  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="plants${SWAY.has(kind) ? ' sway' : ''}">${
-    plantShapes(kind, index, (x, y) => [x, y])}</svg>`;
+  return once(`p|${kind}|${index}`, () => plantsSvg('0 0 100 100', kind, plantShapes(kind, index, flatPlace)));
 }
 
 // The same plants standing on the diamond, which is the lower half of this picture.
 export function plantsIso(kind, index) {
-  return `<svg viewBox="0 -50 100 100" aria-hidden="true" class="plants${SWAY.has(kind) ? ' sway' : ''}">${
-    plantShapes(kind, index, (x, y) => [50 + (x - y) / 2, (x + y) / 4])}</svg>`;
+  return once(`pi|${kind}|${index}`, () => plantsSvg('0 -50 100 100', kind, plantShapes(kind, index, isoPlace)));
 }
 
-// Deterministic tiny grass details so empty land feels lively without randomness.
+// Small bushes, rocks, flowers and mushrooms on empty land, the same every time.
 export function meadow(index) {
-  const seed = (index * 37 + 13) % 19;
-  if (seed === 0 || seed === 7) {
-    const x = 8 + (index * 11) % 24;
-    const y = 10 + (index * 17) % 20;
-    return `<svg viewBox="0 0 40 40" aria-hidden="true" class="meadow-deco">
-      <circle cx="${x}" cy="${y}" r="1.4" fill="#fffdf2" opacity=".75"/>
-      <circle cx="${x}" cy="${y}" r=".6" fill="#f0c84b" opacity=".88"/>
-    </svg>`;
-  }
-  if (seed === 3 || seed === 11 || seed === 15) {
-    const x = 7 + (index * 13) % 26;
-    const y = 12 + (index * 7) % 20;
-    return `<svg viewBox="0 0 40 40" aria-hidden="true" class="meadow-deco">
-      <path fill="none" stroke="var(--tuft-color, #7fb063)" stroke-width="1.3" stroke-linecap="round" opacity=".55"
-        d="M${x} ${y + 3}l-1.5-3M${x + 2} ${y + 3}l.2-3.5M${x + 4} ${y + 3}l1.5-2.6"/>
-    </svg>`;
-  }
-  if (seed === 5) {
-    const x = 9 + (index * 19) % 22;
-    const y = 11 + (index * 23) % 18;
-    return `<svg viewBox="0 0 40 40" aria-hidden="true" class="meadow-deco">
-      <circle cx="${x}" cy="${y}" r="1.2" fill="var(--petal-color, #f7a8b8)" opacity=".7"/>
-      <circle cx="${x + 4}" cy="${y + 2}" r="1" fill="#ffe680" opacity=".72"/>
-    </svg>`;
-  }
-  return '';
+  return once(`m|${index}`, () => {
+    const list = emptyProps(index);
+    return list.length ? plantsSvg('0 0 100 100', 'meadow', propShapes(list, index, flatPlace)) : '';
+  });
+}
+
+export function meadowIso(index) {
+  return once(`mi|${index}`, () => {
+    const list = emptyProps(index);
+    return list.length ? plantsSvg('0 -50 100 100', 'meadow', propShapes(list, index, isoPlace)) : '';
+  });
 }
 
 // Illustrated miniature scene for the menu screen using our own building art.
@@ -956,14 +1095,16 @@ export function menuDiorama() {
 }
 
 // 2:1 isometric tabletop diorama geometry (single source of truth for art.js and main.js).
+// The whole 2.5D picture is COLS + ROWS half-diamonds wide, with room above for tall buildings and below for the slab.
+const ISO_PAD = { x: 80, top: 120, bottom: 90 };
 export const ISO = {
   tw: 100,
   th: 50,
-  originX: 416,
-  originY: 48,
+  originX: ROWS * 50 + ISO_PAD.x,
+  originY: ISO_PAD.top,
   slabDepth: 36,
-  viewW: 932,
-  viewH: 556,
+  viewW: (COLS + ROWS) * 50 + ISO_PAD.x * 2,
+  viewH: ISO_PAD.top + (COLS + ROWS) * 25 + 36 + ISO_PAD.bottom,
 };
 
 // Returns the SVG coordinates of the top vertex of tile (col, row), or fractional positions.
@@ -986,12 +1127,12 @@ export function rand(a, b = 0, c = 0) {
 function grassBlotches(n, e, s, w) {
   const fills = ['olive', 'sage', 'ochre'];
   const spans = [];
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 240; i++) {
     const u = rand(i, 1);
     const v = rand(i, 2);
     const x = n.x + (e.x - n.x) * u + (w.x - n.x) * v;
     const y = n.y + (e.y - n.y) * u + (w.y - n.y) * v;
-    const rx = 70 + rand(i, 3) * 130;
+    const rx = 160 + rand(i, 3) * 360;
     spans.push(`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${(rx * (.35 + rand(i, 4) * .25)).toFixed(1)}" fill="url(#blot-${fills[i % 3]})"/>`);
   }
   return spans.join('');
@@ -1091,11 +1232,13 @@ function roadIso(links) {
 // The river runs from the upper right to the lower left, so its banks are on the other two sides.
 export function waterIso(index = 0) {
   const shift = (index * 7) % 10;
+  // Each shape has a stroke in its own color, so the joins between neighbouring tiles leave no hairline.
+  const shape = (points, fill, grow = 1.4) => `<polygon points="${points}" fill="${fill}" stroke="${fill}" stroke-width="${grow}" stroke-linejoin="round"/>`;
   return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
-    <polygon points="50,0 100,25 50,50 0,25" fill="var(--river-bank, #87a368)"/>
-    <polygon points="55,1.5 97,22.5 45,48.5 3,27.5" fill="#d6c59f"/>
-    <polygon points="55,2.5 95,22.5 45,47.5 5,27.5" fill="var(--river-edge, #5d90ae)"/>
-    <polygon points="59,4.5 91,20.5 41,45.5 9,29.5" fill="var(--river-fill, #6fa3c2)"/>
+    ${shape('50,0 100,25 50,50 0,25', 'var(--river-bank, #87a368)', 0)}
+    ${shape('55,1.5 97,22.5 45,48.5 3,27.5', '#d6c59f')}
+    ${shape('55,2.5 95,22.5 45,47.5 5,27.5', 'var(--river-edge, #5d90ae)')}
+    ${shape('59,4.5 91,20.5 41,45.5 9,29.5', 'var(--river-fill, #6fa3c2)')}
     <path class="pond-glint" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4 3" fill="none"
       d="M${52 + shift} 16c3-1.2 6-1.2 9 0M${30 + shift} 31c3-1.2 6-1.2 9 0"/>
   </svg>`;
@@ -1145,37 +1288,6 @@ export function isoPicture(type, links = [false, true, false, true], people = 4)
     sprite: `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${shapes}</svg>`,
   };
 }
-
-// Deterministic tiny grass details centered inside the isometric diamond.
-export function meadowIso(index) {
-  const seed = (index * 37 + 13) % 19;
-  if (seed === 0 || seed === 7) {
-    const x = 32 + (index * 11) % 36;
-    const y = 18 + (index * 7) % 15;
-    return `<svg viewBox="0 0 100 50" aria-hidden="true" class="meadow-deco">
-      <circle cx="${x}" cy="${y}" r="2.2" fill="#fffdf2" opacity=".78"/>
-      <circle cx="${x}" cy="${y}" r="1" fill="#f0c84b" opacity=".9"/>
-    </svg>`;
-  }
-  if (seed === 3 || seed === 11 || seed === 15) {
-    const x = 30 + (index * 13) % 40;
-    const y = 18 + (index * 9) % 16;
-    return `<svg viewBox="0 0 100 50" aria-hidden="true" class="meadow-deco">
-      <path fill="none" stroke="var(--tuft-color, #7fb063)" stroke-width="1.8" stroke-linecap="round" opacity=".58"
-        d="M${x} ${y + 4}l-2.2-4.2M${x + 3} ${y + 4}l.3-4.8M${x + 6} ${y + 4}l2.1-3.6"/>
-    </svg>`;
-  }
-  if (seed === 5) {
-    const x = 32 + (index * 19) % 34;
-    const y = 17 + (index * 11) % 15;
-    return `<svg viewBox="0 0 100 50" aria-hidden="true" class="meadow-deco">
-      <circle cx="${x}" cy="${y}" r="2" fill="var(--petal-color, #f7a8b8)" opacity=".75"/>
-      <circle cx="${x + 6}" cy="${y + 2.5}" r="1.6" fill="#ffe680" opacity=".78"/>
-    </svg>`;
-  }
-  return '';
-}
-
 
 // A small corner badge for a resource tile: a wheat ear, a coal lump or an iron bar. The shapes differ, not only the colors.
 const BADGES = {
