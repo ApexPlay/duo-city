@@ -501,6 +501,10 @@ button:disabled { cursor: default; opacity: .5; }
 .tool.too-costly svg { filter: grayscale(1); opacity: .45; }
 .tool.too-costly span, .tool.too-costly small { color: #5c5f59; }
 
+.tool .lock-note { display: block; font-size: .68rem; font-weight: 800; color: #4a4d47; }
+.tool.too-costly small { color: #9b1c1c; font-weight: 800; }
+.tool .need-note { display: block; font-size: .66rem; font-weight: 800; color: #9b1c1c; }
+
 .turn { display: flex; align-items: stretch; gap: .55rem; }
 .clock {
   flex: 1;
@@ -1788,3 +1792,12 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .minimap-card canvas { width: 96px; height: 96px; }
   .minimap-legend { display: none; }
 }
+
+.clock-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.clock-row #countdown { margin: 0; }
+.pause-btn { padding: .15rem .6rem; font-size: .8rem; min-height: 0; }
+.pause-btn[aria-pressed="true"] { background: #fff3c4; border-color: #8a6d00; font-weight: 800; }
+.clock-hint { margin: .25rem 0 0; font-size: .8rem; font-weight: 700; color: #4a4d47; }
+.clock.paused #countdown { color: #8a6d00; }
+.end-pips { display: inline-flex; gap: .2rem; margin-left: .4rem; vertical-align: middle; }
+.end-pips .pip { width: .6rem; height: .6rem; }

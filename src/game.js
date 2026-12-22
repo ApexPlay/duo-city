@@ -447,6 +447,11 @@ export function canAfford(state, tool) {
   return state.money[state.current] >= costOf(tool, state.upgrades[state.current]);
 }
 
+// How much more money the current player needs to buy this tool (0 when they can already).
+export function moneyShort(state, tool) {
+  return Math.max(0, costOf(tool, state.upgrades[state.current]) - state.money[state.current]);
+}
+
 // Why the current player can't buy this upgrade, or null if they can.
 export function upgradeProblem(state, id) {
   if (state.over) return 'The game is over.';

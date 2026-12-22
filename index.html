@@ -105,7 +105,11 @@
         <button type="button" id="end-turn" class="primary">End year</button>
       </div>
       <div class="clock">
-        <p id="countdown"></p>
+        <div class="clock-row">
+          <p id="countdown"></p>
+          <button type="button" id="pause" class="quiet pause-btn" aria-pressed="false" title="Pause the timer (key P)">Pause</button>
+        </div>
+        <p id="clock-hint" class="clock-hint" role="status" hidden></p>
         <div id="months" class="months" aria-hidden="true"></div>
       </div>
     </div>

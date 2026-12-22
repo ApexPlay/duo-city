@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, ORES, ORE_ODDS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS, UPGRADES,
   START_MONEY, START_YEAR, UPGRADE_COST, act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains,
-  CITY_LEVELS, PLANTS, WITHER_MONTHS, cityLevel, lockedReason, refreshLevels, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
+  CITY_LEVELS, PLANTS, WITHER_MONTHS, cityLevel, lockedReason, moneyShort, refreshLevels, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
 } from '../src/game.js';
 
 const ROAD_ROW = ROWS / 2;
@@ -807,4 +807,12 @@ test('every tool has its own key, and none is a zoom key', async () => {
   assert.ok(keys.length > 0 && tools.includes("'clear', 'levelup'"));
   assert.ok(!/[+_)]/.test(keys), 'a tool key is also a zoom key');
   assert.equal(new Set(keys).size, keys.length);
+});
+
+test('moneyShort says how much more money a tool needs', () => {
+  const state = newGame('solo');
+  const poor = { ...state, money: [BUILDINGS.house.cost - 3, 0] };
+  assert.equal(moneyShort(poor, 'house'), 3);
+  assert.equal(canAfford(poor, 'house'), false);
+  assert.equal(moneyShort({ ...state, money: [10 * BUILDINGS.house.cost, 0] }, 'house'), 0);
 });
