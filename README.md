@@ -10,6 +10,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - The game starts in January 1900. A month takes 5 seconds, so a new year starts every 60 seconds.
 - The clock stops while a pop-up is open or the page is out of sight.
 - Each year you can build up to 3 things, always next to a road.
+- Things you don't have enough money for yet are gray, and light up when you can pay for them.
 - Homes bring people. Shops and factories give them jobs. Both earn money, paid a little every month.
 - Parks add people to homes within 2 tiles, and factories take some away, no matter who owns them.
 - Points are 10 for each person and 5 for each person with a job.

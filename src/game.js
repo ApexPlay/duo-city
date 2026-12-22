@@ -110,18 +110,23 @@ export function stats(state, player) {
   return { people, jobs, workers, income, score: people * 10 + workers * 5 };
 }
 
+export const costOf = (tool) => (tool === 'clear' ? CLEAR_COST : BUILDINGS[tool].cost);
+
+export function canAfford(state, tool) {
+  return state.money[state.current] >= costOf(tool);
+}
+
 // Why this move is not allowed, or null if it is fine.
 export function problemWith(state, tool, index) {
   if (state.over) return 'The game is over.';
   if (state.buildsLeft < 1) return 'No builds left. You get more next year.';
   const tile = state.tiles[index];
-  const money = state.money[state.current];
 
   if (tool === 'clear') {
     if (!tile) return 'There is nothing to clear here.';
     if (tile.type === 'road') return 'Roads are shared, so they stay.';
     if (tile.owner !== state.current) return 'That belongs to the other player.';
-    if (money < CLEAR_COST) return `Clearing costs $${CLEAR_COST}.`;
+    if (!canAfford(state, tool)) return `Clearing costs $${CLEAR_COST}.`;
     return null;
   }
 
@@ -131,7 +136,7 @@ export function problemWith(state, tool, index) {
   if (!neighbors(index).some((n) => state.tiles[n]?.type === 'road')) {
     return 'Build next to a road.';
   }
-  if (money < building.cost) return `You need $${building.cost} for that.`;
+  if (!canAfford(state, tool)) return `You need $${building.cost} for that.`;
   return null;
 }
 
@@ -139,11 +144,10 @@ export function act(state, tool, index) {
   const reason = problemWith(state, tool, index);
   if (reason) return { ok: false, reason };
   const clearing = tool === 'clear';
-  const cost = clearing ? CLEAR_COST : BUILDINGS[tool].cost;
   const tiles = state.tiles.slice();
   tiles[index] = clearing ? null : { type: tool, owner: tool === 'road' ? null : state.current };
   const money = state.money.slice();
-  money[state.current] -= cost;
+  money[state.current] -= costOf(tool);
   return { ok: true, state: { ...state, tiles, money, buildsLeft: state.buildsLeft - 1 } };
 }
 
