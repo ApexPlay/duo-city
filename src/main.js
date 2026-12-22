@@ -192,8 +192,8 @@ function undo() {
   render();
 }
 
-function showPayoutPop(player, income) {
-  if (income <= 0) return;
+function showPayoutPop(player, paid) {
+  if (paid <= 0) return;
   const targets = [];
   state.tiles.forEach((tile, idx) => {
     if (tile?.owner === player && ['house', 'shop', 'factory'].includes(tile.type)) {
@@ -205,7 +205,7 @@ function showPayoutPop(player, income) {
   const row = Math.floor(anchor / COLS);
   const pop = document.createElement('span');
   pop.className = 'float-pop';
-  pop.textContent = `+$${income}`;
+  pop.textContent = `+$${paid}`;
   pop.style.left = `${((col + 0.5) / COLS) * 100}%`;
   pop.style.top = `${((row + 0.35) / ROWS) * 100}%`;
   pop.addEventListener('animationend', () => pop.remove());
@@ -230,7 +230,9 @@ function tick() {
 
 function nextMonth() {
   const turnEnds = monthsLeft(state) === 1;
+  const before = state.money;
   state = advanceMonth(state);
+  state.money.forEach((money, player) => showPayoutPop(player, money - before[player]));
   if (!turnEnds) {
     // Undo must not turn back the clock or keep pay from a building that was taken back,
     // so the months also pass in the cities it can go back to.
@@ -238,7 +240,6 @@ function nextMonth() {
     render();
     return;
   }
-  showPayoutPop(player, income);
   history = [];
   lastBuilt = null;
   bounced = new Set();
