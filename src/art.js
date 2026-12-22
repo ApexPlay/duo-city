@@ -455,6 +455,25 @@ export function landIso(kind) {
     <polygon points="50,3 94,25 50,47 6,25" fill="${soil}" stroke="${soil}" stroke-width="3" stroke-linejoin="round"/>${spots}</svg>`;
 }
 
+// Two small peaks with a few pines. The same drawing stands on the flat and the 2.5D map.
+function mountain() {
+  return `
+    <ellipse cx="20" cy="34.5" rx="18" ry="3.6" fill="#2c3327" opacity=".22"/>
+    <path fill="#8f97a0" d="M15 34.5 27 12.5q1.2-1.6 2.4 0L38.5 34.5z"/>
+    <path fill="#747c86" d="M28.4 11.7q.6.2 1 .8L38.5 34.5H30l-3-9z"/>
+    <path fill="#a4abb2" d="M1.5 34.5 13.8 6.6q1.4-2 2.8 0L30 34.5z"/>
+    <path fill="#858d97" d="M15.4 5.6q.7.2 1.2 1L30 34.5H18.5l2-9-4.5-7z"/>
+    <path fill="#fff" d="M10.2 14.8 13.8 6.6q1.4-2 2.8 0l4 8.4-2.8-1.4-2.3 2.6-2.4-2.4z"/>
+    <path fill="#fff" d="M24.8 16.6 27 12.5q1.2-1.6 2.4 0l1.8 4.3-2-.8-1.5 1.6-1.4-1.6z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M6.5 23.2 10.6 14l8.8-.6 5.6 11-4.4-2.6-3.6 3.4-4.4-3.8z"/>
+    <path fill="none" stroke="#6b737d" stroke-width=".9" stroke-linecap="round" d="M8.5 27.5l3-4M12.5 31l2.5-3.5M32 28l1.5 3"/>
+    <path fill="var(--pine-dark, #2f7d49)" d="M7 25.5l3.6 9.5H3.4zM33 26.5l3.4 8.5h-6.8z"/>
+    <path fill="var(--pine-mid, #459d5c)" d="M12 28.5l2.8 7H9.2z"/>`;
+}
+
+export const mountainPicture = () => `<svg viewBox="0 0 40 40" aria-hidden="true">${mountain()}</svg>`;
+export const mountainIso = () => `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${mountain()}</svg>`;
+
 // Deterministic tiny grass details so empty land feels lively without randomness.
 export function meadow(index) {
   const seed = (index * 37 + 13) % 19;

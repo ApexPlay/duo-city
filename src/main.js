@@ -2,11 +2,11 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, LAND, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, LAND, MODES, MONTHS, MOUNTAINS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS,
   act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
 } from './game.js';
 import {
-  ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, picture, waterPicture,
+  ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, picture, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
@@ -37,6 +37,7 @@ const SEASONS = [
 
 let state = null;
 let history = [];
+let dug = false; // A mountain was demolished in this game.
 let tool = 'house';
 let view = 'flat';
 let focused = 0;
@@ -82,7 +83,7 @@ const toolButtons = TOOLS.map((id, i) => {
   button.type = 'button';
   button.className = 'tool';
   button.title = `${helpFor(id)} (key ${TOOL_KEYS[i]})`;
-  button.innerHTML = `${picture(id)}<span>${name}</span><small>$${costOf(id)}</small>`;
+  button.innerHTML = `${picture(id)}<span>${name}</span><small>${id === 'clear' ? `$${CLEAR_COST} or $${MOUNTAINS.cost}` : `$${costOf(id)}`}</small>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
   return button;
@@ -99,6 +100,7 @@ function start(mode) {
   state = newGame(mode, Math.floor(Math.random() * 2 ** 32));
   monthMs = 0;
   history = [];
+  dug = false;
   tool = 'house';
   hovered = null;
   fresh = [];
@@ -122,7 +124,9 @@ function showMenu() {
 }
 
 function helpFor(id) {
-  if (id === 'clear') return 'Removes one of your own buildings.';
+  if (id === 'clear') {
+    return `Removes one of your own buildings for $${CLEAR_COST}, or a mountain for $${MOUNTAINS.cost}. A mountain doesn't use up a build, but can't be undone.`;
+  }
   const { help, months } = BUILDINGS[id];
   return months ? `${help} Takes ${months} months to build.` : help;
 }
@@ -180,14 +184,28 @@ function build(index) {
     const before = stats(state, state.current);
     const after = stats(move.state, state.current);
     const earlier = state;
-    history.push(state);
+    const demolished = Boolean(state.mountains[index]);
+    // No going back past a demolished mountain, or players could peek inside for free.
+    if (demolished) {
+      history = [];
+      dug = true;
+    } else {
+      history.push(state);
+    }
     state = move.state;
     fresh = [index];
     bounced = changedHomes(earlier, state);
     const tile = state.tiles[index];
-    message = tile && !isBuilt(state, tile)
-      ? `Building ${withArticle(BUILDINGS[tool].name.toLowerCase())}. It will be ready in ${readyMonth(tile)}.`
-      : `Done${describeChange(before, after)}.`;
+    if (demolished) {
+      message = move.found
+        ? `There was ${move.found.name} in the Mountain! Earned $${move.found.worth} from it.`
+        : 'The mountain is gone. This land is free now.';
+      if (move.found) showPop(index, `+$${move.found.worth}`);
+    } else {
+      message = tile && !isBuilt(state, tile)
+        ? `Building ${withArticle(BUILDINGS[tool].name.toLowerCase())}. It will be ready in ${readyMonth(tile)}.`
+        : `Done${describeChange(before, after)}.`;
+    }
     playBuild(tool);
   } else {
     fresh = [];
@@ -255,11 +273,16 @@ function showPayoutPop(player, paid) {
     }
   });
   const anchor = targets.length ? targets[Math.floor(targets.length / 2)] : Math.floor(ROWS / 2) * COLS + Math.floor(COLS / 2);
-  const col = anchor % COLS;
-  const row = Math.floor(anchor / COLS);
+  showPop(anchor, `+$${paid}`);
+}
+
+// Floats a short text up from a tile.
+function showPop(index, text) {
+  const col = index % COLS;
+  const row = Math.floor(index / COLS);
   const pop = document.createElement('span');
   pop.className = 'float-pop';
-  pop.textContent = `+$${paid}`;
+  pop.textContent = text;
   if (view === 'iso') {
     const pt = isoPoint(col + 0.5, row + 0.2);
     pop.style.left = `${(pt.x / ISO.viewW) * 100}%`;
@@ -377,7 +400,7 @@ function ask({ title, body, ok, cancel, onOk }) {
 }
 
 function quit() {
-  if (state.over || (state.year === START_YEAR && state.current === 0 && !history.length)) {
+  if (state.over || (state.year === START_YEAR && state.current === 0 && !history.length && !dug)) {
     showMenu();
     return;
   }
@@ -691,6 +714,7 @@ function renderTile(element, index) {
   }
 
   const kind = state.land[index];
+  const mountain = Boolean(state.mountains[index]);
   const waiting = tile && !isBuilt(state, tile);
   const size = homeSize(state, index);
   // Under construction: a faint plan of the building, with the finished part drawn over it.
@@ -699,7 +723,7 @@ function renderTile(element, index) {
   const count = isHome(tile) && !waiting ? `<b>${people}</b>` : '';
   let nextHtml;
   if (view === 'iso') {
-    const ground = kind ? landIso(kind) : tile ? '' : meadowIso(index);
+    const ground = mountain ? mountainIso() : kind ? landIso(kind) : tile ? '' : meadowIso(index);
     const art = tile ? isoPicture(tile.type, links, size) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
     const ghostArt = allowed ? isoPicture(tool, links, 4) : null;
@@ -711,7 +735,7 @@ function renderTile(element, index) {
     const wet = isWater(index);
     if (wet) classes.push('water');
     element.className = classes.join(' ');
-    const ground = wet && !tile ? waterPicture(index) : kind ? land(kind) : tile ? '' : meadow(index);
+    const ground = wet && !tile ? waterPicture(index) : mountain ? mountainPicture() : kind ? land(kind) : tile ? '' : meadow(index);
     const art = tile ? (wet && tile.type === 'road' ? bridgePicture(links) : picture(tile.type, links, size)) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = allowed
@@ -727,13 +751,13 @@ function renderTile(element, index) {
 
   const labelTile = tile
     ? (isWater(index) && tile.type === 'road' ? 'Bridge' : BUILDINGS[tile.type].name)
-    : (isWater(index) ? 'River water' : kind ? LAND[kind].name : 'Empty land');
+    : (isWater(index) ? 'River water' : mountain ? 'Mountain' : kind ? LAND[kind].name : 'Empty land');
   let label = labelTile;
   if (tile && kind) label += ` on ${LAND[kind].name.toLowerCase()}`;
   if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
   else if (isHome(tile)) label += `, ${people} people`;
   if (tile?.owner != null && state.mode === 'duo') label += `, ${CITY_NAMES[tile.owner]}`;
-  if (allowed) label += tool === 'clear' ? ', can clear' : ', can build';
+  if (allowed) label += mountain ? `, can demolish for $${MOUNTAINS.cost}` : tool === 'clear' ? ', can clear' : ', can build';
   element.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}: ${label}`);
 }
 

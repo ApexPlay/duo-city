@@ -24,6 +24,9 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
   Only a farm fits on crops, and only a mine on coal or iron. Both need a road next to them, and roads go around patches.
 - A coal mine and an iron mine together earn a factory $60 a year extra. Two factories need two of each mine.
   With 2 players the cities share: every pair of mines supplies one factory in each city, whoever built them.
+- Every map also has 6 small mountains. Nothing can be built on them, not even a road, until someone picks Clear and
+  demolishes them for $40. That works without a road, doesn't use up a build, and can't be undone. About 1 in 4 has
+  copper ($10), silver ($20), or gold ($30) inside. Every patch can be reached without demolishing.
 - A demand meter shows whether your town wants more homes, shops, or factories. It counts what is still being built.
 - Points are 10 for each person and 5 for each person with a job.
 - Cars drive on the roads, and now and then a semi-truck. They are just for show.

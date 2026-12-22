@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, MODES, MONTHS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS,
-  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, homeSize, isBuilt, isWater, makeLand,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, MODES, MONTHS, MOUNTAINS, ORES, ORE_ODDS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS,
+  START_MONEY, START_YEAR, act, advanceMonth, canAfford, demand, endTurn, homeSize, isBuilt, isWater, makeLand, makeMountains,
   milestones, monthsLeft, neighbors, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
 } from '../src/game.js';
 
@@ -408,4 +408,61 @@ test('a mine that is still being built supplies nothing', () => {
   assert.equal(supply(state, 0).supplied, 0);
   for (let month = 0; month < BUILDINGS.mine.months; month++) state = advanceMonth(state);
   assert.equal(supply(state, 0).supplied, 1);
+});
+
+function withMountain(state, row, col, ore = null) {
+  const mountains = state.mountains.slice();
+  mountains[at(row, col)] = { ore };
+  return { ...state, mountains };
+}
+
+test('every map has mountains on empty dry land that leave a way to every patch', () => {
+  let withOre = 0;
+  for (let seed = 0; seed < 500; seed++) {
+    const { land, mountains, tiles } = newGame('duo', seed);
+    const found = mountains.flatMap((mountain, index) => (mountain ? [index] : []));
+    assert.equal(found.length, MOUNTAINS.count);
+    for (const index of found) {
+      assert.ok(!land[index] && !tiles[index] && !isWater(index), `seed ${seed}, tile ${index}`);
+      assert.ok(neighbors(index).every((n) => !mountains[n]), `seed ${seed}, tile ${index}`);
+      if (mountains[index].ore) withOre++;
+    }
+    const roads = new Set(Array.from({ length: COLS }, (_, col) => at(ROAD_ROW, col)));
+    for (const road of roads) neighbors(road).filter((n) => !land[n] && !mountains[n]).forEach((n) => roads.add(n));
+    land.forEach((kind, index) => {
+      if (kind) assert.ok(neighbors(index).some((n) => roads.has(n)), `seed ${seed}, tile ${index}`);
+    });
+  }
+  const share = withOre / (500 * MOUNTAINS.count);
+  assert.ok(Math.abs(share - 1 / ORE_ODDS) < 0.05, `${share} of mountains have ore`);
+  assert.deepEqual(makeMountains(7, makeLand(7)), makeMountains(7, makeLand(7)));
+});
+
+test('nothing can be built on a mountain until it is demolished', () => {
+  const spot = at(ROAD_ROW - 1, 0);
+  const state = withMountain(newGame('solo'), ROAD_ROW - 1, 0);
+  for (const tool of Object.keys(BUILDINGS)) assert.match(problemWith(state, tool, spot), /mountain is in the way/);
+  const cleared = must(act(state, 'clear', spot));
+  assert.equal(cleared.money[0], START_MONEY - MOUNTAINS.cost);
+  assert.equal(problemWith(cleared, 'house', spot), null);
+  assert.ok(state.mountains[spot], 'the old state is left alone');
+});
+
+test('demolishing a mountain uses no build and needs no builds, road, or turn order', () => {
+  const state = { ...withMountain(newGame('duo'), 0, 0), buildsLeft: 0, current: 1 };
+  const after = must(act(state, 'clear', at(0, 0)));
+  assert.equal(after.buildsLeft, 0);
+  assert.deepEqual(after.money, [START_MONEY, START_MONEY - MOUNTAINS.cost]);
+  assert.match(problemWith({ ...state, money: [999, MOUNTAINS.cost - 1] }, 'clear', at(0, 0)), /costs \$40/);
+  assert.match(problemWith({ ...state, over: true }, 'clear', at(0, 0)), /over/);
+});
+
+test('ore in a mountain pays back part of the cost', () => {
+  assert.equal(act(withMountain(newGame('solo'), 0, 0), 'clear', at(0, 0)).found, null);
+  for (const [ore, { worth }] of Object.entries(ORES)) {
+    const move = act(withMountain(newGame('solo'), 0, 0, ore), 'clear', at(0, 0));
+    assert.equal(move.found, ORES[ore]);
+    assert.equal(move.state.money[0], START_MONEY - MOUNTAINS.cost + worth);
+    assert.ok(worth < MOUNTAINS.cost);
+  }
 });

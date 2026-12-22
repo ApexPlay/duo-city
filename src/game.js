@@ -57,6 +57,16 @@ export const PATCH_SPACING = 3;
 // Extra yearly money for a factory that gets coal from one mine and iron from another.
 export const SUPPLY_BONUS = 60;
 
+// Small mountains block all building, roads too, until a player pays to demolish them.
+export const MOUNTAINS = { count: 6, cost: 40 };
+// One mountain in this many hides ore, which pays back part of the cost.
+export const ORE_ODDS = 4;
+export const ORES = {
+  copper: { name: 'copper', worth: 10 },
+  silver: { name: 'silver', worth: 20 },
+  gold: { name: 'gold', worth: 30 },
+};
+
 const HOME_SWING = 2;
 const SCHOOL_BOOST = 1;
 const WINDMILL_BOOST = 1;
@@ -101,9 +111,36 @@ export function makeLand(seed) {
   }
 }
 
+// Can every patch get a road next to it without demolishing a mountain?
+function patchesReachable(land, mountains) {
+  const roads = new Set(Array.from({ length: COLS }, (_, col) => mainRoad * COLS + col));
+  for (const road of roads) {
+    neighbors(road).filter((n) => !land[n] && !mountains[n]).forEach((n) => roads.add(n));
+  }
+  return land.every((kind, index) => !kind || neighbors(index).some((n) => roads.has(n)));
+}
+
+// Puts mountains on empty dry land, never touching each other. ore: what is hidden inside, if anything.
+export function makeMountains(seed, land) {
+  const pick = generator(seed + 1);
+  const ores = Object.keys(ORES);
+  for (;;) {
+    const mountains = Array(COLS * ROWS).fill(null);
+    let spots = land.map((_, index) => index)
+      .filter((index) => !land[index] && !isWater(index) && Math.floor(index / COLS) !== mainRoad);
+    for (let i = 0; i < MOUNTAINS.count; i++) {
+      const spot = spots[pick(spots.length)];
+      mountains[spot] = { ore: pick(ORE_ODDS) === 0 ? ores[pick(ores.length)] : null };
+      spots = spots.filter((index) => stepsBetween(index, spot) > 1);
+    }
+    if (patchesReachable(land, mountains)) return mountains;
+  }
+}
+
 // Without a seed the land is all empty grass.
 export function newGame(mode, seed = null) {
   const { players } = MODES[mode];
+  const land = seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed);
   const tiles = Array(COLS * ROWS).fill(null);
   for (let col = 0; col < COLS; col++) {
     tiles[mainRoad * COLS + col] = { type: 'road', owner: null };
@@ -119,7 +156,8 @@ export function newGame(mode, seed = null) {
     change: Array(players).fill(0),
     tiles,
     // What is in the ground. It stays there under a building.
-    land: seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed),
+    land,
+    mountains: seed === null ? Array(COLS * ROWS).fill(null) : makeMountains(seed, land),
     over: false,
   };
 }
@@ -249,6 +287,11 @@ export function demand(state, player) {
 // Why this move is not allowed, or null if it is fine.
 export function problemWith(state, tool, index) {
   if (state.over) return 'The game is over.';
+  if (state.mountains[index]) {
+    if (tool !== 'clear') return `A mountain is in the way. Clear can demolish it for $${MOUNTAINS.cost}.`;
+    if (state.money[state.current] < MOUNTAINS.cost) return `Demolishing a mountain costs $${MOUNTAINS.cost}.`;
+    return null; // Fine without builds left, because it does not use one.
+  }
   if (state.buildsLeft < 1) return 'No builds left. You get more next year.';
   const tile = state.tiles[index];
 
@@ -292,10 +335,21 @@ export function milestones(state, player) {
   return found;
 }
 
+// Turns a mountain into empty land. found is the ore that was inside, or null.
+function demolish(state, index) {
+  const found = ORES[state.mountains[index].ore] ?? null;
+  const mountains = state.mountains.slice();
+  mountains[index] = null;
+  const money = state.money.slice();
+  money[state.current] += (found?.worth ?? 0) - MOUNTAINS.cost;
+  return { ok: true, state: { ...state, mountains, money }, found };
+}
+
 // monthPart is how much of this month has gone by, from 0 to 1.
 export function act(state, tool, index, monthPart = 0) {
   const reason = problemWith(state, tool, index);
   if (reason) return { ok: false, reason };
+  if (state.mountains[index]) return demolish(state, index);
   const clearing = tool === 'clear';
   const tiles = state.tiles.slice();
   tiles[index] = clearing ? null : { type: tool, owner: tool === 'road' ? null : state.current };
