@@ -208,8 +208,8 @@ function undo() {
   render();
 }
 
-function showPayoutPop(player, income) {
-  if (income <= 0) return;
+function showPayoutPop(player, paid) {
+  if (paid <= 0) return;
   const targets = [];
   state.tiles.forEach((tile, idx) => {
     if (tile?.owner === player && ['house', 'shop', 'factory'].includes(tile.type)) {
@@ -221,7 +221,7 @@ function showPayoutPop(player, income) {
   const row = Math.floor(anchor / COLS);
   const pop = document.createElement('span');
   pop.className = 'float-pop';
-  pop.textContent = `+$${income}`;
+  pop.textContent = `+$${paid}`;
   pop.style.left = `${((col + 0.5) / COLS) * 100}%`;
   pop.style.top = `${((row + 0.35) / ROWS) * 100}%`;
   pop.addEventListener('animationend', () => pop.remove());

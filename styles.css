@@ -399,7 +399,7 @@ button:disabled { cursor: default; opacity: .5; }
   background: color-mix(in srgb, var(--city) 45%, #fff);
   transition: width 250ms linear;
 }
-.tile .progress em { position: relative; font-style: normal; }
+.tile .progress em { position: absolute; inset: 0; font-style: normal; }
 
 /* Pop animation for newly placed buildings */
 .tile.just-built svg:not(.meadow-deco) {
@@ -766,4 +766,12 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
     transition-duration: .01ms !important;
   }
   .cloud-layer, .car { display: none; }
+}
+
+/* On phones the date and season go on their own line, so the bar fits the screen. */
+@media (max-width: 34rem) {
+  .bar { flex-wrap: wrap; gap: .4rem .6rem; }
+  .bar h1 { margin-right: auto; }
+  .year-pill, .season-pill { order: 1; }
+  .year-pill { margin-right: 0; }
 }
