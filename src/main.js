@@ -2,13 +2,15 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, ROWS, STAR_GOALS,
-  act, endTurn, newGame, problemWith, residents, result, stats,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, EFFECT_RANGE, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR,
+  act, advanceMonth, monthsLeft, newGame, problemWith, residents, result, stats, undoTo,
 } from './game.js';
 import { meadow, menuDiorama, picture } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const CITY_NAMES = ['Blue City', 'Red City'];
+const TICK_MS = 250;
+const MONTH_MS = SECONDS_PER_MONTH * 1000;
 const TOOLS = [...Object.keys(BUILDINGS), 'clear'];
 
 let state = null;
@@ -18,6 +20,8 @@ let focused = 0;
 let hovered = null;
 let lastBuilt = null;
 let message = '';
+let monthMs = 0; // How much of the current month has gone by.
+let lastTick = 0;
 
 $('menu-scene').innerHTML = menuDiorama();
 
@@ -53,8 +57,16 @@ const toolButtons = TOOLS.map((id, i) => {
   return button;
 });
 
+const monthMarks = MONTHS.map((name) => {
+  const mark = document.createElement('span');
+  mark.textContent = name[0];
+  $('months').append(mark);
+  return mark;
+});
+
 function start(mode) {
   state = newGame(mode);
+  monthMs = 0;
   history = [];
   tool = 'house';
   hovered = null;
@@ -128,22 +140,43 @@ function describeChange(before, after) {
 
 function undo() {
   if (!history.length) return;
-  state = history.pop();
+  state = undoTo(state, history.pop());
   lastBuilt = null;
   message = 'Took that back.';
   render();
 }
 
-function finishTurn() {
+// Time stands still in the menu, behind a dialog, and while the page is out of sight.
+function tick() {
+  const now = performance.now();
+  // A device waking from sleep can report a huge gap, which should not skip months.
+  const passed = Math.min(now - lastTick, 1000);
+  lastTick = now;
+  if (!state || state.over || $('game').hidden || $('dialog').open || document.hidden) return;
+  monthMs += passed;
+  if (monthMs >= MONTH_MS) {
+    monthMs -= MONTH_MS;
+    nextMonth();
+  } else {
+    renderClock();
+  }
+}
+
+function nextMonth() {
+  const turnEnds = monthsLeft(state) === 1;
   const player = state.current;
   const { income } = stats(state, player);
-  state = endTurn(state);
+  state = advanceMonth(state);
+  if (!turnEnds) {
+    renderClock();
+    return;
+  }
   history = [];
   lastBuilt = null;
   hovered = null;
   message = state.mode === 'duo'
     ? `${CITY_NAMES[player]} earned $${income}. ${CITY_NAMES[state.current]}, your turn.`
-    : `Your city earned $${income}.`;
+    : `Happy ${state.year}! Your city earned $${income}.`;
   if (state.over) message = 'That was the last year.';
   render();
   if (state.over) showResult();
@@ -180,7 +213,7 @@ function ask({ title, body, ok, cancel, onOk }) {
 }
 
 function quit() {
-  if (state.over || (state.year === 1 && state.current === 0 && !history.length)) {
+  if (state.over || (state.year === START_YEAR && state.current === 0 && !history.length)) {
     showMenu();
     return;
   }
@@ -215,9 +248,8 @@ function onMapKey(event) {
 }
 
 function render() {
-  const { years } = MODES[state.mode];
   $('game').dataset.player = state.current;
-  $('year').textContent = `Year ${state.year} of ${years}`;
+  renderClock();
   $('message').textContent = message;
   renderPlayers();
   tiles.forEach(renderTile);
@@ -227,8 +259,18 @@ function render() {
     button.disabled = state.over;
   });
   $('undo').disabled = !history.length;
-  $('end').disabled = state.over;
-  $('end').textContent = state.mode === 'duo' ? 'End turn' : 'End year';
+}
+
+function renderClock() {
+  $('date').textContent = `${MONTHS[state.month]} ${state.year}`;
+  $('year').textContent = `Year ${state.year - START_YEAR + 1} of ${MODES[state.mode].years}`;
+
+  const seconds = Math.ceil((monthsLeft(state) * MONTH_MS - monthMs) / 1000);
+  const next = state.mode === 'duo' && state.current === 0 ? `${CITY_NAMES[1]}'s turn` : 'New year';
+  $('countdown').textContent = state.over ? 'All years are done' : `${next} in ${seconds}s`;
+  monthMarks.forEach((mark, month) => {
+    mark.className = month < state.month || state.over ? 'past' : month === state.month ? 'now' : '';
+  });
 }
 
 function renderPlayers() {
@@ -313,7 +355,6 @@ document.querySelectorAll('[data-mode]').forEach((button) => {
 });
 $('map').addEventListener('keydown', onMapKey);
 $('undo').addEventListener('click', undo);
-$('end').addEventListener('click', finishTurn);
 $('quit').addEventListener('click', quit);
 $('dialog-cancel').addEventListener('click', () => $('dialog').close());
 document.addEventListener('keydown', (event) => {
@@ -322,3 +363,4 @@ document.addEventListener('keydown', (event) => {
   const picked = TOOLS[Number(event.key) - 1];
   if (picked) pickTool(picked);
 });
+setInterval(tick, TICK_MS);

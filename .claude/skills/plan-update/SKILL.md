@@ -43,4 +43,5 @@ Check the plan against the guidelines in `CLAUDE.md`, above all that it suits pl
 ## 4. Hand it over
 
 Give the user a short summary, the path to the plan, and any open choice. Ask if they want it
-built. Once they approve, build it in the same worktree.
+built. Once they approve, build it in the same worktree and go
+through the finishing checklist in `CLAUDE.md`.

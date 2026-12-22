@@ -29,7 +29,7 @@
       </div>
       <section class="rules" aria-label="How to play">
         <p><strong>Build up to 3 things a year</strong>, always next to a road.</p>
-        <p><strong>Homes</strong> bring people. <strong>Shops</strong> and <strong>factories</strong> give them jobs and earn money when the year ends.</p>
+        <p><strong>Homes</strong> bring people. <strong>Shops</strong> and <strong>factories</strong> give them jobs and earn money when your turn ends.</p>
         <p><strong>Parks</strong> grow every home nearby into a bigger house. <strong>Factories</strong> shrink them, even across city lines.</p>
       </section>
     </div>
@@ -38,7 +38,7 @@
   <main id="game" class="game" hidden>
     <header class="bar">
       <h1>Duo City</h1>
-      <p id="year" class="year-pill"></p>
+      <p class="year-pill"><strong id="date"></strong> <span id="year"></span></p>
       <button type="button" id="quit" class="quiet">New game</button>
     </header>
     <div id="players" class="players"></div>
@@ -50,7 +50,10 @@
       <div id="tools" class="tools" role="group" aria-label="Things to build"></div>
       <div class="turn">
         <button type="button" id="undo" class="quiet">Undo</button>
-        <button type="button" id="end" class="primary">End year</button>
+        <div class="clock">
+          <p id="countdown"></p>
+          <div id="months" class="months" aria-hidden="true"></div>
+        </div>
       </div>
     </div>
   </main>

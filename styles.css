@@ -145,19 +145,20 @@ button:disabled { cursor: default; opacity: .5; }
   border-radius: 14px;
   box-shadow: 0 2px 0 var(--line);
 }
-.bar h1 { font-size: 1.25rem; letter-spacing: -.02em; }
+.bar h1 { font-size: 1.25rem; letter-spacing: -.02em; white-space: nowrap; }
 .year-pill {
   margin-right: auto;
   padding: .2rem .65rem;
   border-radius: 999px;
   background: var(--card-warm);
   border: 1.5px solid var(--line);
-  color: var(--ink);
+  color: var(--soft);
   font-size: .88rem;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.bar .quiet { padding: .3rem .75rem; font-size: .9rem; }
+.bar strong { color: var(--ink); font-weight: 800; white-space: nowrap; }
+.bar #year { white-space: nowrap; }
+.bar .quiet { padding: .3rem .75rem; font-size: .9rem; white-space: nowrap; }
 
 /* Player cards */
 .players {
@@ -411,7 +412,30 @@ button:disabled { cursor: default; opacity: .5; }
 }
 .tool[aria-pressed="true"] span { color: var(--city); }
 
-.turn { display: flex; gap: .55rem; }
+.turn { display: flex; align-items: stretch; gap: .55rem; }
+.clock {
+  flex: 1;
+  min-width: 0;
+  padding: .42rem .65rem;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--line);
+}
+#countdown { font-weight: 800; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin-top: .25rem; }
+.months span {
+  border-radius: 4px;
+  background: var(--line);
+  color: var(--ink);
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+.months .past { background: var(--soft); color: #fff; }
+.months .now { background: var(--city); color: #fff; text-decoration: underline; }
+
 .primary, .quiet {
   padding: .68rem 1rem;
   border-radius: 12px;
@@ -426,7 +450,6 @@ button:disabled { cursor: default; opacity: .5; }
 }
 .primary:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
 .primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--city-dark); }
-.turn .primary { flex: 1; }
 .quiet {
   background: var(--card);
   border-color: var(--line);
