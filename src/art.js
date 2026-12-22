@@ -1028,3 +1028,14 @@ export function meadowIso(index) {
   return '';
 }
 
+
+// A small corner badge for a resource tile: a wheat ear, a coal lump or an iron bar. The shapes differ, not only the colors.
+const BADGES = {
+  crops: '<path fill="none" stroke="#7a5a12" stroke-width="2" stroke-linecap="round" d="M12 20V8"/><path fill="#e0b030" stroke="#7a5a12" stroke-width="1" d="M12 3c3 2 3 5 0 7-3-2-3-5 0-7zM12 9c3 1 4 4 1 6-3-1-4-4-1-6zM12 9c-3 1-4 4-1 6 3-1 4-4 1-6z"/>',
+  coal: '<path fill="#2f3033" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" d="M6 17l2-8 5-4 5 5-1 7z"/><path fill="#6c6e74" d="M10 9l3-2 2 3z"/>',
+  iron: '<path fill="#b4592c" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" d="M4 16l3-7h13l-3 7z"/><path fill="#e49a6a" d="M8 10h10l-.8 2H7.2z"/>',
+};
+
+export function resourceBadge(kind) {
+  return BADGES[kind] ? `<svg class="res-badge" viewBox="0 0 24 24" aria-hidden="true">${BADGES[kind]}</svg>` : '';
+}

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, ORES, ORE_ODDS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS, UPGRADES,
-  START_MONEY, START_YEAR, UPGRADE_COST, act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, incomeBreakdown, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains,
+  START_MONEY, START_YEAR, UPGRADE_COST, act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, incomeBreakdown, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains, landTip, nextFactorySupplied,
   CITY_LEVELS, PLANTS, WITHER_MONTHS, cityLevel, lockedReason, moneyShort, refreshLevels, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
 } from '../src/game.js';
 
@@ -828,4 +828,13 @@ test('moneyShort says how much more money a tool needs', () => {
   assert.equal(moneyShort(poor, 'house'), 3);
   assert.equal(canAfford(poor, 'house'), false);
   assert.equal(moneyShort({ ...state, money: [10 * BUILDINGS.house.cost, 0] }, 'house'), 0);
+test('landTip says what fits on each resource', () => {
+  assert.match(landTip('crops'), /farm/);
+  assert.match(landTip('coal'), /mine/);
+  assert.match(landTip('iron'), /mine/);
+  assert.equal(landTip('nothing'), '');
+});
+
+test('nextFactorySupplied is false without mines', () => {
+  assert.equal(nextFactorySupplied(newGame('solo'), 0), false);
 });

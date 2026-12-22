@@ -3,10 +3,10 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST,
-  act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, unlockLevel,
+  act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
-  ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterIso, waterPicture,
+  ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { createPeople } from './people.js';
@@ -255,6 +255,25 @@ function setHovered(index) {
   // Only the tile under the pointer or focus draws its ghost preview, so a redraw stays cheap.
   if (state) [before, index].forEach((i) => i != null && renderTile(tiles[i], i));
   updateRangeHighlight();
+  updateMapTip();
+}
+
+// One small tooltip, shared by all tiles, that names a resource patch and what fits on it.
+function updateMapTip() {
+  const tip = $('map-tip');
+  const kind = state && hovered != null && !state.tiles[hovered] && !state.mountains[hovered] ? state.land[hovered] : null;
+  if (!kind) {
+    tip.hidden = true;
+    return;
+  }
+  tip.textContent = landTip(kind);
+  tip.hidden = false;
+  const wrap = tip.parentElement.getBoundingClientRect();
+  const box = tiles[hovered].getBoundingClientRect();
+  const x = Math.min(Math.max(box.left + box.width / 2 - wrap.left, tip.offsetWidth / 2 + 4), wrap.width - tip.offsetWidth / 2 - 4);
+  const above = box.top - wrap.top > tip.offsetHeight + 12;
+  tip.style.left = `${x}px`;
+  tip.style.top = `${above ? box.top - wrap.top - tip.offsetHeight - 6 : box.bottom - wrap.top + 6}px`;
 }
 
 // The tiles that show a range highlight or a badge now, so clearing them does not touch all 4096 tiles.
@@ -262,8 +281,8 @@ let highlighted = [];
 
 function updateRangeHighlight() {
   highlighted.forEach((el) => {
-    el.classList.remove('range-good', 'range-bad');
-    el.querySelector('.delta-badge')?.remove();
+    el.classList.remove('range-good', 'range-bad', 'gain-glow', 'harm-glow');
+    el.querySelectorAll('.delta-badge').forEach((b) => b.remove());
   });
   highlighted = [];
   if (!state || state.over || hovered == null) return;
@@ -275,6 +294,15 @@ function updateRangeHighlight() {
   const without = whenFinished(state);
   const withIt = whenFinished(preview.state);
 
+  // A factory that would get both coal and iron earns the supply bonus: say so on the tile being pointed at.
+  if (tool === 'factory' && nextFactorySupplied(state, state.current)) {
+    const bonus = document.createElement('span');
+    bonus.className = 'delta-badge good bonus';
+    bonus.setAttribute('aria-hidden', 'true');
+    bonus.textContent = `Coal + iron: +$${SUPPLY_BONUS}/yr`;
+    tiles[hovered].append(bonus);
+    highlighted.push(tiles[hovered]);
+  }
   const cls = tool === 'factory' ? 'range-bad' : 'range-good';
   for (const idx of reach(type, hovered)) {
     tiles[idx].classList.add(cls);
@@ -286,6 +314,7 @@ function updateRangeHighlight() {
     badge.className = `delta-badge ${diff > 0 ? 'good' : 'bad'}`;
     badge.setAttribute('aria-hidden', 'true');
     badge.textContent = diff > 0 ? `+${diff}` : `${diff}`;
+    tiles[idx].classList.add(diff > 0 ? 'gain-glow' : 'harm-glow');
     tiles[idx].append(badge);
   }
 }
@@ -1175,7 +1204,7 @@ function renderTile(element, index) {
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
-    nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${edged ? parkEdgeIso() : ''}${count}${ghost}`;
+    nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${edged ? parkEdgeIso() : ''}${count}${tile ? '' : resourceBadge(kind)}${ghost}`;
   } else {
     if (wet) classes.push('water');
     element.className = classes.join(' ');
@@ -1185,7 +1214,7 @@ function renderTile(element, index) {
     const ghost = showGhost
       ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : picture(offered, links, 4)}</span>`
       : '';
-    nextHtml = ground + picked + (edged ? parkEdge() : '') + count + ghost;
+    nextHtml = ground + picked + (edged ? parkEdge() : '') + count + (tile ? '' : resourceBadge(kind)) + ghost;
   }
   // Redraw only real changes, so a new month does not interrupt a tap or replay an animation.
   if (drawn[index] !== nextHtml) {
@@ -1198,6 +1227,7 @@ function renderTile(element, index) {
     : (isWater(index) ? 'River water' : mountain ? 'Mountain' : kind ? LAND[kind].name : plant ? PLANTS[plant].name : 'Empty land');
   let label = labelTile;
   if (tile && kind) label += ` on ${LAND[kind].name.toLowerCase()}`;
+  else if (kind && !mountain && !wet) label += `, ${landTip(kind).split(': ')[1].slice(0, -1)}`;
   if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
   else if (tile && !isBuilt(state, tile)) label += `, becoming ${withArticle(nameOf(tile.type))}, ready in ${readyMonth(tile)}`;
   else if (isHome(tile)) label += `, ${people} people`;
