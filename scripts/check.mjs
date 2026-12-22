@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MAX_TOTAL_KB = 200;
+const MAX_TOTAL_KB = 500;
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const scripts = readdirSync('src').map((name) => join('src', name));

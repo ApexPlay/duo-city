@@ -1,303 +1,314 @@
 // Tile pictures, drawn on a 40 by 40 grid. "var(--city)" is the owner's color.
-// Every building uses soft contact shadows, warm sunlit walls, and seasonal CSS
-// variables for foliage and winter snow caps so the town lives through the year.
+// Storybook European village/city art: warm sepia ink outlines, half-timbered
+// plaster walls, shingled slate/terracotta roofs, brick masonry, fences, and
+// seasonal CSS variables for foliage and winter snow caps.
+
+const INK = '#433527';
+
+function fence(x, y, w) {
+  let posts = '';
+  for (let px = x; px <= x + w; px += 4) {
+    posts += `<rect x="${px}" y="${y}" width="1.2" height="3.8" rx=".3" fill="#b88c5c" stroke="${INK}" stroke-width=".35"/>`;
+  }
+  return `<rect x="${x}" y="${y + 1.1}" width="${w + 1.2}" height=".8" fill="#a07447" stroke="${INK}" stroke-width=".3"/>${posts}`;
+}
+
+function timberCross(x, y, w, h) {
+  return `<path fill="none" stroke="#6b492b" stroke-width=".9" d="M${x} ${y}h${w}M${x} ${y + h}h${w}M${x} ${y}v${h}M${x + w} ${y}v${h}M${x} ${y}l${w} ${h}M${x + w} ${y}l-${w} ${h}"/>`;
+}
 
 function houseCottage() {
-  // Small humble cottage (0-2 people, near factories).
+  // Humble half-timbered cottage (0-2 people).
   return `
-    <ellipse cx="20" cy="33.5" rx="12" ry="3.2" fill="#2c3327" opacity=".18"/>
-    <rect x="10" y="21" width="20" height="12" rx="1.5" fill="#e9e4d5"/>
-    <rect x="20" y="21" width="10" height="12" rx="1" fill="#dcd5c3"/>
-    <rect x="11" y="31" width="18" height="2" fill="#b7ad96"/>
-    <path fill="var(--city)" d="M7.5 22 20 11.5 32.5 22a1.2 1.2 0 0 1-.8 2.1H8.3a1.2 1.2 0 0 1-.8-2.1z"/>
-    <path fill="#000" opacity=".14" d="M20 11.5 32.5 22a1.2 1.2 0 0 1-.8 2.1H20z"/>
-    <path class="snow-cap" fill="#f7fbff" d="M7.8 21.8 20 11.6l12.2 10.2c-.8.8-2.1.7-3.1.1-1.3-.8-2.6.4-4 .3-1.4-.1-2.8-1-4.1-.4-1.4.6-2.9-.5-4.3.1-1.2.5-2.6.9-4.1.2-1.1-.5-2.2-.8-3.4-.3-.6.3-1.1.3-1.4 0z"/>
-    <path fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1" stroke-linecap="round" d="M9.5 21 20 12.6"/>
-    <rect x="17.5" y="25.5" width="5" height="7.5" rx="1" fill="#8b6240"/>
-    <circle cx="21.2" cy="29.4" r=".7" fill="#f7d56c"/>
-    <rect x="12" y="25" width="3.8" height="3.8" rx=".8" fill="#8fb8c9" stroke="#6c5844" stroke-width=".6"/>
-    <rect x="24.2" y="25" width="3.8" height="3.8" rx=".8" fill="#8fb8c9" stroke="#6c5844" stroke-width=".6"/>
-    <rect x="24" y="13" width="3.5" height="6" rx=".6" fill="#9c8f7d"/>`;
+    <ellipse cx="20" cy="34.2" rx="13" ry="3.4" fill="#2c2418" opacity=".2"/>
+    ${fence(6, 30.5, 4)}${fence(28, 30.5, 4)}
+    <rect x="9.5" y="21" width="21" height="12.5" rx="1" fill="#f0e6ce" stroke="${INK}" stroke-width=".85"/>
+    <rect x="20" y="21" width="10.5" height="12.5" fill="#ddd0b2"/>
+    <path stroke="#6b492b" stroke-width=".9" d="M9.5 24.5h21M15 21v12.5M25 21v12.5"/>
+    <rect x="9.5" y="31" width="21" height="2.5" fill="#a89e8c" stroke="${INK}" stroke-width=".5"/>
+    <rect x="24" y="12.5" width="3.8" height="6.5" rx=".5" fill="#9c7a62" stroke="${INK}" stroke-width=".7"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".85" stroke-linejoin="round" d="M6.8 22.5 20 11l13.2 11.5a1 1 0 0 1-.6 1.8H7.4a1 1 0 0 1-.6-1.8z"/>
+    <path fill="#000" opacity=".16" d="M20 11 33.2 22.5a1 1 0 0 1-.6 1.8H20z"/>
+    <path fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7" d="M13 17h14M10 20h20M8 22.6h24"/>
+    <path class="snow-cap" fill="#f7fbff" stroke="#bfd3dc" stroke-width=".4" d="M7.4 22.2 20 11.4l12.6 10.8c-.8.8-2.2.7-3.3.1-1.3-.7-2.7.4-4.1.3-1.4-.1-2.9-1-4.2-.4-1.4.6-3-.5-4.4.1-1.2.5-2.7.9-4.2.2-1.1-.5-2.2-.8-3.4-.3-.6.3-1.2.3-1.6 0z"/>
+    <path fill="#7b5230" stroke="${INK}" stroke-width=".7" d="M17.2 33.5V26a2.8 2.8 0 0 1 5.6 0v7.5z"/>
+    <circle cx="21.4" cy="29.6" r=".65" fill="#f2c94c"/>
+    <rect x="11.2" y="25.2" width="4" height="4" rx=".5" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".65"/>
+    <path stroke="#fdfaf0" stroke-width=".55" d="M13.2 25.2v4M11.2 27.2h4"/>
+    <rect x="24.8" y="25.2" width="4" height="4" rx=".5" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".65"/>
+    <path stroke="#fdfaf0" stroke-width=".55" d="M26.8 25.2v4M24.8 27.2h4"/>`;
 }
 
 function houseFamily() {
-  // Cozy family home (4 people, default).
+  // Warm storybook half-timbered family cottage (4 people, default).
   return `
-    <ellipse cx="20" cy="34.5" rx="15" ry="3.8" fill="#2c3327" opacity=".2"/>
-    <path fill="#d8cbb1" d="M16 33h8v4h-8z" opacity=".7"/>
-    <rect x="13" y="33.5" width="14" height="2" rx="1" fill="#c9be9e"/>
-    <rect x="8.5" y="19" width="23" height="15" rx="1.6" fill="#fffaf0"/>
-    <rect x="20" y="19" width="11.5" height="15" rx="1.2" fill="#efe7d4"/>
-    <rect x="8.5" y="31.5" width="23" height="2.5" fill="#d5cbb6"/>
-    <rect x="24.5" y="8" width="4.2" height="8" rx=".8" fill="#9c5a44"/>
-    <rect x="23.8" y="7.5" width="5.6" height="1.8" rx=".6" fill="#7c4331"/>
+    <ellipse cx="20" cy="35" rx="16" ry="3.8" fill="#2c2418" opacity=".22"/>
+    <path fill="#c9be9e" stroke="${INK}" stroke-width=".4" d="M15.5 33.2h9v4.2h-9z"/>
+    ${fence(3.5, 31.2, 5)}${fence(30.5, 31.2, 5)}
+    <rect x="8.2" y="19" width="23.6" height="15" rx="1" fill="#f7efd9" stroke="${INK}" stroke-width=".9"/>
+    <rect x="20" y="19" width="11.8" height="15" fill="#e5d7ba"/>
+    ${timberCross(8.2, 19, 6.8, 12)}${timberCross(25, 19, 6.8, 12)}
+    <rect x="8.2" y="31.3" width="23.6" height="2.7" fill="#a89e8c" stroke="${INK}" stroke-width=".55"/>
+    <rect x="24.5" y="7.5" width="4.5" height="8.5" rx=".5" fill="#a35e43" stroke="${INK}" stroke-width=".75"/>
+    <rect x="23.6" y="6.8" width="6.3" height="2" rx=".5" fill="#7d432e" stroke="${INK}" stroke-width=".65"/>
     <g class="chimney-puff">
-      <circle cx="26.6" cy="5.2" r="1.4" fill="#fff" opacity=".7"/>
-      <circle cx="28.8" cy="3.5" r="1.05" fill="#fff" opacity=".48"/>
+      <circle cx="26.8" cy="4.8" r="1.5" fill="#fff" opacity=".75"/>
+      <circle cx="29.1" cy="3.1" r="1.1" fill="#fff" opacity=".52"/>
     </g>
-    <path fill="var(--city)" d="M5 20.5 20 8l15 12.5a1.3 1.3 0 0 1-.8 2.3H5.8a1.3 1.3 0 0 1-.8-2.3z"/>
-    <path fill="#000" opacity=".16" d="M20 8 35 20.5a1.3 1.3 0 0 1-.8 2.3H20z"/>
-    <path class="snow-cap" fill="#f7fbff" d="M5.4 20.3 20 8.2l14.6 12.1c-.9.9-2.4.7-3.6.1-1.5-.8-3 .4-4.7.2-1.7-.2-3.2-1-4.8-.3-1.6.7-3.3-.6-5 .1-1.5.6-3.1.8-4.8.1-1.3-.5-2.7-.8-4.1-.2-.9.4-1.7.5-2.2 0z"/>
-    <path fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.1" stroke-linecap="round" d="M7.5 19.6 20 9.4"/>
-    <rect x="17" y="25" width="6" height="9" rx="1.2" fill="#825636"/>
-    <rect x="18" y="26.2" width="4" height="2.4" rx=".5" fill="#ffe6a0"/>
-    <circle cx="21.7" cy="30" r=".75" fill="#f7d56c"/>
-    <path fill="#7c5638" d="M15.8 24.4h8.4v1.4h-8.4z"/>
-    <rect x="10.6" y="23.5" width="4.8" height="4.8" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".9"/>
-    <path stroke="#fff" stroke-width=".7" d="M13 23.5v4.8M10.6 25.9h4.8"/>
-    <rect x="24.6" y="23.5" width="4.8" height="4.8" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".9"/>
-    <path stroke="#fff" stroke-width=".7" d="M27 23.5v4.8M24.6 25.9h4.8"/>
-    <rect x="10.4" y="28.3" width="5.2" height="1.6" rx=".6" fill="var(--leaf-mid, #5e9c49)"/>
-    <circle cx="11.6" cy="28.5" r=".8" fill="#ff8f9c"/>
-    <circle cx="14.2" cy="28.5" r=".8" fill="#ffd95a"/>
-    <circle cx="7.5" cy="32.5" r="2.6" fill="var(--leaf-mid, #4b9950)"/>
-    <circle cx="32.8" cy="32.5" r="2.4" fill="var(--leaf-dark, #3f8746)"/>`;
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M4.6 20.5 20 7.5l15.4 13a1.2 1.2 0 0 1-.8 2.2H5.4a1.2 1.2 0 0 1-.8-2.2z"/>
+    <path fill="#000" opacity=".17" d="M20 7.5 35.4 20.5a1.2 1.2 0 0 1-.8 2.2H20z"/>
+    <path fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".75" d="M13.5 13h13M9.8 16.2h20.4M6.8 19.4h26.4M5.4 21.6h29.2"/>
+    <path fill="none" stroke="#fff" stroke-opacity=".3" stroke-width=".9" stroke-linecap="round" d="M7 19.4 20 8.8"/>
+    <path class="snow-cap" fill="#f7fbff" stroke="#bfd3dc" stroke-width=".4" d="M5.2 20.2 20 7.8l14.8 12.4c-.9.9-2.4.7-3.6.1-1.5-.8-3 .4-4.7.2-1.7-.2-3.2-1-4.8-.3-1.6.7-3.3-.6-5 .1-1.5.6-3.1.8-4.8.1-1.3-.5-2.7-.8-4.1-.2-.9.4-1.7.5-2.6 0z"/>
+    <path fill="#7b5230" stroke="${INK}" stroke-width=".75" d="M16.8 34V25.6a3.2 3.2 0 0 1 6.4 0V34z"/>
+    <rect x="18.2" y="26.5" width="3.6" height="2.4" rx=".4" fill="#ffe6a0"/>
+    <circle cx="21.7" cy="30.2" r=".75" fill="#f2c94c"/>
+    <rect x="10.2" y="23.2" width="4.8" height="4.8" rx=".6" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".75"/>
+    <path stroke="#fdfaf0" stroke-width=".6" d="M12.6 23.2v4.8M10.2 25.6h4.8"/>
+    <rect x="25" y="23.2" width="4.8" height="4.8" rx=".6" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".75"/>
+    <path stroke="#fdfaf0" stroke-width=".6" d="M27.4 23.2v4.8M25 25.6h4.8"/>
+    <rect x="9.8" y="28" width="5.6" height="1.9" rx=".5" fill="#7c5432" stroke="${INK}" stroke-width=".5"/>
+    <circle cx="11.2" cy="28.1" r=".85" fill="#eb7c8e"/>
+    <circle cx="13.8" cy="28.1" r=".85" fill="#f2cf5c"/>
+    <circle cx="7.4" cy="32.6" r="2.7" fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width=".6"/>
+    <circle cx="32.6" cy="32.6" r="2.5" fill="var(--leaf-dark, #3b763b)" stroke="${INK}" stroke-width=".6"/>`;
 }
 
 function houseTownhouse() {
-  // Bright two-story home (6 people, 1 park boost).
+  // Tall storybook half-timbered townhouse (6 people, 1 park boost).
   return `
-    <ellipse cx="20" cy="35" rx="16" ry="3.8" fill="#2c3327" opacity=".2"/>
-    <rect x="7" y="13" width="26" height="21.5" rx="1.8" fill="#fff9ec"/>
-    <rect x="20" y="13" width="13" height="21.5" rx="1.3" fill="#efe6d1"/>
-    <rect x="7" y="23" width="26" height="1.6" fill="#e1d6be"/>
-    <rect x="7" y="32" width="26" height="2.5" fill="#d0c5ad"/>
-    <path fill="var(--city)" d="M4.5 14 20 4.5 35.5 14a1.2 1.2 0 0 1-.7 2.2H5.2a1.2 1.2 0 0 1-.7-2.2z"/>
-    <path fill="#000" opacity=".16" d="M20 4.5 35.5 14a1.2 1.2 0 0 1-.7 2.2H20z"/>
-    <path class="snow-cap" fill="#f7fbff" d="M4.9 13.8 20 4.7l15.1 9.1c-1 .8-2.5.6-3.7.1-1.6-.7-3.1.4-4.8.2-1.7-.2-3.3-.9-4.9-.3-1.7.6-3.4-.5-5.1.1-1.5.5-3.2.7-4.9.1-1.4-.4-2.8-.7-4.3-.2-.9.3-1.8.4-2.5 0z"/>
-    <path fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.1" stroke-linecap="round" d="M7.5 13.4 20 6"/>
-    <rect x="10.2" y="17.5" width="4.8" height="4.4" rx=".8" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
-    <rect x="17.6" y="17.5" width="4.8" height="4.4" rx=".8" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
-    <rect x="25" y="17.5" width="4.8" height="4.4" rx=".8" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
-    <rect x="10.2" y="26" width="4.8" height="4.4" rx=".8" fill="#ffe7a6" stroke="#fff" stroke-width=".8"/>
-    <rect x="25" y="26" width="4.8" height="4.4" rx=".8" fill="#ffe7a6" stroke="#fff" stroke-width=".8"/>
-    <rect x="17.2" y="26.2" width="5.6" height="8.3" rx="1.1" fill="#825636"/>
-    <circle cx="21.4" cy="30.5" r=".75" fill="#f7d56c"/>
-    <rect x="15.8" y="24.5" width="8.4" height="2" rx=".9" fill="var(--city)"/>
-    <circle cx="6.2" cy="33" r="2.7" fill="var(--leaf-mid, #46964c)"/>
-    <circle cx="7.4" cy="32.2" r=".9" fill="#ff94a8"/>
-    <circle cx="33.8" cy="33" r="2.7" fill="var(--leaf-dark, #3f8746)"/>
-    <circle cx="32.8" cy="32.1" r=".9" fill="#ffe066"/>`;
+    <ellipse cx="20" cy="35.2" rx="16" ry="3.8" fill="#2c2418" opacity=".22"/>
+    <rect x="6.8" y="13" width="26.4" height="21.5" rx="1" fill="#f7efd9" stroke="${INK}" stroke-width=".9"/>
+    <rect x="20" y="13" width="13.2" height="21.5" fill="#e5d7ba"/>
+    <path stroke="#6b492b" stroke-width=".95" d="M6.8 22.8h26.4M14.5 13v21.5M25.5 13v21.5M6.8 17.5l7.7 5.3M33.2 17.5l-7.7 5.3"/>
+    <rect x="6.8" y="31.8" width="26.4" height="2.7" fill="#a89e8c" stroke="${INK}" stroke-width=".55"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M4.2 14 20 4.2 35.8 14a1.1 1.1 0 0 1-.7 2.1H4.9a1.1 1.1 0 0 1-.7-2.1z"/>
+    <path fill="#000" opacity=".17" d="M20 4.2 35.8 14a1.1 1.1 0 0 1-.7 2.1H20z"/>
+    <path fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".75" d="M13 8.6h14M8.5 11.4h23M5.4 14.3h29.2"/>
+    <path class="snow-cap" fill="#f7fbff" stroke="#bfd3dc" stroke-width=".4" d="M4.8 13.8 20 4.6l15.2 9.2c-1 .8-2.5.6-3.7.1-1.6-.7-3.1.4-4.8.2-1.7-.2-3.3-.9-4.9-.3-1.7.6-3.4-.5-5.1.1-1.5.5-3.2.7-4.9.1-1.4-.4-2.8-.7-4.3-.2-.9.3-1.8.4-2.7 0z"/>
+    <rect x="9.4" y="16.5" width="4.4" height="4.4" rx=".5" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".7"/>
+    <rect x="17.8" y="16.5" width="4.4" height="4.4" rx=".5" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".7"/>
+    <rect x="26.2" y="16.5" width="4.4" height="4.4" rx=".5" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".7"/>
+    <rect x="9.4" y="25.8" width="4.4" height="4.4" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width=".7"/>
+    <rect x="26.2" y="25.8" width="4.4" height="4.4" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width=".7"/>
+    <path fill="#7b5230" stroke="${INK}" stroke-width=".75" d="M16.8 34.5V26a3.2 3.2 0 0 1 6.4 0v8.5z"/>
+    <circle cx="21.5" cy="30.5" r=".7" fill="#f2c94c"/>
+    <rect x="15.2" y="24" width="9.6" height="2" rx=".7" fill="var(--city)" stroke="${INK}" stroke-width=".6"/>
+    <circle cx="6.2" cy="32.8" r="2.7" fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width=".6"/>
+    <circle cx="33.8" cy="32.8" r="2.7" fill="var(--leaf-dark, #3b763b)" stroke="${INK}" stroke-width=".6"/>`;
 }
 
 function houseVilla() {
-  // Sunny grand villa / duplex (8 people, max park boost).
+  // Grand European twin-gable manor (8 people, max park boost).
   return `
-    <ellipse cx="20" cy="35.5" rx="17" ry="3.8" fill="#2c3327" opacity=".22"/>
-    <rect x="5" y="15" width="30" height="20" rx="2" fill="#fffaf2"/>
-    <rect x="20" y="15" width="15" height="20" rx="1.5" fill="#efe6d1"/>
-    <rect x="5" y="32.5" width="30" height="2.5" fill="#cfc3aa"/>
-    <path fill="var(--city)" d="M3 16 12 7l9 9z"/>
-    <path fill="var(--city)" d="M19 16 28 7l9 9z"/>
-    <path fill="#000" opacity=".16" d="M28 7l9 9h-9z"/>
-    <path fill="var(--city)" d="M10 10.5h20V16H10z"/>
-    <path fill="#000" opacity=".12" d="M20 10.5h10V16H20z"/>
-    <rect x="16" y="4.5" width="8" height="6" rx="1" fill="#fffaf2"/>
-    <path fill="var(--city)" d="M14.5 5.5 20 1.8l5.5 3.7z"/>
+    <ellipse cx="20" cy="35.6" rx="17.2" ry="3.8" fill="#2c2418" opacity=".24"/>
+    <rect x="4.8" y="15" width="30.4" height="20" rx="1.2" fill="#f7efd9" stroke="${INK}" stroke-width=".9"/>
+    <rect x="20" y="15" width="15.2" height="20" fill="#e5d7ba"/>
+    <path stroke="#6b492b" stroke-width=".9" d="M4.8 23.8h30.4M13.5 15v20M26.5 15v20"/>
+    <rect x="4.8" y="32.2" width="30.4" height="2.8" fill="#a89e8c" stroke="${INK}" stroke-width=".55"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".85" stroke-linejoin="round" d="M10 10.5h20V16H10z"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M2.6 16.2 12 7l9.4 9.2zM18.6 16.2 28 7l9.4 9.2z"/>
+    <path fill="#000" opacity=".17" d="M28 7l9.4 9.2H28zM20 10.5h10V16H20z"/>
+    <path fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7" d="M6 13.5h12M22 13.5h12"/>
+    <rect x="16" y="4.5" width="8" height="6.2" rx=".7" fill="#f7efd9" stroke="${INK}" stroke-width=".8"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".85" stroke-linejoin="round" d="M14.2 5.5 20 1.6l5.8 3.9z"/>
     <path class="snow-cap" fill="#f7fbff" d="M14.8 5.2 20 2l5.2 3.2c-1.7.7-3.4.2-5.2.3-1.8.1-3.5.4-5.2-.3zM3.8 15.6 12 7.4l4.5 4.5-3.2 1.2-9.5 2.5zm19.7-3.7L28 7.4l8.2 8.2-9.5-2.5z"/>
-    <circle cx="20" cy="7.5" r="1.7" fill="#ffe699" stroke="#fff" stroke-width=".7"/>
-    <rect x="8" y="18.2" width="5" height="4.5" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
-    <rect x="17.5" y="18.2" width="5" height="4.5" rx=".9" fill="#ffe8aa" stroke="#fff" stroke-width=".8"/>
-    <rect x="27" y="18.2" width="5" height="4.5" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
-    <rect x="6.5" y="23.4" width="27" height="1.4" rx=".6" fill="#d9cfb8"/>
-    <rect x="8" y="26.3" width="5" height="4.6" rx=".9" fill="#ffe8aa" stroke="#fff" stroke-width=".8"/>
-    <rect x="27" y="26.3" width="5" height="4.6" rx=".9" fill="#ffe8aa" stroke="#fff" stroke-width=".8"/>
-    <rect x="16.4" y="26.2" width="7.2" height="8.8" rx="1.4" fill="#825636"/>
-    <path stroke="#5d3b22" stroke-width=".7" d="M20 26.2V35"/>
-    <circle cx="19" cy="30.8" r=".65" fill="#f7d56c"/>
-    <circle cx="21" cy="30.8" r=".65" fill="#f7d56c"/>
-    <circle cx="14.6" cy="28" r="1" fill="#ffd95c"/>
-    <circle cx="25.4" cy="28" r="1" fill="#ffd95c"/>
-    <circle cx="5.2" cy="33.5" r="2.7" fill="var(--leaf-mid, #46964c)"/>
-    <circle cx="6.2" cy="32.2" r=".9" fill="#ff8ea4"/>
-    <circle cx="34.8" cy="33.5" r="2.7" fill="var(--leaf-dark, #3b8343)"/>
-    <circle cx="33.6" cy="32.2" r=".9" fill="#ffe066"/>`;
+    <circle cx="20" cy="7.6" r="1.8" fill="#ffe699" stroke="${INK}" stroke-width=".65"/>
+    <rect x="7.8" y="18" width="4.8" height="4.4" rx=".5" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".7"/>
+    <rect x="17.6" y="18" width="4.8" height="4.4" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width=".7"/>
+    <rect x="27.4" y="18" width="4.8" height="4.4" rx=".5" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".7"/>
+    <rect x="7.8" y="26.2" width="4.8" height="4.6" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width=".7"/>
+    <rect x="27.4" y="26.2" width="4.8" height="4.6" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width=".7"/>
+    <path fill="#7b5230" stroke="${INK}" stroke-width=".8" d="M16.2 35V26.4a3.8 3.8 0 0 1 7.6 0V35z"/>
+    <path stroke="${INK}" stroke-width=".6" d="M20 26.2V35"/>
+    <circle cx="18.9" cy="30.8" r=".65" fill="#f2c94c"/>
+    <circle cx="21.1" cy="30.8" r=".65" fill="#f2c94c"/>
+    <circle cx="5.2" cy="33.4" r="2.7" fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width=".6"/>
+    <circle cx="34.8" cy="33.4" r="2.7" fill="var(--leaf-dark, #3b763b)" stroke="${INK}" stroke-width=".6"/>`;
 }
 
 function apartment() {
-  // Tall apartment building with a garden roof and balconies.
+  // Multi-story European brick-and-cream apartment block with mansard roof.
   return `
-    <ellipse cx="20" cy="35.5" rx="16" ry="3.6" fill="#2c3327" opacity=".22"/>
-    <rect x="5.5" y="33" width="29" height="3" rx="1" fill="#d8d1be"/>
-    <rect x="25" y="1.2" width="5.5" height="4.6" rx=".7" fill="#c9bfa9"/>
-    <rect x="7.5" y="4.5" width="25" height="30" rx="1.5" fill="#fffaf0"/>
-    <rect x="20" y="4.5" width="12.5" height="30" rx="1.2" fill="#efe6d1"/>
-    <rect x="6" y="3.6" width="28" height="3" rx="1" fill="var(--city)"/>
-    <rect x="20" y="3.6" width="14" height="3" rx="1" fill="#000" opacity=".14"/>
-    <circle cx="11" cy="2.8" r="1.6" fill="var(--leaf-mid, #46964c)"/>
-    <circle cx="14" cy="2.6" r="1.9" fill="var(--leaf-dark, #3f8746)"/>
-    <rect class="snow-cap" x="6.2" y="2.8" width="27.6" height="1.6" rx=".8" fill="#f7fbff"/>
-    <rect x="9.6" y="8" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
-    <rect x="15" y="8" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
-    <rect x="21.2" y="8" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
-    <rect x="26.6" y="8" width="3.8" height="3.8" rx=".7" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
-    <rect x="9.6" y="14" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
-    <rect x="15" y="14" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
-    <rect x="21.2" y="14" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
-    <rect x="26.6" y="14" width="3.8" height="3.8" rx=".7" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
-    <rect x="9.6" y="20" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
-    <rect x="15" y="20" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
-    <rect x="21.2" y="20" width="3.8" height="3.8" rx=".7" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".7"/>
-    <rect x="26.6" y="20" width="3.8" height="3.8" rx=".7" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
-    <path stroke="var(--city)" stroke-width="1.5" stroke-linecap="round" d="M9.4 18.6h9.6M21 18.6h9.6M9.4 24.6h9.6M21 24.6h9.6"/>
-    <rect x="9.6" y="27.6" width="4.8" height="4" rx=".7" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
-    <rect x="25.6" y="27.6" width="4.8" height="4" rx=".7" fill="#ffe7a6" stroke="#fff" stroke-width=".7"/>
-    <rect x="16.6" y="27.4" width="6.8" height="7.6" rx="1" fill="#825636"/>
-    <path stroke="#5d3b22" stroke-width=".7" d="M20 27.4V35"/>
-    <rect x="15.2" y="26.2" width="9.6" height="1.9" rx=".9" fill="var(--city)"/>
-    <circle cx="6.4" cy="33.4" r="2.5" fill="var(--leaf-mid, #46964c)"/>
-    <circle cx="7.2" cy="32.4" r=".8" fill="#ff94a8"/>
-    <circle cx="33.6" cy="33.4" r="2.5" fill="var(--leaf-dark, #3f8746)"/>
-    <circle cx="32.8" cy="32.4" r=".8" fill="#ffe066"/>`;
+    <ellipse cx="20" cy="35.6" rx="16.5" ry="3.6" fill="#2c2418" opacity=".24"/>
+    <rect x="5.2" y="33" width="29.6" height="3" rx=".8" fill="#bfb49b" stroke="${INK}" stroke-width=".65"/>
+    <rect x="7" y="7" width="26" height="27.5" rx=".9" fill="#efe2c4" stroke="${INK}" stroke-width=".9"/>
+    <rect x="20" y="7" width="13" height="27.5" fill="#ddcbae"/>
+    <rect x="7" y="31.5" width="26" height="3" fill="#a89e8c" stroke="${INK}" stroke-width=".5"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M5.4 7.5 8 2.6h24l2.6 4.9z"/>
+    <path fill="#000" opacity=".17" d="M20 2.6h12l2.6 4.9H20z"/>
+    <path fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".7" d="M6.8 5.2h26.4"/>
+    <rect class="snow-cap" x="6" y="2.1" width="28" height="1.8" rx=".8" fill="#f7fbff"/>
+    <rect x="11" y="3.8" width="2.6" height="2.4" rx=".4" fill="#ffe6a0" stroke="${INK}" stroke-width=".55"/>
+    <rect x="18.7" y="3.8" width="2.6" height="2.4" rx=".4" fill="#ffe6a0" stroke="${INK}" stroke-width=".55"/>
+    <rect x="26.4" y="3.8" width="2.6" height="2.4" rx=".4" fill="#ffe6a0" stroke="${INK}" stroke-width=".55"/>
+    <path stroke="#8f7a5f" stroke-width=".7" d="M7 13.5h26M7 20h26M7 26.5h26"/>
+    ${[9.2, 15, 20.8, 26.6].map((wx) => `
+      <rect x="${wx}" y="8.8" width="3.8" height="3.6" rx=".4" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".6"/>
+      <rect x="${wx}" y="15.2" width="3.8" height="3.6" rx=".4" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".6"/>
+      <rect x="${wx}" y="21.6" width="3.8" height="3.6" rx=".4" fill="#ffe6a0" stroke="${INK}" stroke-width=".6"/>`).join('')}
+    <path fill="#7b5230" stroke="${INK}" stroke-width=".75" d="M16.6 34.5V28a3.4 3.4 0 0 1 6.8 0v6.5z"/>
+    <rect x="9.2" y="28" width="4.6" height="3.6" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width=".65"/>
+    <rect x="26.2" y="28" width="4.6" height="3.6" rx=".5" fill="#ffe6a0" stroke="${INK}" stroke-width=".65"/>
+    <circle cx="6.2" cy="33.2" r="2.4" fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width=".6"/>
+    <circle cx="33.8" cy="33.2" r="2.4" fill="var(--leaf-dark, #3b763b)" stroke="${INK}" stroke-width=".6"/>`;
 }
 
 function shop() {
+  // Storybook bakery & corner shop with shingled gable, half-timbering, crates, and striped awning.
   return `
-    <ellipse cx="20" cy="35" rx="16.5" ry="3.6" fill="#2c3327" opacity=".2"/>
-    <rect x="4" y="32" width="32" height="4" rx="1.2" fill="#dcd6c5"/>
-    <rect x="6" y="10" width="28" height="24" rx="1.6" fill="#fffaf0"/>
-    <rect x="22" y="10" width="12" height="24" rx="1.2" fill="#efe6d2"/>
-    <rect x="5" y="7.5" width="30" height="4" rx="1" fill="#d8cfc0"/>
-    <rect x="7" y="8.5" width="26" height="1.8" rx=".6" fill="#e9e2d4"/>
-    <rect class="snow-cap" x="5.5" y="6.8" width="29" height="2.4" rx="1.1" fill="#f7fbff"/>
-    <rect x="9" y="5.5" width="6" height="2.4" rx=".6" fill="#a8b5bf"/>
-    <rect x="22" y="6" width="8" height="1.8" rx=".5" fill="#c7d0d6"/>
-    <path fill="var(--city)" d="M3.5 13h33v6a4.1 4.1 0 0 1-8.2 0 4.1 4.1 0 0 1-8.3 0 4.1 4.1 0 0 1-8.2 0 4.1 4.1 0 0 1-8.3 0z"/>
-    <path fill="#fffaf0" d="M11.8 13h4.1v6a2 2 0 0 1-4.1 0zM20 13h4.2v6a2.1 2.1 0 0 1-4.2 0zM28.3 13h4.1v6a2 2 0 0 1-4.1 0z"/>
-    <path fill="none" stroke="#000" stroke-opacity=".12" stroke-width="1" d="M3.5 13.5h33"/>
-    <rect x="8.5" y="23.5" width="13.5" height="8" rx="1" fill="var(--win, #9cd5ea)" stroke="#fff" stroke-width="1"/>
-    <path fill="#fff" opacity=".45" d="M10 24.5h3l-2.5 6H9z"/>
-    <circle cx="13.5" cy="29.4" r="1.5" fill="#ff9e64"/>
-    <circle cx="16.8" cy="29.4" r="1.4" fill="#ffd95a"/>
-    <circle cx="19.6" cy="29.5" r="1.2" fill="#e56b8c"/>
-    <rect x="24.5" y="23.5" width="6.8" height="10.5" rx="1" fill="#825636"/>
-    <rect x="25.6" y="24.8" width="4.6" height="3.6" rx=".6" fill="#ffe6a0"/>
-    <circle cx="29.8" cy="30" r=".7" fill="#f7d56c"/>
-    <rect x="2" y="21" width="4" height="3.2" rx=".7" fill="var(--city)"/>
-    <circle cx="5.2" cy="33" r="2.2" fill="var(--leaf-mid, #4f9c54)"/>
-    <rect x="3.9" y="33.5" width="2.6" height="2" rx=".4" fill="#b7724d"/>`;
+    <ellipse cx="20" cy="35.2" rx="16.8" ry="3.6" fill="#2c2418" opacity=".22"/>
+    <rect x="3.5" y="32" width="33" height="4" rx="1" fill="#d8ccb0" stroke="${INK}" stroke-width=".65"/>
+    <rect x="5.8" y="10" width="28.4" height="24" rx="1" fill="#f7efd9" stroke="${INK}" stroke-width=".9"/>
+    <rect x="21" y="10" width="13.2" height="24" fill="#e5d7ba"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".85" stroke-linejoin="round" d="M4.2 10.5 11 4.5h18l6.8 6z"/>
+    <path fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".75" d="M7.5 7.6h25"/>
+    <rect class="snow-cap" x="5.2" y="4" width="29.6" height="2.2" rx="1" fill="#f7fbff"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".8" d="M3.2 13.5h33.6v6a4.2 4.2 0 0 1-8.4 0 4.2 4.2 0 0 1-8.4 0 4.2 4.2 0 0 1-8.4 0 4.2 4.2 0 0 1-8.4 0z"/>
+    <path fill="#fdfaf0" d="M11.6 13.5h4.2v6a2.1 2.1 0 0 1-4.2 0zM20 13.5h4.2v6a2.1 2.1 0 0 1-4.2 0zM28.4 13.5h4.2v6a2.1 2.1 0 0 1-4.2 0z"/>
+    <rect x="8.2" y="23.5" width="13.4" height="7.8" rx=".7" fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".75"/>
+    <circle cx="12.2" cy="29.2" r="1.5" fill="#e88a3e"/>
+    <circle cx="15.5" cy="29.2" r="1.4" fill="#f2cf5c"/>
+    <circle cx="18.6" cy="29.3" r="1.3" fill="#c95b45"/>
+    <path fill="#7b5230" stroke="${INK}" stroke-width=".75" d="M24.2 34V24a3.2 3.2 0 0 1 6.4 0v10z"/>
+    <rect x="25.5" y="25.2" width="3.8" height="3.2" rx=".4" fill="#ffe6a0"/>
+    <circle cx="29.3" cy="30" r=".65" fill="#f2c94c"/>
+    <rect x="2.2" y="21" width="4.2" height="3.4" rx=".5" fill="var(--city)" stroke="${INK}" stroke-width=".65"/>
+    <rect x="3.4" y="31.5" width="4.2" height="3.4" rx=".6" fill="#b88652" stroke="${INK}" stroke-width=".6"/>
+    <circle cx="5.5" cy="30.6" r="1.8" fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width=".55"/>`;
 }
 
 function factory() {
+  // Warm stone-and-brick European workshop with sawtooth roof, arch windows, and friendly steam.
   return `
-    <ellipse cx="20" cy="35" rx="17" ry="3.6" fill="#2c3327" opacity=".22"/>
-    <rect x="4" y="32" width="32" height="3.5" rx="1" fill="#b7bcc6"/>
+    <ellipse cx="20" cy="35.2" rx="17.2" ry="3.6" fill="#2c2418" opacity=".24"/>
+    <rect x="3.5" y="32" width="33" height="3.6" rx=".8" fill="#a89e8c" stroke="${INK}" stroke-width=".65"/>
     <g class="steam">
-      <circle cx="30" cy="4.8" r="2.5" fill="#fff" opacity=".82"/>
-      <circle cx="33.5" cy="3.1" r="1.9" fill="#fff" opacity=".68"/>
-      <circle cx="27.8" cy="6.8" r="1.7" fill="#fff" opacity=".75"/>
+      <circle cx="30" cy="4.6" r="2.6" fill="#fff" opacity=".86"/>
+      <circle cx="33.6" cy="3" r="2" fill="#fff" opacity=".7"/>
+      <circle cx="27.6" cy="6.8" r="1.8" fill="#fff" opacity=".78"/>
     </g>
-    <rect x="25.5" y="7" width="6.5" height="16" rx=".8" fill="#7a808d"/>
-    <rect x="29.2" y="7" width="2.8" height="16" rx=".6" fill="#646a76"/>
-    <rect x="25" y="7" width="7.5" height="3.5" rx=".5" fill="var(--city)"/>
-    <rect x="25.5" y="13" width="6.5" height="1.8" fill="#fff" opacity=".75"/>
-    <path fill="#c8cdd6" d="M5 34V19.5l8-6.5v6.5l8-6.5v6.5h14V34z"/>
-    <path fill="#b2b8c4" d="M21 19.5h14V34H21z"/>
-    <path class="snow-cap" fill="#f7fbff" d="M5.2 19.3 13 13.2v1.8l-7.2 5.4zm8 0 7.8-6.1v1.8l-7.2 5.4zm8 0H35v1.6H21.2z"/>
-    <path fill="var(--city)" d="M5 31h30v3.2H5z"/>
-    <path fill="#9bd0e6" d="M7.5 19.8l4.5-3.6v3.6zM15.5 19.8l4.5-3.6v3.6z"/>
-    <rect x="8" y="23.5" width="4.8" height="5" rx="1" fill="#ffe188" stroke="#6d7380" stroke-width=".8"/>
-    <rect x="14.6" y="23.5" width="4.8" height="5" rx="1" fill="#ffe188" stroke="#6d7380" stroke-width=".8"/>
-    <rect x="22.8" y="24" width="9" height="10" rx="1" fill="#6c7280"/>
-    <path stroke="#989fae" stroke-width=".9" d="M23.6 26.5h7.4M23.6 29h7.4M23.6 31.5h7.4"/>
-    <circle cx="27.3" cy="21.5" r="2.2" fill="#e6b85c" stroke="#6d7380" stroke-width=".8"/>
-    <circle cx="27.3" cy="21.5" r=".7" fill="#6d7380"/>`;
+    <rect x="25.2" y="6.8" width="6.8" height="16.5" rx=".6" fill="#9c5a44" stroke="${INK}" stroke-width=".85"/>
+    <rect x="29" y="6.8" width="3" height="16.5" fill="#7c4331"/>
+    <rect x="24.6" y="6.8" width="8" height="3.2" rx=".4" fill="var(--city)" stroke="${INK}" stroke-width=".75"/>
+    <rect x="25.2" y="13" width="6.8" height="1.8" fill="#e5d7ba"/>
+    <path fill="#b8a58e" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M4.6 34V19.5l8.2-6.5v6.5l8.2-6.5v6.5h14.4V34z"/>
+    <path fill="#9d8b75" d="M21 19.5h14.4V34H21z"/>
+    <path stroke="#7d6d5a" stroke-width=".55" d="M4.6 25h16.4M4.6 29h16.4"/>
+    <path class="snow-cap" fill="#f7fbff" d="M5 19.3 12.8 13.2v1.8l-7 5.4zm8.2 0 7.8-6.1v1.8l-7 5.4zm8 0h14v1.6h-14z"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".6" d="M4.6 31h30.8v3.2H4.6z"/>
+    <path fill="#94c9d9" stroke="${INK}" stroke-width=".6" d="M7.2 19.8l4.6-3.6v3.6zM15.4 19.8l4.6-3.6v3.6z"/>
+    <path fill="#ffe188" stroke="${INK}" stroke-width=".7" d="M7.6 28.6V24.8a2.3 2.3 0 0 1 4.6 0v3.8zM14.4 28.6V24.8a2.3 2.3 0 0 1 4.6 0v3.8z"/>
+    <path fill="#5c4b3c" stroke="${INK}" stroke-width=".75" d="M22.8 34V25.5a4.5 4.5 0 0 1 9 0V34z"/>
+    <path stroke="#8f7d68" stroke-width=".8" d="M23.6 28h7.4M23.6 30.8h7.4"/>
+    <circle cx="27.3" cy="21" r="2.2" fill="#d99b1e" stroke="${INK}" stroke-width=".7"/>
+    <circle cx="27.3" cy="21" r=".7" fill="${INK}"/>`;
 }
 
 function park() {
+  // Lush storybook village park with stone-rimmed pond, wooden benches, flowers, and inked trees.
   return `
-    <rect x="2.5" y="2.5" width="35" height="35" rx="5.5" fill="var(--park-grass, #bfe39c)"/>
-    <rect x="3.5" y="3.5" width="33" height="33" rx="4.5" fill="none" stroke="var(--city)" stroke-width="1.4" stroke-opacity=".55" stroke-dasharray="4 3"/>
-    <path fill="#ede2c4" d="M3 25Q17 24 22 14T37 12v6Q27 18 22 25T3 31z"/>
-    <ellipse cx="27.5" cy="27.5" rx="6.5" ry="4.5" fill="var(--pond-edge, #6dc1df)"/>
-    <ellipse cx="27.5" cy="27.5" rx="5.2" ry="3.2" fill="var(--pond-fill, #8ad5ed)"/>
-    <path class="pond-glint" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".8" d="M24.6 26.3c1.3-.6 2.6-.6 3.9 0"/>
+    <rect x="2.2" y="2.2" width="35.6" height="35.6" rx="5.5" fill="var(--park-grass, #b3cf7f)" stroke="${INK}" stroke-width=".65"/>
+    <rect x="3.5" y="3.5" width="33" height="33" rx="4.5" fill="none" stroke="var(--city)" stroke-width="1.3" stroke-opacity=".5" stroke-dasharray="4 3"/>
+    <path fill="#e2d4b4" stroke="#b3a17f" stroke-width=".5" d="M3 25Q17 24 22 14T37 12v6Q27 18 22 25T3 31z"/>
+    <ellipse cx="27.5" cy="27.5" rx="6.8" ry="4.7" fill="#a89e8c" stroke="${INK}" stroke-width=".55"/>
+    <ellipse cx="27.5" cy="27.5" rx="5.8" ry="3.8" fill="var(--pond-edge, #569ab8)"/>
+    <ellipse cx="27.5" cy="27.5" rx="4.5" ry="2.6" fill="var(--pond-fill, #70b2ce)"/>
+    <path class="pond-glint" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".8" d="M24.8 26.4c1.3-.5 2.6-.5 3.9 0"/>
     <path class="pond-glint pond-glint-b" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".6" d="M27.2 28.6c.9-.3 1.7-.3 2.6 0"/>
-    <ellipse cx="13" cy="23.5" rx="5.5" ry="1.8" fill="#2c3327" opacity=".16"/>
-    <rect x="11.6" y="16.5" width="2.8" height="7.5" rx=".8" fill="#7a5436"/>
-    <circle cx="13" cy="12.5" r="6.8" fill="var(--leaf-dark, #3a8745)"/>
-    <circle cx="11.5" cy="10.8" r="4.8" fill="var(--leaf-mid, #52a858)"/>
-    <circle cx="10.3" cy="9.4" r="2.1" fill="var(--leaf-light, #7bc670)"/>
+    <ellipse cx="13" cy="23.5" rx="5.6" ry="1.8" fill="#2c2418" opacity=".18"/>
+    <rect x="11.6" y="16.5" width="2.8" height="7.5" rx=".6" fill="#6b492b" stroke="${INK}" stroke-width=".6"/>
+    <circle cx="13" cy="12.5" r="6.9" fill="var(--leaf-dark, #3b763b)" stroke="${INK}" stroke-width=".75"/>
+    <circle cx="11.5" cy="10.8" r="4.8" fill="var(--leaf-mid, #539547)"/>
+    <circle cx="10.3" cy="9.4" r="2.1" fill="var(--leaf-light, #7fb85c)"/>
     <path class="snow-cap" fill="#f7fbff" d="M7.5 11.4c1.2-3.4 4.1-5.2 6.8-4.7 2.2.4 3.9 2.2 4.6 4.4-1.7-1.1-3.3-.6-5-.3-2 .4-4.1-.4-6.4.6z"/>
-    <rect x="24" y="12.5" width="2.3" height="5.5" rx=".6" fill="#7a5436"/>
-    <path fill="var(--pine-dark, #2f7d49)" d="M25.2 4.5 29.8 14h-9.2z"/>
-    <path fill="var(--pine-mid, #459d5c)" d="M25.2 4.5 28.4 11h-6.4z"/>
+    <rect x="24" y="12.5" width="2.3" height="5.5" rx=".5" fill="#6b492b" stroke="${INK}" stroke-width=".55"/>
+    <path fill="var(--pine-dark, #2c613d)" stroke="${INK}" stroke-width=".7" stroke-linejoin="round" d="M25.2 4.2 30 14h-9.6z"/>
+    <path fill="var(--pine-mid, #427d52)" d="M25.2 4.8 28.4 11h-6.4z"/>
     <path class="snow-cap" fill="#f7fbff" d="M25.2 4.5 27.6 9.2c-1 .4-1.7-.2-2.4.1-.7.3-1.4.4-2.3-.1z"/>
-    <rect x="8.5" y="29.5" width="9" height="2" rx=".7" fill="#9c6a41"/>
-    <rect x="9.5" y="31.5" width="1.3" height="2" fill="#69462a"/>
-    <rect x="15.2" y="31.5" width="1.3" height="2" fill="#69462a"/>
-    <circle cx="7" cy="19.5" r="1.2" fill="#ff9bb0"/>
-    <circle cx="18.2" cy="30.8" r="1.1" fill="#ffe066"/>
-    <circle cx="32.8" cy="19.5" r="1.2" fill="#ffa870"/>
-    <circle cx="7.5" cy="33" r="1.1" fill="#fff"/>
-    <circle cx="19.6" cy="10.8" r="1" fill="#ff9bb0"/>
-    <path fill="var(--city)" d="M4.5 34.2h8v2a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1z"/>`;
+    <rect x="8.2" y="29.4" width="9.2" height="2" rx=".6" fill="#8b623b" stroke="${INK}" stroke-width=".55"/>
+    <rect x="9.3" y="31.4" width="1.3" height="2" fill="#5b3d22"/>
+    <rect x="15" y="31.4" width="1.3" height="2" fill="#5b3d22"/>
+    <circle cx="7" cy="19.5" r="1.25" fill="#eb7c8e"/>
+    <circle cx="18.2" cy="30.8" r="1.15" fill="#f2cf5c"/>
+    <circle cx="32.8" cy="19.5" r="1.25" fill="#e88a4a"/>
+    <circle cx="7.5" cy="33" r="1.1" fill="#fffaf0"/>
+    <circle cx="19.6" cy="10.8" r="1.05" fill="#eb7c8e"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".5" d="M4.5 34.2h8v2a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1z"/>`;
 }
 
 function school() {
+  // Storybook bell-tower schoolhouse with stone base, arched door, clock face, and flagpole.
   return `
-    <ellipse cx="20" cy="35" rx="17" ry="3.6" fill="#2c3327" opacity=".2"/>
-    <rect x="4" y="32" width="32" height="3.5" rx="1" fill="#d8d1be"/>
-    <rect x="15.5" y="5" width="9" height="10" rx="1" fill="#fffaf0"/>
-    <path fill="var(--city)" d="M13.5 7 20 2l6.5 5a1 1 0 0 1-.6 1.8H14.1a1 1 0 0 1-.6-1.8z"/>
+    <ellipse cx="20" cy="35.2" rx="17" ry="3.6" fill="#2c2418" opacity=".22"/>
+    <rect x="3.8" y="32" width="32.4" height="3.5" rx=".8" fill="#bfb49b" stroke="${INK}" stroke-width=".65"/>
+    ${fence(3, 30.2, 4)}${fence(32, 30.2, 4)}
+    <rect x="15.2" y="4.8" width="9.6" height="10.2" rx=".7" fill="#f7efd9" stroke="${INK}" stroke-width=".85"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".85" stroke-linejoin="round" d="M13.2 7 20 1.8l6.8 5.2a.9.9 0 0 1-.6 1.6H13.8a.9.9 0 0 1-.6-1.6z"/>
     <path class="snow-cap" fill="#f7fbff" d="M14 6.8 20 2.3l6 4.5c-1.8.6-3.9.2-6 .3-2.1.1-4.2.4-6-.3z"/>
-    <circle cx="20" cy="11.4" r="2.2" fill="#ffe9a6" stroke="#7a6850" stroke-width=".7"/>
-    <path stroke="#594a38" stroke-width=".7" stroke-linecap="round" d="M20 11.4V10M20 11.4l1.1.7"/>
-    <rect x="5.5" y="17" width="29" height="16.5" rx="1.6" fill="#f3dfc9"/>
-    <rect x="20" y="17" width="14.5" height="16.5" rx="1.2" fill="#e5cfb5"/>
-    <rect x="5.5" y="31" width="29" height="2.5" fill="#c9b69f"/>
-    <path fill="var(--city)" d="M3.5 18 20 11l16.5 7a1 1 0 0 1-.4 1.9H3.9a1 1 0 0 1-.4-1.9z"/>
-    <path fill="#000" opacity=".14" d="M20 11l16.5 7a1 1 0 0 1-.4 1.9H20z"/>
+    <circle cx="20" cy="11.2" r="2.3" fill="#ffe9a6" stroke="${INK}" stroke-width=".65"/>
+    <path stroke="${INK}" stroke-width=".7" stroke-linecap="round" d="M20 11.2V9.7M20 11.2l1.1.7"/>
+    <rect x="5.2" y="17" width="29.6" height="16.5" rx="1" fill="#eddabf" stroke="${INK}" stroke-width=".9"/>
+    <rect x="20" y="17" width="14.8" height="16.5" fill="#dcc6a6"/>
+    <rect x="5.2" y="31" width="29.6" height="2.5" fill="#a89e8c" stroke="${INK}" stroke-width=".5"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M3.2 18 20 10.8l16.8 7.2a.9.9 0 0 1-.4 1.8H3.6a.9.9 0 0 1-.4-1.8z"/>
+    <path fill="#000" opacity=".16" d="M20 10.8l16.8 7.2a.9.9 0 0 1-.4 1.8H20z"/>
+    <path fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".7" d="M10 15.2h20M5.8 18.2h28.4"/>
     <path class="snow-cap" fill="#f7fbff" d="M4 17.8 20 11.2l16 6.6c-1.4.8-3.4.3-5.2.2-1.8-.1-3.5-.7-5.4-.1-1.9.6-3.7-.3-5.4-.1-1.8.2-3.5.6-5.4 0-1.9-.6-3.7.4-5.4-.1-1.7-.4-3.6.5-5.2.1z"/>
-    <rect x="8.2" y="22.5" width="4.5" height="5" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
-    <rect x="27.3" y="22.5" width="4.5" height="5" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
-    <path fill="#825636" d="M16.5 33.5V25a3.5 3.5 0 0 1 7 0v8.5z"/>
-    <rect x="18" y="25.5" width="4" height="3" rx=".6" fill="#ffe6a0"/>
-    <path stroke="#7d8490" stroke-width="1" stroke-linecap="round" d="M33.5 10v23.5"/>
-    <path fill="var(--city)" d="M33.5 10.5l4.2 1.8-4.2 1.8z"/>`;
+    <path fill="var(--win, #94c9d9)" stroke="${INK}" stroke-width=".7" d="M7.8 27.6v-3.2a2.2 2.2 0 0 1 4.4 0v3.2zM27.8 27.6v-3.2a2.2 2.2 0 0 1 4.4 0v3.2z"/>
+    <path fill="#7b5230" stroke="${INK}" stroke-width=".75" d="M16.4 33.5V25a3.6 3.6 0 0 1 7.2 0v8.5z"/>
+    <rect x="18" y="25.5" width="4" height="3" rx=".5" fill="#ffe6a0"/>
+    <path stroke="#5d6470" stroke-width="1" stroke-linecap="round" d="M33.8 10v23.5"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".55" d="M33.8 10.5l4.2 1.8-4.2 1.8z"/>`;
 }
 
 function windmill() {
+  // Traditional stone European windmill with wooden lattice sails.
   return `
-    <ellipse cx="20" cy="34.5" rx="11" ry="3" fill="#2c3327" opacity=".18"/>
-    <path fill="#e9ecef" d="M17.5 34 19 13h2l1.5 21z"/>
-    <path fill="#cfd6dc" d="M20 13h1l1.5 21H20z"/>
-    <rect x="16" y="32" width="8" height="2.6" rx=".9" fill="var(--city)"/>
+    <ellipse cx="20" cy="34.8" rx="12" ry="3.2" fill="#2c2418" opacity=".2"/>
+    <path fill="#f0e6ce" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M15.8 34.2 18 12.6h4l2.2 21.6z"/>
+    <path fill="#ddd0b2" d="M20 12.6h2l2.2 21.6H20z"/>
+    <rect x="15.2" y="31.8" width="9.6" height="2.6" rx=".7" fill="var(--city)" stroke="${INK}" stroke-width=".65"/>
+    <path fill="#7b5230" stroke="${INK}" stroke-width=".65" d="M18.4 31.8v-4a1.6 1.6 0 0 1 3.2 0v4z"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".8" d="M16.8 13.4a3.2 3.2 0 0 1 6.4 0z"/>
     <g class="blades">
-      <path fill="#fff" stroke="#b8c4ce" stroke-width=".6" d="M20 13 18.2 3c.5-.6 1.6-.6 2.1 0L20 13z"/>
-      <path fill="#fff" stroke="#b8c4ce" stroke-width=".6" d="M20 13 29.6 17.6c.2.8-.4 1.8-1.1 1.8L20 13z"/>
-      <path fill="#fff" stroke="#b8c4ce" stroke-width=".6" d="M20 13 11.5 19.4c-.8-.1-1.3-1-.9-1.8L20 13z"/>
+      <path fill="#f7eed8" stroke="${INK}" stroke-width=".65" d="M20 13 18 2.8c.6-.5 2.2-.5 2.8 0L20 13z"/>
+      <path fill="#f7eed8" stroke="${INK}" stroke-width=".65" d="M20 13 29.8 17.8c.2.8-.5 2-1.2 2L20 13z"/>
+      <path fill="#f7eed8" stroke="${INK}" stroke-width=".65" d="M20 13 11.4 19.8c-.8-.1-1.4-1.2-.9-2L20 13z"/>
     </g>
-    <circle cx="20" cy="13" r="2.1" fill="var(--city)" stroke="#fff" stroke-width=".8"/>`;
+    <circle cx="20" cy="13" r="2.1" fill="var(--city)" stroke="${INK}" stroke-width=".75"/>`;
 }
 
 // Mill house with its wheel in a stream on the right. CSS mirrors it when the river is on the left.
 function waterwheel() {
   const spokes = [0, 45, 90, 135].map((turn) => `<path transform="rotate(${turn} 28 23)" d="M28 13v20"/>`).join('');
   const paddles = [0, 45, 90, 135, 180, 225, 270, 315]
-    .map((turn) => `<rect x="25.9" y="11.4" width="4.2" height="2.6" rx=".6" transform="rotate(${turn} 28 23)"/>`).join('');
+    .map((turn) => `<rect x="25.9" y="11.4" width="4.2" height="2.6" rx=".6" stroke="${INK}" stroke-width=".4" transform="rotate(${turn} 28 23)"/>`).join('');
   return `<g class="mill">
-    <ellipse cx="16" cy="34.6" rx="14" ry="3.2" fill="#2c3327" opacity=".2"/>
-    <path fill="var(--river-edge, #59b2d4)" d="M18 30.5h22v7H20.5a3.5 3.5 0 0 1-2.5-3.5z"/>
-    <path fill="var(--river-fill, #70c7e6)" d="M20 31.8h20v4.4H22a2.4 2.4 0 0 1-2-2.4z"/>
-    <rect x="4" y="17" width="18" height="17" rx="1.4" fill="#fffaf0"/>
-    <rect x="13" y="17" width="9" height="17" rx="1.2" fill="#efe6d2"/>
-    <path fill="#b9b3a6" d="M4 29h18v5H4z"/>
-    <path stroke="#969083" stroke-width=".7" d="M4 31.5h18M8 29v2.5M14 29v2.5M11 31.5V34M18 31.5V34"/>
-    <path fill="var(--city)" d="M2 18.2 13 7l11 11.2a1 1 0 0 1-.7 1.7H2.7a1 1 0 0 1-.7-1.7z"/>
-    <path fill="#000" opacity=".15" d="M13 7l11 11.2a1 1 0 0 1-.7 1.7H13z"/>
+    <ellipse cx="16" cy="34.6" rx="14" ry="3.2" fill="#2c2418" opacity=".2"/>
+    <path fill="var(--river-edge, #569ab8)" d="M18 30.5h22v7H20.5a3.5 3.5 0 0 1-2.5-3.5z"/>
+    <path fill="var(--river-fill, #70b2ce)" d="M20 31.8h20v4.4H22a2.4 2.4 0 0 1-2-2.4z"/>
+    <rect x="4" y="17" width="18" height="17" rx="1.2" fill="#f0e6ce" stroke="${INK}" stroke-width=".85"/>
+    <rect x="13" y="17" width="9" height="17" rx="1" fill="#e1d4b6"/>
+    ${timberCross(4.8, 18.2, 16.4, 9.8)}
+    <path fill="#a99f8c" stroke="${INK}" stroke-width=".7" d="M4 29h18v5H4z"/>
+    <path stroke="#756b5a" stroke-width=".65" d="M4 31.5h18M8 29v2.5M14 29v2.5M11 31.5V34M18 31.5V34"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".85" stroke-linejoin="round" d="M2 18.2 13 7l11 11.2a1 1 0 0 1-.7 1.7H2.7a1 1 0 0 1-.7-1.7z"/>
+    <path fill="#000" opacity=".16" d="M13 7l11 11.2a1 1 0 0 1-.7 1.7H13z"/>
+    <path fill="none" stroke="#fff" opacity=".16" stroke-width=".55" d="M7.5 13h11M5.2 15.8h15.6M3.2 18.4h19.6"/>
     <path class="snow-cap" fill="#f7fbff" d="M2.6 17.8 13 7.2l10.4 10.6c-1.7.7-3.3-.4-5-.1-1.9.3-3.6.5-5.4-.1-1.8.6-3.5-.3-5.2.1-1.8.3-3.4.7-5.2.1z"/>
-    <path fill="#f7cf55" stroke="#a87800" stroke-width=".7" stroke-linejoin="round" d="M13.8 11 10.4 15.6h2.2l-.8 3.3 3.6-4.7h-2.3z"/>
-    <rect x="6" y="22.5" width="5.4" height="11.5" rx="1" fill="#825636"/>
+    <path fill="#f7cf55" stroke="${INK}" stroke-width=".65" stroke-linejoin="round" d="M13.8 11 10.4 15.6h2.2l-.8 3.3 3.6-4.7h-2.3z"/>
+    <rect x="6" y="22.5" width="5.4" height="11.5" rx=".9" fill="#7d4f2d" stroke="${INK}" stroke-width=".6"/>
     <circle cx="10.2" cy="28.6" r=".6" fill="#f7d56c"/>
     <g class="wheel">
       <g fill="#8b6240">${paddles}</g>
-      <circle cx="28" cy="23" r="9.2" fill="none" stroke="#7a5030" stroke-width="2"/>
+      <circle cx="28" cy="23" r="9.2" fill="none" stroke="${INK}" stroke-width="2.6"/>
+      <circle cx="28" cy="23" r="9.2" fill="none" stroke="#7a5030" stroke-width="1.6"/>
       <circle cx="28" cy="23" r="5.4" fill="none" stroke="#a9784f" stroke-width="1"/>
-      <g stroke="#a9784f" stroke-width="1.5">${spokes}</g>
+      <g stroke="#a9784f" stroke-width="1.4">${spokes}</g>
     </g>
-    <circle cx="28" cy="23" r="2.1" fill="var(--city)" stroke="#fff" stroke-width=".8"/>
-    <path fill="var(--river-fill, #70c7e6)" opacity=".8" d="M21 32.6q3.5-1.6 7 0t7 0v2.6H21z"/>
+    <circle cx="28" cy="23" r="2.1" fill="var(--city)" stroke="${INK}" stroke-width=".7"/>
+    <path fill="var(--river-fill, #70b2ce)" opacity=".82" d="M21 32.6q3.5-1.6 7 0t7 0v2.6H21z"/>
     <path class="pond-glint" stroke="#fff" stroke-width="1" stroke-linecap="round" fill="none" opacity=".8" d="M23 33.4c1.6-.8 3-.8 4.6 0M32 34.6c1.4-.7 2.6-.7 4 0"/>
   </g>`;
 }
@@ -305,62 +316,66 @@ function waterwheel() {
 // The farm and the mine leave the front of the tile open, so the ground below stays in view.
 function farm() {
   return `
-    <ellipse cx="20" cy="32" rx="16" ry="3.4" fill="#2c3327" opacity=".2"/>
-    <rect x="27" y="11" width="8" height="20.5" rx="1.4" fill="#d9dde0"/>
-    <rect x="31" y="11" width="4" height="20.5" rx="1.2" fill="#bfc5ca"/>
-    <path fill="var(--city)" d="M26.4 12.4a4.6 5.4 0 0 1 9.2 0z"/>
-    <path stroke="#9aa2a8" stroke-width=".8" d="M27 17.5h8M27 23.5h8"/>
-    <path fill="#b9503d" d="M5 31.5V18l5-6.5h8L23 18v13.5z"/>
-    <path fill="#000" opacity=".12" d="M14 11.5h4L23 18v13.5h-9z"/>
-    <path fill="var(--city)" d="M3.4 18.6 9.4 10h9.2l6 8.6-1.8 1.2-5.2-7.4h-7.2l-5.2 7.4z"/>
+    <ellipse cx="20" cy="32" rx="16" ry="3.4" fill="#2c2418" opacity=".2"/>
+    ${fence(2, 28.5, 4)}
+    <rect x="27" y="11" width="8" height="20.5" rx="1.2" fill="#d9d1c0" stroke="${INK}" stroke-width=".8"/>
+    <rect x="31" y="11" width="4" height="20.5" rx="1" fill="#bfb6a4"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".8" d="M26.4 12.4a4.6 5.4 0 0 1 9.2 0z"/>
+    <path stroke="#8f8675" stroke-width=".75" d="M27 17.5h8M27 23.5h8M27 28h8"/>
+    <path fill="#b24e38" stroke="${INK}" stroke-width=".85" stroke-linejoin="round" d="M5 31.5V18l5-6.5h8L23 18v13.5z"/>
+    <path fill="#000" opacity=".13" d="M14 11.5h4L23 18v13.5h-9z"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".85" stroke-linejoin="round" d="M3.4 18.6 9.4 10h9.2l6 8.6-1.8 1.2-5.2-7.4h-7.2l-5.2 7.4z"/>
     <path class="snow-cap" fill="#f7fbff" d="M7.6 12.6 9.4 10h9.2l1.8 2.6c-2 .7-4-.2-6.4 0-2.3.2-4.4.7-6.4 0z"/>
-    <rect x="11.7" y="14.8" width="4.6" height="3.8" rx=".6" fill="#ffe6a0" stroke="#fff" stroke-width=".9"/>
-    <rect x="9.5" y="21.5" width="9" height="10" fill="#8f3a2b" stroke="#fff" stroke-width="1.1"/>
-    <path stroke="#fff" stroke-width="1" d="M9.5 21.5l9 10M18.5 21.5l-9 10"/>
-    <rect x="21.5" y="27.5" width="6.5" height="4.5" rx="1.6" fill="#e8c558"/>
-    <path stroke="#bd9732" stroke-width=".8" d="M23.5 27.6v4.3M26 27.6v4.3"/>`;
+    <rect x="11.7" y="14.8" width="4.6" height="3.8" rx=".6" fill="#ffe6a0" stroke="${INK}" stroke-width=".7"/>
+    <rect x="9.5" y="21.5" width="9" height="10" fill="#823424" stroke="${INK}" stroke-width=".8"/>
+    <path stroke="#ebe0c7" stroke-width=".95" d="M9.5 21.5l9 10M18.5 21.5l-9 10M9.5 21.5h9v10"/>
+    <rect x="21.5" y="27.5" width="6.5" height="4.5" rx="1.4" fill="#e5be4f" stroke="${INK}" stroke-width=".6"/>
+    <path stroke="#a88326" stroke-width=".75" d="M23.5 27.6v4.3M26 27.6v4.3"/>`;
 }
 
 function mine() {
   return `
-    <ellipse cx="20" cy="32" rx="16.5" ry="3.4" fill="#2c3327" opacity=".22"/>
-    <path fill="#a39a8c" d="M3.5 31.5 8 20l6-4.5L20 9l7.5 5 4.5 7 4.5 10.5z"/>
-    <path fill="#000" opacity=".12" d="M20 9l7.5 5 4.5 7 4.5 10.5H24z"/>
-    <path fill="#fff" opacity=".22" d="M8 20l6-4.5L20 9l-3 9-8 5z"/>
+    <ellipse cx="20" cy="32" rx="16.5" ry="3.4" fill="#2c2418" opacity=".22"/>
+    <path fill="#9d9383" stroke="${INK}" stroke-width=".85" stroke-linejoin="round" d="M3.5 31.5 8 20l6-4.5L20 9l7.5 5 4.5 7 4.5 10.5z"/>
+    <path fill="#000" opacity=".14" d="M20 9l7.5 5 4.5 7 4.5 10.5H24z"/>
+    <path fill="#fff" opacity=".2" d="M8 20l6-4.5L20 9l-3 9-8 5z"/>
+    <path fill="none" stroke="${INK}" opacity=".35" stroke-width=".55" d="M8 22l4 2M24 18l5 3M11 26l3 2"/>
     <path class="snow-cap" fill="#f7fbff" d="M14 15.5 20 9l7.5 5c-1.8 1.3-3.5-.3-5.5.6-2.5 1.1-5 1.7-8 .9z"/>
-    <path fill="#3b3631" d="M12 31.5V24a7 6 0 0 1 14 0v7.5z"/>
-    <path fill="none" stroke="#8b6240" stroke-width="2.2" d="M12 31.5V21.5M26 31.5V21.5"/>
-    <rect x="9.5" y="19.2" width="19" height="3.2" rx=".8" fill="#a9784f"/>
-    <rect x="14" y="14.8" width="10" height="4" rx="1" fill="var(--city)"/>
+    <path fill="#332c24" stroke="${INK}" stroke-width=".7" d="M12 31.5V24a7 6 0 0 1 14 0v7.5z"/>
+    <path fill="none" stroke="#7d5332" stroke-width="2.2" d="M12 31.5V21.5M26 31.5V21.5"/>
+    <path fill="none" stroke="${INK}" stroke-width=".45" d="M10.9 31.5V21.5M27.1 31.5V21.5"/>
+    <rect x="9.5" y="19.2" width="19" height="3.2" rx=".7" fill="#a27147" stroke="${INK}" stroke-width=".7"/>
+    <rect x="14" y="14.8" width="10" height="4" rx=".9" fill="var(--city)" stroke="${INK}" stroke-width=".65"/>
     <circle cx="19" cy="24.6" r="1.3" fill="#ffe188"/>
-    <path stroke="#7d8490" stroke-width="1" d="M14 33.5h22M16 31.8v2.6M21 31.8v2.6M26 31.8v2.6M31 31.8v2.6"/>
-    <path fill="var(--city)" d="M25.5 26h10l-1.4 6h-7.2z"/>
-    <path fill="#4a4642" d="M26 26l1.8-2.2 2.4-.9 2.2 1 2.6 2.1z"/>
-    <circle cx="28.3" cy="32.7" r="1.4" fill="#4b4f58"/>
-    <circle cx="33" cy="32.7" r="1.4" fill="#4b4f58"/>`;
+    <path stroke="#6f6a60" stroke-width="1" d="M14 33.5h22M16 31.8v2.6M21 31.8v2.6M26 31.8v2.6M31 31.8v2.6"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".7" d="M25.5 26h10l-1.4 6h-7.2z"/>
+    <path fill="#4a433b" stroke="${INK}" stroke-width=".6" d="M26 26l1.8-2.2 2.4-.9 2.2 1 2.6 2.1z"/>
+    <circle cx="28.3" cy="32.7" r="1.4" fill="#4b4740" stroke="${INK}" stroke-width=".4"/>
+    <circle cx="33" cy="32.7" r="1.4" fill="#4b4740" stroke="${INK}" stroke-width=".4"/>`;
 }
 
 function bank() {
-  // Stone building with columns and a big coin above the door.
+  // Stone guildhall/bank with arched columns and a gold coin emblem.
   return `
-    <ellipse cx="20" cy="35" rx="17" ry="3.6" fill="#2c3327" opacity=".2"/>
-    <rect x="3" y="32.6" width="34" height="3" rx="1" fill="#cfc8b8"/>
-    <rect x="5" y="30.4" width="30" height="2.6" rx=".8" fill="#e4dece"/>
-    <rect x="6.5" y="16" width="27" height="14.6" fill="#f1ecdf"/>
-    <rect x="20" y="16" width="13.5" height="14.6" fill="#e2dac8"/>
-    <rect x="17" y="21" width="6" height="9.6" rx=".8" fill="#825636"/>
-    <path stroke="#5d3b22" stroke-width=".7" d="M20 21v9.6"/>
-    <rect x="11.6" y="20.5" width="3.4" height="6" rx=".6" fill="var(--win, #9bd5eb)"/>
-    <rect x="25" y="20.5" width="3.4" height="6" rx=".6" fill="var(--win, #9bd5eb)"/>
-    <path stroke="#fffdf6" stroke-width="2.8" d="M8.8 17.5v13M31.2 17.5v13"/>
-    <path stroke="#fffdf6" stroke-width="1.8" d="M16 17.5v13M24 17.5v13"/>
-    <path stroke="#b9b09c" stroke-width=".6" d="M10.3 17.5v13M17 17.5v13M25 17.5v13M32.7 17.5v13"/>
-    <rect x="4.5" y="15" width="31" height="3" rx=".7" fill="#d8d0be"/>
-    <path fill="var(--city)" d="M3.4 14 20 4l16.6 10a.9.9 0 0 1-.5 1.6H3.9a.9.9 0 0 1-.5-1.6z"/>
-    <path fill="#000" opacity=".14" d="M20 4l16.6 10a.9.9 0 0 1-.5 1.6H20z"/>
+    <ellipse cx="20" cy="35" rx="17" ry="3.6" fill="#2c2418" opacity=".2"/>
+    <rect x="3" y="32.6" width="34" height="3" rx=".9" fill="#c7bea8" stroke="${INK}" stroke-width=".75"/>
+    <rect x="5" y="30.4" width="30" height="2.6" rx=".7" fill="#ded5bf" stroke="${INK}" stroke-width=".7"/>
+    <rect x="6.5" y="16" width="27" height="14.6" fill="#efe6cf" stroke="${INK}" stroke-width=".85"/>
+    <rect x="20" y="16" width="13.5" height="14.6" fill="#dfd5bc"/>
+    <path stroke="#c0b49b" stroke-width=".45" d="M6.5 20.5h27M6.5 25.5h27"/>
+    <rect x="17" y="21" width="6" height="9.6" rx=".8" fill="#7d4f2d" stroke="${INK}" stroke-width=".7"/>
+    <path stroke="#4f321c" stroke-width=".7" d="M20 21v9.6"/>
+    <rect x="11.6" y="20.5" width="3.4" height="6" rx=".5" fill="var(--win, #9bd5eb)" stroke="${INK}" stroke-width=".55"/>
+    <rect x="25" y="20.5" width="3.4" height="6" rx=".5" fill="var(--win, #9bd5eb)" stroke="${INK}" stroke-width=".55"/>
+    <path stroke="#fbf6e9" stroke-width="2.6" d="M8.8 17.5v13M31.2 17.5v13"/>
+    <path stroke="#fbf6e9" stroke-width="1.7" d="M16 17.5v13M24 17.5v13"/>
+    <path stroke="${INK}" opacity=".55" stroke-width=".55" d="M10.1 17.5v13M16.8 17.5v13M24.8 17.5v13M32.5 17.5v13"/>
+    <rect x="4.5" y="15" width="31" height="3" rx=".7" fill="#d3c9b2" stroke="${INK}" stroke-width=".75"/>
+    <path fill="var(--city)" stroke="${INK}" stroke-width=".85" stroke-linejoin="round" d="M3.4 14 20 4l16.6 10a.9.9 0 0 1-.5 1.6H3.9a.9.9 0 0 1-.5-1.6z"/>
+    <path fill="#000" opacity=".15" d="M20 4l16.6 10a.9.9 0 0 1-.5 1.6H20z"/>
     <path class="snow-cap" fill="#f7fbff" d="M4 13.7 20 4.2l16 9.5c-1.6.7-3.2.1-4.8-.6L20 6.6 8.8 13.1c-1.6.7-3.2 1.3-4.8.6z"/>
-    <circle cx="20" cy="11.4" r="3.2" fill="#f7cf55" stroke="#b88200" stroke-width=".8"/>
-    <circle cx="20" cy="11.4" r="1.5" fill="none" stroke="#b88200" stroke-width=".7"/>`;
+    <circle cx="20" cy="11.4" r="3.2" fill="#f5c948" stroke="${INK}" stroke-width=".75"/>
+    <circle cx="20" cy="11.4" r="1.5" fill="none" stroke="#9e6d08" stroke-width=".7"/>`;
 }
 
 // Three long blades around 0,0. CSS spins them.
@@ -510,6 +525,11 @@ export function waterPicture(index = 0) {
     <rect width="40" height="40" fill="var(--river-bank, #7d9e58)"/>
     <rect x="4" width="32" height="40" fill="var(--river-edge, #569ab8)"/>
     <rect x="7" width="26" height="40" fill="var(--river-fill, #70b2ce)"/>
+    <path stroke="${INK}" stroke-width=".55" opacity=".32" d="M4 0v40M36 0v40"/>
+    <circle cx="2.5" cy="${8 + shift}" r="1.2" fill="#a89e8c" opacity=".85"/>
+    <circle cx="37.4" cy="${22 - shift / 2}" r="1.4" fill="#9c9382" opacity=".85"/>
+    <circle cx="3" cy="${32 - shift / 2}" r=".9" fill="#5e7f3e" opacity=".75"/>
+    <circle cx="37" cy="${9 + shift / 2}" r="1" fill="#5e7f3e" opacity=".75"/>
     <path class="pond-glint" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"
       d="M12 ${10 + shift}c2-1.2 4-1.2 6 0M22 ${24 - shift / 2}c2-1.2 4-1.2 6 0"/>
     <path class="pond-glint pond-glint-b" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".55"
@@ -523,10 +543,11 @@ export function bridgePicture(links = [false, true, false, true]) {
     <rect width="40" height="40" fill="var(--river-bank, #7d9e58)"/>
     <rect x="4" width="32" height="40" fill="var(--river-edge, #569ab8)"/>
     <rect x="7" width="26" height="40" fill="var(--river-fill, #70b2ce)"/>
-    <path fill="none" stroke="#a69779" stroke-width="29" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#d8ccb0" stroke-width="25" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="${INK}" stroke-width="30" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#d8ccb0" stroke-width="27" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
     <path fill="none" stroke="#8f8674" stroke-width="20" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
     <path fill="none" stroke="#a69c88" stroke-width="17" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#8f8674" stroke-width="16" stroke-linecap="butt" stroke-dasharray="1.4 3.6" opacity=".5" d="${arms}"/>
     <path fill="none" stroke="#ebe1c6" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4" d="${arms}"/>
   </svg>`;
 }
@@ -537,10 +558,13 @@ const ROAD_ARMS = ['M20 20V0', 'M20 20H40', 'M20 20V40', 'M20 20H0'];
 function road(links) {
   const arms = ROAD_ARMS.filter((_, side) => links[side]).join('') || 'M20 20h.01';
   return `
-    <path fill="none" stroke="#d8ccb0" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#b8ab8e" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="${INK}" stroke-width="30.5" stroke-linecap="round" stroke-linejoin="round" opacity=".32" d="${arms}"/>
+    <path fill="none" stroke="#d8ccb0" stroke-width="29" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#b8ab8e" stroke-width="25.5" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
     <path fill="none" stroke="#8f8674" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
     <path fill="none" stroke="#a69c88" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
+    <path fill="none" stroke="#c0b6a0" stroke-width="15" stroke-linecap="butt" stroke-dasharray="1.5 4.2" opacity=".45" d="${arms}"/>
+    <path fill="none" stroke="#847b69" stroke-width="15" stroke-linecap="butt" stroke-dasharray="1.2 4.5" stroke-dashoffset="2.4" opacity=".4" d="${arms}"/>
     <path fill="none" stroke="#ebe1c6" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4" d="${arms}"/>`;
 }
 
