@@ -74,7 +74,8 @@ There is nothing to install. Node 22 or newer is enough.
 - `src/main.js` draws the state and turns input into moves. It holds no rules.
 - `src/streets.js` works out who works where and how they walk there, as pure functions.
 - `src/people.js` moves and draws the people on the sidewalks. They never change the rules.
-- `src/art.js` holds the tile pictures, as inline SVG.
+- `src/art.js` holds the tile pictures, as inline SVG: buildings, terrain, trees, mountains and small props.
+- `src/territory.js` works out each city's land from its buildings and draws the border line with posts.
 - `tests/` covers the rules. `scripts/` holds the local server and the file checks.
 - `docs/plans/` holds update plans written by `/plan-update`.
 

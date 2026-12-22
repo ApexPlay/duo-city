@@ -9,6 +9,7 @@ import {
   ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
+import { territorySvg } from './territory.js';
 import { createPeople } from './people.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
 
@@ -52,7 +53,7 @@ let history = [];
 let dug = false; // A mountain was demolished in this game.
 let tool = 'house';
 let activeTab = 'town';
-let view = 'flat';
+let view = 'iso';
 let focused = 0;
 let hovered = null;
 let fresh = []; // Tiles that just changed, which pop into view.
@@ -217,7 +218,7 @@ function start(mode) {
   $('game').hidden = false;
   moveFocus((ROWS / 2 - 1) * COLS + Math.max(0, RIVER_COL - 1));
   render();
-  setTilePx(window.innerWidth < 720 ? 36 : 42, false);
+  setTilePx(window.innerWidth < 720 ? 40 : 52, false);
   requestAnimationFrame(centerOnBridge);
 }
 
@@ -462,6 +463,8 @@ function toggleView() {
   btn.setAttribute('aria-pressed', view === 'iso');
   carsKey = '';
   render();
+  sizeIso();
+  centerOnBridge();
 }
 
 function showPayoutPop(player, paid) {
@@ -830,6 +833,7 @@ function render() {
   renderPlayers();
   renderDemand();
   tiles.forEach(renderTile);
+  renderTerritory();
   renderBars();
   renderProgress();
   renderCars();
@@ -1218,7 +1222,7 @@ function renderTile(element, index) {
   const edged = tile?.type === 'park' && !waiting && tile.withers !== undefined;
   let nextHtml;
   if (view === 'iso') {
-    const ground = wet ? waterIso(index) : mountain ? mountainIso() : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
+    const ground = wet ? waterIso(index) : mountain ? mountainIso(index) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
     const art = tile ? cached('iso', isoPicture, shown, links, size) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
     const ghostArt = showGhost ? cached('iso', isoPicture, offered, links, 4) : null;
@@ -1228,7 +1232,7 @@ function renderTile(element, index) {
     nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${edged ? parkEdgeIso() : ''}${count}${tile ? '' : resourceBadge(kind)}${ghost}`;
   } else {
     if (wet) classes.push('water');
-    const ground = wet ? waterPicture(index) : mountain ? mountainPicture() : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : '';
+    const ground = wet ? waterPicture(index) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : meadow(index);
     const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size)) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = showGhost
@@ -1270,6 +1274,15 @@ function renderTile(element, index) {
   }
 }
 
+// Each city's border. It depends only on who owns what, so it is drawn again only when that changes.
+let territoryKey = null;
+function renderTerritory() {
+  const key = `${view}|${state.tiles.map((tile) => tile?.owner ?? '-').join('')}`;
+  if (key === territoryKey) return;
+  territoryKey = key;
+  $('territory').innerHTML = territorySvg(state.tiles, MODES[state.mode].players, view === 'iso');
+}
+
 // The bars have a layer of their own, so the tiles in front never cover them.
 function renderBars() {
   const html = state.tiles.map((tile, index) => {
@@ -1307,7 +1320,7 @@ function renderProgress() {
 
 const ZOOM_MIN = 8;
 const ZOOM_MAX = 68;
-let tilePx = 40;
+let tilePx = 52;
 let justDragged = false;
 
 let minimapOpen = true;
@@ -1366,20 +1379,29 @@ function toggleMinimap() {
   if (minimapOpen) renderMinimap();
 }
 
+// In 2.5D one diamond is 1.5 tiles wide, so the whole picture is as wide as ISO.viewW / ISO.tw diamonds.
+function sizeIso() {
+  const k = (tilePx * 1.5) / ISO.tw;
+  $('game').style.setProperty('--iso-w', `${Math.round(ISO.viewW * k)}px`);
+  $('game').style.setProperty('--iso-h', `${Math.round(ISO.viewH * k)}px`);
+}
+
 function setTilePx(nextPx, keepCenter = true) {
   const frame = $('map-frame');
+  const wrap = frame.querySelector('.map-wrap');
   const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(nextPx)));
   let cx = 0;
   let cy = 0;
-  if (keepCenter && tilePx > 0) {
-    cx = (frame.scrollLeft + frame.clientWidth / 2) / (COLS * tilePx);
-    cy = (frame.scrollTop + frame.clientHeight / 2) / (ROWS * tilePx);
+  if (keepCenter && wrap.offsetWidth > 0) {
+    cx = (frame.scrollLeft + frame.clientWidth / 2 - wrap.offsetLeft) / wrap.offsetWidth;
+    cy = (frame.scrollTop + frame.clientHeight / 2 - wrap.offsetTop) / wrap.offsetHeight;
   }
   tilePx = clamped;
   $('game').style.setProperty('--tile-px', `${tilePx}px`);
+  sizeIso();
   if (keepCenter) {
-    frame.scrollLeft = cx * (COLS * tilePx) - frame.clientWidth / 2;
-    frame.scrollTop = cy * (ROWS * tilePx) - frame.clientHeight / 2;
+    frame.scrollLeft = wrap.offsetLeft + cx * wrap.offsetWidth - frame.clientWidth / 2;
+    frame.scrollTop = wrap.offsetTop + cy * wrap.offsetHeight - frame.clientHeight / 2;
   }
   updateZoomButtons();
   renderMinimap();
@@ -1389,8 +1411,9 @@ function fitMap() {
   const frame = $('map-frame');
   const padX = 64;
   const padY = 220;
-  const fitW = (frame.clientWidth - padX) / COLS;
-  const fitH = (frame.clientHeight - padY) / ROWS;
+  const iso = view === 'iso';
+  const fitW = (frame.clientWidth - (iso ? 0 : padX)) / (iso ? (ISO.viewW / ISO.tw) * 1.5 : COLS);
+  const fitH = (frame.clientHeight - padY) / (iso ? (ISO.viewH / ISO.tw) * 1.5 : ROWS);
   setTilePx(Math.max(ZOOM_MIN, Math.min(fitW, fitH)), false);
   centerOnBridge();
 }
@@ -1398,8 +1421,12 @@ function fitMap() {
 function centerOnBridge() {
   const frame = $('map-frame');
   const wrap = frame.querySelector('.map-wrap');
-  const bx = wrap.offsetLeft + ((RIVER_COL + 0.5) / COLS) * wrap.offsetWidth;
-  const by = wrap.offsetTop + ((Math.floor(ROWS / 2) + 0.5) / ROWS) * wrap.offsetHeight;
+  const bridge = isoPoint(RIVER_COL + 0.5, Math.floor(ROWS / 2) + 0.5);
+  const [fx, fy] = view === 'iso'
+    ? [bridge.x / ISO.viewW, bridge.y / ISO.viewH]
+    : [(RIVER_COL + 0.5) / COLS, (Math.floor(ROWS / 2) + 0.5) / ROWS];
+  const bx = wrap.offsetLeft + fx * wrap.offsetWidth;
+  const by = wrap.offsetTop + fy * wrap.offsetHeight;
   frame.scrollLeft = Math.max(0, bx - frame.clientWidth / 2);
   frame.scrollTop = Math.max(0, by - frame.clientHeight / 2);
   renderMinimap();
