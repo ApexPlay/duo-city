@@ -967,3 +967,60 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
     align-self: center;
   }
 }
+
+/* Header sound toggle */
+.bar .sound-toggle {
+  padding: .24rem .6rem;
+  font-size: .82rem;
+  border-radius: 999px;
+}
+.bar .sound-toggle[aria-pressed="true"] {
+  border-color: var(--city);
+  background: var(--city-soft);
+  color: var(--city);
+  box-shadow: 0 2px 0 var(--city);
+}
+
+/* R/C/I Demand meter */
+.demand {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .45rem;
+  padding: .42rem .6rem;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 2px 0 var(--line);
+}
+.demand-item { display: grid; gap: .2rem; }
+.demand-label { font-size: .72rem; font-weight: 800; color: var(--soft); text-transform: uppercase; letter-spacing: .03em; }
+.demand-track {
+  display: block;
+  height: .42rem;
+  border-radius: 999px;
+  background: var(--card-warm);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.demand-fill { display: block; height: 100%; border-radius: 999px; transition: width 220ms ease; }
+.d-homes { background: #3f9c54; }
+.d-shops { background: #e09822; }
+.d-factories { background: #5a7fa6; }
+
+/* Balanced grid for 7 tools (Road, House, Shop, Factory, Park, School, Clear) */
+.tools { grid-template-columns: repeat(4, 1fr); }
+@media (min-width: 56rem) {
+  .tools { grid-template-columns: repeat(4, 1fr); gap: .32rem; }
+  .tool svg { width: 2rem; height: 2rem; }
+  .tool span, .tool small { font-size: .72rem; }
+}
+
+/* End-of-game score growth sparkline */
+.growth-chart {
+  margin-top: .85rem;
+  padding: .5rem .6rem .35rem;
+  background: var(--card-warm);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+}
+.growth-chart svg { display: block; width: 100%; height: auto; }

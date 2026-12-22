@@ -197,6 +197,29 @@ function park() {
     <path fill="var(--city)" d="M4.5 34.2h8v2a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1z"/>`;
 }
 
+function school() {
+  return `
+    <ellipse cx="20" cy="35" rx="17" ry="3.6" fill="#2c3327" opacity=".2"/>
+    <rect x="4" y="32" width="32" height="3.5" rx="1" fill="#d8d1be"/>
+    <rect x="15.5" y="5" width="9" height="10" rx="1" fill="#fffaf0"/>
+    <path fill="var(--city)" d="M13.5 7 20 2l6.5 5a1 1 0 0 1-.6 1.8H14.1a1 1 0 0 1-.6-1.8z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M14 6.8 20 2.3l6 4.5c-1.8.6-3.9.2-6 .3-2.1.1-4.2.4-6-.3z"/>
+    <circle cx="20" cy="11.4" r="2.2" fill="#ffe9a6" stroke="#7a6850" stroke-width=".7"/>
+    <path stroke="#594a38" stroke-width=".7" stroke-linecap="round" d="M20 11.4V10M20 11.4l1.1.7"/>
+    <rect x="5.5" y="17" width="29" height="16.5" rx="1.6" fill="#f3dfc9"/>
+    <rect x="20" y="17" width="14.5" height="16.5" rx="1.2" fill="#e5cfb5"/>
+    <rect x="5.5" y="31" width="29" height="2.5" fill="#c9b69f"/>
+    <path fill="var(--city)" d="M3.5 18 20 11l16.5 7a1 1 0 0 1-.4 1.9H3.9a1 1 0 0 1-.4-1.9z"/>
+    <path fill="#000" opacity=".14" d="M20 11l16.5 7a1 1 0 0 1-.4 1.9H20z"/>
+    <path class="snow-cap" fill="#f7fbff" d="M4 17.8 20 11.2l16 6.6c-1.4.8-3.4.3-5.2.2-1.8-.1-3.5-.7-5.4-.1-1.9.6-3.7-.3-5.4-.1-1.8.2-3.5.6-5.4 0-1.9-.6-3.7.4-5.4-.1-1.7-.4-3.6.5-5.2.1z"/>
+    <rect x="8.2" y="22.5" width="4.5" height="5" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
+    <rect x="27.3" y="22.5" width="4.5" height="5" rx=".9" fill="var(--win, #9bd5eb)" stroke="#fff" stroke-width=".8"/>
+    <path fill="#825636" d="M16.5 33.5V25a3.5 3.5 0 0 1 7 0v8.5z"/>
+    <rect x="18" y="25.5" width="4" height="3" rx=".6" fill="#ffe6a0"/>
+    <path stroke="#7d8490" stroke-width="1" stroke-linecap="round" d="M33.5 10v23.5"/>
+    <path fill="var(--city)" d="M33.5 10.5l4.2 1.8-4.2 1.8z"/>`;
+}
+
 function clearIcon() {
   return `
     <circle cx="20" cy="20" r="14" fill="#f7dfd6" stroke="#c85c3f" stroke-width="2"/>
@@ -210,6 +233,7 @@ const PICTURES = {
   shop,
   factory,
   park,
+  school,
   clear: clearIcon,
 };
 
