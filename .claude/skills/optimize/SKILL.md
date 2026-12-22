@@ -41,3 +41,4 @@ List at most 5 findings, best value first. For each one give:
 
 Suggest which one to start with, and ask which the user wants. Make the chosen changes in a
 git worktree, as `CLAUDE.md` describes, and measure again afterwards to show the difference.
+Then go through its finishing checklist.
