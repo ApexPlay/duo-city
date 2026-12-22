@@ -1492,3 +1492,173 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 @media (prefers-reduced-motion: reduce) {
   .boat, .weather-layer { display: none; }
 }
+
+/* ===== 64x64 Full-Screen Edge-to-Edge Viewport & HUD ===== */
+.game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  display: block;
+  --tile-px: 40px;
+}
+
+.game .map-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 6.5rem 2rem 10.5rem;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: auto;
+  background: var(--grass-edge);
+  cursor: grab;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.game .map-frame.dragging { cursor: grabbing; user-select: none; }
+
+.game .map-wrap {
+  width: calc(var(--cols) * var(--tile-px));
+  height: calc(var(--rows) * var(--tile-px));
+  min-width: calc(var(--cols) * var(--tile-px));
+  min-height: calc(var(--rows) * var(--tile-px));
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px rgb(67 53 39 / .28), 0 12px 32px rgb(44 36 24 / .35);
+}
+
+.game .map {
+  width: 100%;
+  height: 100%;
+  grid-template-columns: repeat(var(--cols), var(--tile-px));
+  grid-template-rows: repeat(var(--rows), var(--tile-px));
+  border-radius: 10px;
+}
+
+/* Lightweight crisp tiles on 64x64 */
+.game .tile {
+  width: var(--tile-px);
+  height: var(--tile-px);
+  aspect-ratio: auto;
+  transition: none;
+}
+
+/* Top edge bar */
+.game > .bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: .4rem .7rem;
+  gap: .35rem .5rem;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1.5px solid var(--line);
+  box-shadow: 0 3px 12px rgb(44 36 24 / .12);
+  flex-wrap: wrap;
+}
+.game > .bar .brand h1 { font-size: 1.1rem; }
+.game > .bar .version { font-size: .72rem; }
+
+.zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  background: var(--card-warm);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: .1rem;
+}
+.zoom-controls button {
+  padding: .18rem .52rem;
+  min-width: 28px;
+  font-size: .8rem;
+  font-weight: 700;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+.zoom-controls button:hover { background: var(--card); }
+
+/* Floating top-left player stats strip */
+.game > .players {
+  position: fixed;
+  top: 3.15rem;
+  left: .6rem;
+  z-index: 25;
+  margin: 0;
+  gap: .4rem;
+  max-width: min(36rem, calc(100vw - 1.2rem));
+  pointer-events: auto;
+}
+.game > .players .player {
+  padding: .3rem .6rem;
+  font-size: .82rem;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 3px 10px rgb(44 36 24 / .14);
+}
+
+/* Floating top-right town news banner */
+.game > .news {
+  position: fixed;
+  top: 3.15rem;
+  right: .6rem;
+  z-index: 25;
+  margin: 0;
+  max-width: min(26rem, calc(100vw - 1.2rem));
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 3px 10px rgb(44 36 24 / .14);
+}
+
+/* Bottom edge dock */
+.game > .panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  margin: 0;
+  padding: .4rem .7rem calc(.45rem + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--card) 93%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1.5px solid var(--line);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -4px 16px rgb(44 36 24 / .14);
+  max-height: 36dvh;
+  overflow-y: auto;
+}
+
+.game > .panel .tools {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding-bottom: .15rem;
+  scrollbar-width: thin;
+}
+.game > .panel .tool {
+  flex: 0 0 auto;
+  min-width: 4.6rem;
+}
+
+/* Keep turn handoff banner centered over the visible screen */
+.game .turn-banner {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+}
+
+@media (max-width: 720px) {
+  .game .map-frame { padding: 7.5rem 1rem 12.5rem; }
+  .game > .players { top: 4.8rem; }
+  .game > .news { top: auto; bottom: 13rem; left: .6rem; right: .6rem; max-width: none; }
+}
