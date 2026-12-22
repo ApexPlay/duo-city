@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, MODES, MONTHS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS,
   START_MONEY, START_YEAR, UPGRADES, UPGRADE_COST, act, advanceMonth, canAfford, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand,
-  milestones, monthsLeft, neighbors, newGame, problemWith, progress, residents, result, stats, supply, whenFinished, working,
+  PLANTS, WITHER_MONTHS, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, whenFinished, wither, working,
 } from '../src/game.js';
 
 const ROAD_ROW = ROWS / 2;
@@ -476,6 +476,105 @@ test('a mine that is still being built supplies nothing', () => {
   assert.equal(supply(state, 0).supplied, 0);
   for (let month = 0; month < BUILDINGS.mine.months; month++) state = advanceMonth(state);
   assert.equal(supply(state, 0).supplied, 1);
+});
+
+const withPlants = (state, ...spots) => {
+  const plants = state.plants.slice();
+  for (const index of spots) plants[index] = { kind: 'trees' };
+  return { ...state, plants };
+};
+const later = (state, months) => (months ? later(advanceMonth(state), months - 1) : state);
+
+test('plants grow only on free grass, the same way for the same seed', () => {
+  const total = Object.values(PLANTS).reduce((sum, { count }) => sum + count, 0);
+  for (let seed = 0; seed < 200; seed++) {
+    const { plants, land, tiles } = newGame('duo', seed);
+    assert.equal(plants.filter(Boolean).length, total);
+    plants.forEach((plant, index) => assert.ok(!plant || (!land[index] && !tiles[index] && !isWater(index))));
+  }
+  const { land } = newGame('solo', 7);
+  assert.deepEqual(makePlants(7, land), makePlants(7, land));
+  assert.notDeepEqual(makePlants(7, land), makePlants(8, land));
+});
+
+test('plants never get in the way of building, and are replaced by it', () => {
+  const spot = at(ROAD_ROW - 1, 3);
+  const bare = newGame('solo');
+  const state = withPlants(bare, spot);
+  for (const tool of [...Object.keys(BUILDINGS), 'clear']) {
+    assert.equal(problemWith(state, tool, spot), problemWith(bare, tool, spot));
+  }
+  assert.deepEqual(stats(state, 0), stats(bare, 0));
+  const built = must(act(state, 'house', spot));
+  assert.equal(plantAt(built, spot), null);
+  assert.equal(plantAt(must(act(built, 'clear', spot)), spot), null);
+});
+
+test('a factory withers the plants touching it over exactly one year, in both modes', () => {
+  assert.equal(WITHER_MONTHS, MONTHS.length);
+  const spot = at(ROAD_ROW - 1, 3);
+  const touching = [at(ROAD_ROW - 2, 2), at(ROAD_ROW - 2, 3), at(ROAD_ROW - 2, 4), at(ROAD_ROW - 1, 2), at(ROAD_ROW - 1, 4)];
+  const apart = at(ROAD_ROW - 1, 5);
+  for (const mode of Object.keys(MODES)) {
+    const before = withPlants(newGame(mode), ...touching, apart);
+    assert.ok(harmsGreenery(before, spot));
+    const state = must(act(before, 'factory', spot, 0.5));
+    assert.equal(wither(before, touching[0]), 0);
+    for (const index of touching) {
+      assert.equal(wither(state, index, 0.5), 0);
+      assert.equal(wither(later(state, 6), index, 0.5), 0.5);
+      assert.equal(plantAt(later(state, 12), index), 'trees');
+      assert.equal(wither(later(state, 12), index, 0.5), 1);
+      assert.equal(plantAt(later(state, 13), index), null);
+    }
+    assert.equal(wither(later(state, 13), apart), 0);
+    assert.equal(must(act(before, 'shop', spot)).plants[touching[0]].withers, undefined);
+  }
+});
+
+test('plants do not wither across the edge of the map', () => {
+  const state = withPlants(newGame('solo'), at(ROAD_ROW - 2, COLS - 1), at(ROAD_ROW - 3, COLS - 1), at(ROAD_ROW - 1, 1));
+  const after = must(act(state, 'factory', at(ROAD_ROW - 1, 0)));
+  assert.deepEqual(after.plants.map((plant, i) => (plant?.withers === undefined ? null : i)).filter((i) => i !== null), [at(ROAD_ROW - 1, 1)]);
+});
+
+test('a second factory does not restart withering, and plants recover once no factory is left', () => {
+  const plant = at(ROAD_ROW - 1, 3);
+  const [left, right] = [at(ROAD_ROW - 1, 2), at(ROAD_ROW - 1, 4)];
+  const rich = { ...withPlants(newGame('solo'), plant), money: [1000] };
+  const one = later(must(act(rich, 'factory', left)), 3);
+  const two = must(act(one, 'factory', right));
+  assert.equal(wither(two, plant), 0.25);
+  const back = must(act(two, 'clear', left));
+  assert.equal(wither(back, plant), 0.25);
+  assert.equal(wither({ ...must(act({ ...back, buildsLeft: 1 }, 'clear', right)) }, plant), 0);
+  // Gone is gone.
+  assert.equal(plantAt(must(act(later(one, 12), 'clear', left)), plant), null);
+});
+
+test('a park next to a factory stops helping homes after a year, stays, and grows back without the factory', () => {
+  const [home, park, factory] = [at(3, 0), at(3, 2), at(3, 3)];
+  for (const mode of Object.keys(MODES)) {
+    const start = withTiles(newGame(mode), [[3, 0, 'house'], [3, 2, 'park']]);
+    const state = must(act(start, 'factory', factory));
+    assert.equal(residents(state, home), 6);
+    assert.equal(residents(later(state, 11), home), 6);
+    const after = later(state, 12);
+    assert.equal(wither(after, park), 1);
+    assert.equal(after.tiles[park].type, 'park');
+    assert.equal(residents(after, home), 4);
+    // The preview already shows what will happen in the end.
+    assert.equal(homeSize(whenFinished(state), home), 4);
+    const cleared = must(act(after, 'clear', factory));
+    assert.equal(residents(cleared, home), 6);
+  }
+});
+
+test('a park built next to a factory starts to wither once it is ready', () => {
+  const state = must(act(withTiles(newGame('solo'), [[3, 3, 'factory']]), 'park', at(3, 2), 0.5));
+  assert.equal(wither(later(state, BUILDINGS.park.months), at(3, 2)), 0);
+  assert.equal(wither(later(state, BUILDINGS.park.months + 6), at(3, 2)), 0.5);
+  assert.equal(must(act(withTiles(newGame('solo'), [[3, 5, 'factory']]), 'park', at(3, 2))).tiles[at(3, 2)].withers, undefined);
 });
 
 const UPGRADED = [

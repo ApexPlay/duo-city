@@ -304,6 +304,26 @@ button:disabled { cursor: default; opacity: .5; }
 .tile svg { display: block; width: 100%; height: 100%; position: relative; z-index: 1; }
 .tile .meadow-deco { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 
+/* Trees and flowers. --wither goes from 0 to 1 over a year: they droop, turn brown and then black
+   in the first ten months, and fade away in the last two. */
+.tile .plants {
+  --burnt: min(1, var(--wither, 0) * 1.2);
+  pointer-events: none;
+  transform: scaleY(calc(1 - .3 * var(--burnt)));
+  transform-origin: 50% 100%;
+  filter: sepia(var(--burnt)) brightness(calc(1 - var(--burnt)));
+  opacity: calc((1 - var(--wither, 0)) * 6);
+}
+.tile.allowed:hover .plants,
+.tile.allowed:focus-visible .plants { opacity: 0; }
+
+/* A park next to a factory turns dark the same way, but it stays. */
+.tile.park-tile > svg:not(.park-edge) {
+  --burnt: min(1, var(--wither, 0) * 1.2);
+  filter: sepia(var(--burnt)) brightness(calc(1 - .8 * var(--burnt)));
+}
+.tile .park-edge { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+
 /* Red City also has striped ground, so color is not the only clue to who owns what. */
 .tile[data-player="1"] {
   background: repeating-linear-gradient(45deg, var(--grass) 0 4px, #c0de9f 4px 8px);
@@ -959,6 +979,16 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   pointer-events: none;
 }
 
+[data-view="iso"] .tile .plants {
+  position: absolute;
+  inset: auto 0 0;
+  height: auto;
+  z-index: 2;
+  overflow: visible;
+}
+
+[data-view="iso"] .tile .park-edge { z-index: 1; }
+
 /* Upright miniature buildings & trees rising above the tile diamond */
 [data-view="iso"] .tile .iso-sprite {
   position: absolute;
@@ -1208,8 +1238,21 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   border-color: var(--city);
 }
 
-/* End year / End turn button emphasis when builds run out */
+/* End year / End turn button: gray until builds run out (or game ends) */
 .turn .primary { flex: 1; }
+#end-turn:disabled,
+#end-turn.not-ready {
+  background: #d7ddd0;
+  color: #596351;
+  box-shadow: 0 3px 0 #b5beab;
+  opacity: 1;
+}
+#end-turn.not-ready:hover {
+  filter: brightness(1.03);
+}
+#end-turn.not-ready:active {
+  box-shadow: 0 1px 0 #b5beab;
+}
 .primary.ready-pulse {
   animation: end-pulse 1.5s ease-in-out infinite;
 }

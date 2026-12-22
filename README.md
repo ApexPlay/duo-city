@@ -21,6 +21,16 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
   $6 a year each, and adds 2 people to every home that touches one of its sides, no matter who owns it.
 - Windmills and water wheels grind wheat: each one earns $5 a year extra for every farm on the map.
   With 2 players the cities share the wheat, whoever built the farm.
+- Upgrade your finished windmills, water wheels, mines, and farms for $100 and one build each. The old building keeps
+  working until the new one is ready:
+
+  | From | To | Months | Jobs | Also |
+  | --- | --- | --- | --- | --- |
+  | Windmill | Mega Turbine | 4 | 2 at $8 a year | +2 people for homes within 2 tiles, instead of +1 |
+  | Water Wheel | Hydro Plant | 5 | 4 at $7 a year | +3 people for homes it touches, instead of +2 |
+  | Mine | Deep Mine | 5 | 7 at $6 a year | Counts as 2 mines, so it can supply 2 factories |
+  | Farm | Greenhouse Farm | 4 | 7 at $7 a year | Counts as 2 farms for grinding wheat |
+
 - A bank costs $250 and has 4 jobs that pay $5 a year each. It changes nothing for homes nearby.
 - Build a road across the river to place a bridge. Buildings cannot sit on water.
 - Town News highlights fun milestones as your city grows.
@@ -30,12 +40,17 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
   With 2 players the cities share: every pair of mines supplies one factory in each city, whoever built them.
 - A demand meter shows whether your town wants more homes, shops, or factories. It counts what is still being built.
 - Points are 10 for each person and 5 for each person with a job.
+- Trees and flowers grow around the map. They are just for show, and you can build right over them. A factory makes
+  the ones touching it (corners too) wither from the day it is placed: over a year they turn black and fade away.
+  Clear the factory in time and they recover.
+- Parks next to a factory wither the same way. They stay on the map, but after a year they no longer add people to homes.
+  They grow back when there is no factory next to them anymore.
 - Cars drive on the roads, and now and then a semi-truck. They are just for show.
 - **1 player:** 20 years, with stars at 300, 600 and 900 points.
 - **2 players:** share the screen for 12 years. Blue City builds from January to June and
   Red City from July to December. The most points wins.
 
-Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and the number row from `1` to `0`, `-`, `=`, and `Backspace` picks a tool. Use the **Town / Work / Civic** tabs to switch tool groups, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
+Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and the number row from `1` to `0`, `-`, `=`, and `Backspace` picks a tool, as does `U` for Upgrade. Use the **Town / Work / Civic** tabs to switch tool groups, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
 
 ## Work on it
 
