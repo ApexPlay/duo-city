@@ -394,17 +394,20 @@ const WORKPLACES = Object.values(BUILDINGS).filter(({ jobs }) => jobs).sort((a, 
 
 export function stats(state, player) {
   let people = 0;
+  const ev = currentEvent(state);
   const open = new Map(WORKPLACES.map((building) => [building, 0]));
+  let eventBonus = 0;
   state.tiles.forEach((tile, index) => {
     const type = working(state, tile);
     if (!type || tile.owner !== player) return;
     people += residents(state, index);
     const building = BUILDINGS[type];
     if (building.jobs) open.set(building, open.get(building) + building.jobs);
+    if (ev && tile.type === ev.target) eventBonus += ev.bonus;
   });
   let jobs = 0;
   let workers = 0;
-  let income = people * TAX_PER_PERSON + supply(state, player).supplied * SUPPLY_BONUS + grinding(state, player).income;
+  let income = people * TAX_PER_PERSON + supply(state, player).supplied * SUPPLY_BONUS + grinding(state, player).income + eventBonus;
   for (const [{ pay }, count] of open) {
     const hired = Math.min(people - workers, count);
     jobs += count;
@@ -604,4 +607,44 @@ export function result(state) {
   }
   const winner = scores[0] === scores[1] ? null : scores[0] > scores[1] ? 0 : 1;
   return { scores, winner };
+}
+
+export const MAP_SEEDS = [
+  { id: 'random', label: 'Random', seed: null },
+  { id: 'valley', label: 'Twin Valley', seed: 1900 },
+  { id: 'creek', label: 'Quiet Creek', seed: 2026 },
+  { id: 'crossing', label: 'Busy Crossing', seed: 777 },
+];
+
+export const EVENTS = [
+  { id: 'festival', title: 'Sunny Festival', target: 'shop', bonus: 20, text: 'Sunny Festival! Every shop earns +$20/yr.' },
+  { id: 'harvest', title: 'Bumper Harvest', target: 'farm', bonus: 20, text: 'Bumper Harvest! Every farm earns +$20/yr.' },
+  { id: 'windy', title: 'Windy Year', target: 'windmill', bonus: 20, text: 'Windy Year! Every windmill earns +$20/yr.' },
+];
+
+// Friendly seasonal event every 3rd year starting in Year 2 (1901).
+export function currentEvent(state) {
+  const offset = state.year - START_YEAR;
+  if (offset < 1 || (offset - 1) % 3 !== 0) return null;
+  return EVENTS[Math.floor((offset - 1) / 3) % EVENTS.length];
+}
+
+export const UPGRADE_COST = BUILDINGS.apartment.cost - BUILDINGS.house.cost;
+
+export function upgradeHouse(state, index, monthPart = 0) {
+  if (state.over) return { ok: false, reason: 'The game is over.' };
+  if (state.buildsLeft < 1) return { ok: false, reason: 'No builds left this turn.' };
+  const tile = state.tiles[index];
+  if (!tile || tile.type !== 'house' || !isBuilt(state, tile)) {
+    return { ok: false, reason: 'Only a finished house can upgrade.' };
+  }
+  if (tile.owner !== state.current) return { ok: false, reason: 'That belongs to the other player.' };
+  if (state.money[state.current] < UPGRADE_COST) return { ok: false, reason: `Upgrading costs $${UPGRADE_COST}.` };
+  const tiles = state.tiles.slice();
+  const now = monthsPlayed(state);
+  const extraMonths = Math.max(1, BUILDINGS.apartment.months - BUILDINGS.house.months);
+  tiles[index] = { type: 'apartment', owner: state.current, start: now + monthPart, ready: now + extraMonths };
+  const money = state.money.slice();
+  money[state.current] -= UPGRADE_COST;
+  return { ok: true, state: { ...state, tiles, money, buildsLeft: state.buildsLeft - 1 } };
 }

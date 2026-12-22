@@ -2,8 +2,8 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES,
-  act, advanceMonth, buyUpgrade, canAfford, costOf, demand, grinding, harmsGreenery, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeProblem, whenFinished, wither, working,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST,
+  act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, grinding, harmsGreenery, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working,
 } from './game.js';
 import {
   ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterIso, waterPicture,
@@ -65,6 +65,13 @@ let scoreHistory = [];
 let seenMilestones = new Set();
 let newsTimer = null;
 let turnTimer = null;
+let selectedSeed = null;
+let night = false;
+let selectedHouse = null;
+let boatsKey = '';
+let walkersKey = '';
+let weatherSeason = '';
+let lastEventYear = null;
 const drawn = []; // The HTML now inside each tile.
 const withers = []; // How withered the plants or park on each tile look now.
 
@@ -137,23 +144,44 @@ const monthMarks = MONTHS.map((name) => {
   return mark;
 });
 
+const mapButtons = MAP_SEEDS.map((m) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'map-opt';
+  button.textContent = m.label;
+  button.setAttribute('aria-pressed', m.seed === selectedSeed);
+  button.addEventListener('click', () => {
+    selectedSeed = m.seed;
+    mapButtons.forEach((b, i) => b.setAttribute('aria-pressed', MAP_SEEDS[i].seed === selectedSeed));
+  });
+  $('map-picker').append(button);
+  return button;
+});
+
 function start(mode) {
-  state = newGame(mode, Math.floor(Math.random() * 2 ** 32));
+  const seed = selectedSeed ?? Math.floor(Math.random() * 2 ** 32);
+  state = newGame(mode, seed);
   monthMs = 0;
   history = [];
   dug = false;
   tool = 'house';
   activeTab = 'town';
   hovered = null;
+  selectedHouse = null;
   fresh = [];
   bounced = [];
   carsKey = '';
+  boatsKey = '';
+  walkersKey = '';
+  weatherSeason = '';
+  lastEventYear = null;
   scoreHistory = state.money.map(() => [0]);
   seenMilestones = new Set();
   clearTimeout(newsTimer);
   clearTimeout(turnTimer);
   $('news').hidden = true;
   $('turn-banner').hidden = true;
+  $('upgrade-btn').hidden = true;
   $('pops').innerHTML = '';
   message = 'Pick a building, then tap a bright spot beside the road.';
   $('menu').hidden = true;
@@ -271,6 +299,7 @@ function build(index) {
     fresh = [];
     bounced = [];
     const existing = state.tiles[index];
+    selectedHouse = existing && existing.type === 'house' && existing.owner === state.current && isBuilt(state, existing) ? index : null;
     message = existing && !['clear', 'levelup'].includes(tool) ? inspectTile(index) : move.reason;
     if (state.mountains[index] && tool !== 'clear') message += ' It is under Civic.';
   }
@@ -694,6 +723,7 @@ function renderCars() {
 function render() {
   $('game').dataset.player = state.current;
   $('game').dataset.view = view;
+  $('game').dataset.theme = night ? 'night' : 'day';
   renderClock();
   // Setting the same text again would make screen readers repeat it every month.
   if ($('message').textContent !== message) $('message').textContent = message;
@@ -703,7 +733,11 @@ function render() {
   renderBars();
   renderProgress();
   renderCars();
+  renderBoats();
+  renderWalkers();
+  renderWeather();
   updateRangeHighlight();
+  updateUpgradeBtn();
   checkNews();
   renderTabs();
   toolButtons.forEach((button, i) => {
@@ -729,6 +763,99 @@ function render() {
   $('game').classList.toggle('zero-builds', doneBuilding);
 }
 
+function toggleNight() {
+  night = !night;
+  const btn = $('night-toggle');
+  btn.textContent = night ? 'Night' : 'Day';
+  btn.setAttribute('aria-pressed', night);
+  render();
+}
+
+function updateUpgradeBtn() {
+  const btn = $('upgrade-btn');
+  const tile = selectedHouse != null ? state.tiles[selectedHouse] : null;
+  const valid = !state.over && tile?.type === 'house' && tile.owner === state.current && isBuilt(state, tile);
+  if (!valid) {
+    btn.hidden = true;
+    return;
+  }
+  btn.hidden = false;
+  btn.textContent = `Upgrade ($${UPGRADE_COST})`;
+  btn.disabled = state.buildsLeft < 1 || state.money[state.current] < UPGRADE_COST;
+}
+
+function doUpgrade() {
+  if (selectedHouse == null) return;
+  const move = upgradeHouse(state, selectedHouse, monthMs / MONTH_MS);
+  if (move.ok) {
+    history.push(state);
+    state = move.state;
+    fresh = [selectedHouse];
+    selectedHouse = null;
+    message = 'Upgrading house into an apartment!';
+    playBuild('apartment');
+  } else {
+    message = move.reason;
+  }
+  render();
+}
+
+function renderBoats() {
+  const key = view;
+  if (key === boatsKey) return;
+  boatsKey = key;
+  if (view === 'iso') {
+    $('boats').innerHTML = '';
+    return;
+  }
+  const left = `${((RIVER_COL + 0.5) / COLS) * 100}%`;
+  $('boats').innerHTML = `
+    <span class="boat" style="left:${left};animation:boat-drift 18s linear -4s infinite"></span>
+    <span class="boat boat-b" style="left:${left};animation:boat-drift-up 24s linear -11s infinite"></span>`;
+}
+
+function renderWalkers() {
+  if (view === 'iso') {
+    if (walkersKey !== 'iso') {
+      walkersKey = 'iso';
+      $('walkers').innerHTML = '';
+    }
+    return;
+  }
+  const spots = [];
+  state.tiles.forEach((t, i) => {
+    if (t && isBuilt(state, t) && ['shop', 'park', 'school'].includes(t.type)) spots.push(i);
+  });
+  const nextKey = spots.join(',');
+  if (nextKey === walkersKey) return;
+  walkersKey = nextKey;
+  const colors = ['#d9532f', '#2e6bd9', '#e6a817', '#7b4fa6', '#3d9970'];
+  $('walkers').innerHTML = spots.slice(0, 8).map((idx, n) => {
+    const col = idx % COLS;
+    const row = Math.floor(idx / COLS);
+    const x = ((col + 0.2 + (n % 3) * 0.25) / COLS) * 100;
+    const y = ((row + 0.86) / ROWS) * 100;
+    return `<span class="walker" style="left:${x}%;top:${y}%;--wc:${colors[n % colors.length]};animation-delay:-${n * 0.7}s"></span>`;
+  }).join('');
+}
+
+function renderWeather() {
+  const season = SEASONS[state.month].id;
+  if (season === weatherSeason) return;
+  weatherSeason = season;
+  if (season === 'summer') {
+    $('weather').innerHTML = '';
+    return;
+  }
+  const cls = season === 'winter' ? 'flake' : season === 'spring' ? 'petal' : 'leaf';
+  $('weather').innerHTML = Array.from({ length: 14 }, (_, i) => {
+    const left = (i * 7.3 + 3) % 100;
+    const dur = 6 + (i % 5) * 1.4;
+    const delay = -(i * 0.9);
+    return `<i class="drop ${cls}" style="left:${left}%;animation-duration:${dur}s;animation-delay:${delay}s"></i>`;
+  }).join('');
+}
+
 // Shows the tree of the city whose turn it is.
 function renderUpgrades() {
   $('upgrade-root').textContent = state.mode === 'duo' ? CITY_NAMES[state.current] : 'Your city';
@@ -743,6 +870,15 @@ function renderUpgrades() {
 }
 
 function checkNews() {
+  const ev = currentEvent(state);
+  if (ev && lastEventYear !== state.year) {
+    lastEventYear = state.year;
+    $('news').textContent = `Town Event: ${ev.text}`;
+    $('news').hidden = false;
+    clearTimeout(newsTimer);
+    newsTimer = setTimeout(() => { $('news').hidden = true; }, 5200);
+    return;
+  }
   for (let player = 0; player < state.money.length; player++) {
     for (const m of milestones(state, player)) {
       const key = `${player}:${m.id}`;
@@ -802,6 +938,8 @@ function renderPlayers() {
       : '';
     const active = player === state.current && !state.over;
     const name = state.mode === 'duo' ? CITY_NAMES[player] : 'Your city';
+    const starsEarned = STAR_GOALS.filter((g) => score >= g).length;
+    const crown = starsEarned ? `<span class="crown" aria-label="${starsEarned} stars">${'★'.repeat(starsEarned)}</span>` : '';
     const tag = active ? (state.mode === 'duo' ? 'Your turn' : 'Building') : state.over ? 'Finished' : 'Waiting';
     const pips = active
       ? `<span class="pips" aria-hidden="true">${Array.from(
@@ -815,7 +953,7 @@ function renderPlayers() {
     return `
       <section class="player" data-player="${player}" ${active ? 'data-active' : ''}>
         <div class="player-head">
-          <h2><span class="city-swatch" aria-hidden="true"></span>${name}</h2>
+          <h2><span class="city-swatch" aria-hidden="true"></span>${name}${crown}</h2>
           <span class="status-tag">${tag}</span>
         </div>
         <p class="builds-row">${pips}<span>${builds}</span></p>
@@ -856,6 +994,8 @@ function renderTile(element, index) {
   if (col > 0 && isWater(index - 1)) classes.push('river-left'); // Turns water wheels to the river.
   if (allowed) classes.push('allowed');
   if (!tile && BUILDINGS[tool]?.on?.includes(kind)) classes.push('patch-hint');
+  if (isHome(tile) && col > 0 && isHome(state.tiles[index - 1])) classes.push('pair-left');
+  if (isHome(tile) && col < COLS - 1 && isHome(state.tiles[index + 1])) classes.push('pair-right');
   if (tile?.type === 'park') classes.push('park-tile');
   if (fresh.includes(index)) classes.push('just-built');
   if (bounced.includes(index)) classes.push('neighbor-bounce');
@@ -981,7 +1121,9 @@ $('cars').addEventListener('animationiteration', onTripEnd);
 $('undo').addEventListener('click', undo);
 $('end-turn').addEventListener('click', finishTurn);
 $('view-toggle').addEventListener('click', toggleView);
+$('night-toggle').addEventListener('click', toggleNight);
 $('sound-toggle').addEventListener('click', toggleSound);
+$('upgrade-btn').addEventListener('click', doUpgrade);
 $('quit').addEventListener('click', quit);
 $('dialog-cancel').addEventListener('click', () => $('dialog').close());
 document.addEventListener('keydown', (event) => {

@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, LEVEL_UP_COST, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, ORES, ORE_ODDS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS, UPGRADES,
-  START_MONEY, START_YEAR, act, advanceMonth, buyUpgrade, canAfford, costOf, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains,
-  PLANTS, WITHER_MONTHS, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, whenFinished, wither, working,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, ORES, ORE_ODDS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS, UPGRADES,
+  START_MONEY, START_YEAR, UPGRADE_COST, act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains,
+  PLANTS, WITHER_MONTHS, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
 } from '../src/game.js';
 
 const ROAD_ROW = ROWS / 2;
@@ -632,6 +632,32 @@ test('a park built next to a factory starts to wither once it is ready', () => {
   assert.equal(wither(later(state, BUILDINGS.park.months), at(3, 2)), 0);
   assert.equal(wither(later(state, BUILDINGS.park.months + 6), at(3, 2)), 0.5);
   assert.equal(must(act(withTiles(newGame('solo'), [[3, 5, 'factory']]), 'park', at(3, 2))).tiles[at(3, 2)].withers, undefined);
+});
+
+test('seasonal events start in year 2 and boost matching building income', () => {
+  const s1 = newGame('solo');
+  assert.equal(currentEvent(s1), null);
+  const s2 = withTiles({ ...s1, year: START_YEAR + 1 }, [[3, 0, 'shop']]);
+  assert.equal(currentEvent(s2).id, 'festival');
+  const base = stats({ ...s2, year: START_YEAR }, 0).income;
+  assert.equal(stats(s2, 0).income, base + 20);
+});
+
+test('a finished house can upgrade straight into an apartment for the price difference', () => {
+  const state = withTiles(newGame('solo'), [[3, 0, 'house', 0]]);
+  const up = must(upgradeHouse(state, at(3, 0)));
+  assert.equal(up.tiles[at(3, 0)].type, 'apartment');
+  assert.equal(up.money[0], START_MONEY - UPGRADE_COST);
+  assert.equal(up.buildsLeft, BUILDS_PER_TURN - 1);
+  assert.equal(upgradeHouse(withTiles(newGame('duo'), [[3, 0, 'house', 1]]), at(3, 0)).ok, false);
+});
+
+test('starter map seeds produce repeatable maps', () => {
+  const named = MAP_SEEDS.filter((m) => m.seed != null);
+  assert.ok(named.length >= 3);
+  for (const { seed } of named) {
+    assert.deepEqual(newGame('solo', seed).land, newGame('solo', seed).land);
+  }
 });
 
 test('Better Paving costs $75 once and makes roads $5 instead of $10', () => {
