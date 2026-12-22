@@ -21,22 +21,39 @@
     <div class="menu-card">
       <div class="menu-head">
         <h1>Duo City</h1>
-        <p id="version" class="version">Version 1.17.1</p>
-        <p class="lede">One map, a handful of roads, and room for a whole town.</p>
+        <p class="lede">Build a cosy little town and watch it grow.</p>
       </div>
       <div id="menu-scene" class="menu-scene"></div>
-      <div id="map-picker" class="map-picker" role="group" aria-label="Choose a starter map"></div>
       <div class="modes">
-        <button type="button" class="mode" data-mode="solo">
-          <strong>1 player</strong>
-          <span>Grow a town for 20 years and earn up to 3 stars.</span>
+        <button type="button" class="mode play" data-mode="solo" id="play">
+          <span class="play-icon" aria-hidden="true">&#9654;</span>
+          <strong>Play</strong>
         </button>
-        <button type="button" class="mode" data-mode="duo">
+        <button type="button" class="mode mode-duo" data-mode="duo" id="mode-duo" hidden>
           <strong>2 players</strong>
           <span>Take turns on this screen. The bigger city after 12 years wins.</span>
         </button>
       </div>
-      <section class="rules" aria-label="How to play">
+      <section class="how" aria-label="How to play">
+        <h2>How to play</h2>
+        <ol class="steps">
+          <li><span class="step-icon" aria-hidden="true">&#127968;</span><span><strong>Pick a building</strong> to add to your town.</span></li>
+          <li><span class="step-icon" aria-hidden="true">&#128070;</span><span><strong>Tap a bright spot</strong> right next to a road.</span></li>
+          <li><span class="step-icon" aria-hidden="true">&#11088;</span><span><strong>Grow your town</strong> for 20 years and earn up to 3 stars.</span></li>
+        </ol>
+      </section>
+      <div class="more-row">
+      <details class="more">
+        <summary>More options</summary>
+        <div class="more-body">
+          <p class="more-label" id="map-label">Starting map</p>
+          <div id="map-picker" class="map-picker" role="group" aria-labelledby="map-label"></div>
+        </div>
+      </details>
+      <details class="more">
+        <summary>All the rules</summary>
+        <div class="more-body">
+      <section class="rules" aria-label="Rules">
         <p><strong>Build up to 3 things a year</strong>, always next to a road. Bigger buildings take more months to finish.</p>
         <p><strong>Homes</strong> bring people, and apartments cost more but fit more. <strong>Shops</strong> and <strong>factories</strong> give them jobs. Your city earns money every month.</p>
         <p><strong>Farms</strong> go on crops and <strong>mines</strong> on coal or iron, once a road gets there. Mine both coal and iron, and a factory earns extra.</p>
@@ -46,6 +63,10 @@
         <p><strong>Level Up</strong>, under Work, turns your finished windmill, water wheel, mine or farm into a bigger and better one for $100.</p>
         <p><strong>Upgrades</strong> make your city better for the whole game. They cost money, but don't use up a build.</p>
       </section>
+        </div>
+      </details>
+      </div>
+      <p id="version" class="version">Version 1.17.1</p>
     </div>
   </main>
 
