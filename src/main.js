@@ -396,6 +396,20 @@ function onMapKey(event) {
   if (next !== false) tiles[next].focus();
 }
 
+function roadSegments(length, hasRoad) {
+  const segs = [];
+  let start = -1;
+  for (let i = 0; i <= length; i++) {
+    if (i < length && hasRoad(i)) {
+      if (start === -1) start = i;
+    } else if (start !== -1) {
+      segs.push([start, i - 1]);
+      start = -1;
+    }
+  }
+  return segs;
+}
+
 function renderCars() {
   const nextKey = `${view}:${state.tiles.map((t) => (t?.type === 'road' ? 'R' : '.')).join('')}`;
   if (nextKey === carsKey) return;
@@ -404,64 +418,90 @@ function renderCars() {
   const cars = [];
   const mainRow = Math.floor(ROWS / 2);
 
+  // Find contiguous horizontal runs (main road plus any player-built horizontal streets >= 3 tiles).
+  const hRuns = [];
+  for (let row = 0; row < ROWS; row++) {
+    for (const [c0, c1] of roadSegments(COLS, (c) => isRoad(row * COLS + c))) {
+      const len = c1 - c0 + 1;
+      if (row === mainRow ? len >= 2 : len >= 3) hRuns.push([row, c0, c1]);
+    }
+  }
+  // Find contiguous vertical runs >= 3 tiles.
+  const vRuns = [];
+  for (let col = 0; col < COLS; col++) {
+    for (const [r0, r1] of roadSegments(ROWS, (r) => isRoad(r * COLS + col))) {
+      if (r1 - r0 + 1 >= 3) vRuns.push([col, r0, r1]);
+    }
+  }
+
   if (view === 'iso') {
     const pct = (c, r) => {
       const p = isoPoint(c, r);
       return [`${(p.x / ISO.viewW) * 100}%`, `${(p.y / ISO.viewH) * 100}%`];
     };
-    for (let i = 0; i < 4; i++) {
-      const rev = i % 2 === 1;
-      const laneR = mainRow + (rev ? 0.36 : 0.64);
-      const [x0, y0] = pct(rev ? COLS + 0.05 : -0.05, laneR);
-      const [x1, y1] = pct(rev ? -0.05 : COLS + 0.05, laneR);
-      const dur = 9 + i * 2.2;
-      const delay = -(i * 3.1);
-      cars.push(
-        `<span class="car car-iso" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:26.5deg;animation:drive-iso ${dur}s linear ${delay}s infinite"></span>`,
-      );
-    }
-    for (let col = 0; col < COLS; col++) {
-      let run = 0;
-      for (let row = 0; row < ROWS; row++) {
-        if (isRoad(row * COLS + col)) run++;
-      }
-      if (run >= 4) {
-        const rev = col % 2 === 1;
-        const laneC = col + (rev ? 0.38 : 0.62);
-        const [x0, y0] = pct(laneC, rev ? ROWS + 0.05 : -0.05);
-        const [x1, y1] = pct(laneC, rev ? -0.05 : ROWS + 0.05);
-        const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+    hRuns.forEach(([row, c0, c1]) => {
+      const count = row === mainRow ? 4 : 1;
+      const startC = c0 === 0 ? -0.05 : c0 + 0.25;
+      const endC = c1 === COLS - 1 ? COLS + 0.05 : c1 + 0.75;
+      const span = Math.max(2, endC - startC);
+      for (let i = 0; i < count; i++) {
+        const rev = (i + row) % 2 === 1;
+        const laneR = row + (rev ? 0.36 : 0.64);
+        const [x0, y0] = pct(rev ? endC : startC, laneR);
+        const [x1, y1] = pct(rev ? startC : endC, laneR);
+        const dur = (span / COLS) * (9 + i * 2.1);
+        const delay = -(i * 2.6 + row * 0.9);
         cars.push(
-          `<span class="car car-iso" style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:-26.5deg;animation:drive-iso ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+          `<span class="car car-iso" style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
         );
       }
-    }
+    });
+    vRuns.forEach(([col, r0, r1]) => {
+      const startR = r0 === 0 ? -0.05 : r0 + 0.25;
+      const endR = r1 === ROWS - 1 ? ROWS + 0.05 : r1 + 0.75;
+      const span = Math.max(2, endR - startR);
+      const rev = col % 2 === 1;
+      const laneC = col + (rev ? 0.38 : 0.62);
+      const [x0, y0] = pct(laneC, rev ? endR : startR);
+      const [x1, y1] = pct(laneC, rev ? startR : endR);
+      const dur = (span / ROWS) * (9 + (col % 3) * 1.8);
+      const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+      cars.push(
+        `<span class="car car-iso" style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:-26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
+      );
+    });
   } else {
-    // 4 lively cars cruising the main highway in opposite lanes.
-    for (let i = 0; i < 4; i++) {
-      const rev = i % 2 === 1;
-      const laneY = ((mainRow + (rev ? 0.36 : 0.64)) / ROWS) * 100;
-      const dur = 9 + i * 2.2;
-      const delay = -(i * 3.1);
-      cars.push(
-        `<span class="car" style="--car-color:${CAR_COLORS[i % CAR_COLORS.length]};top:${laneY}%;animation:${rev ? 'drive-x-rev' : 'drive-x'} ${dur}s linear ${delay}s infinite"></span>`,
-      );
-    }
-    // Extra vertical road columns spanning at least 4 tiles get a little commuter car too.
-    for (let col = 0; col < COLS; col++) {
-      let run = 0;
-      for (let row = 0; row < ROWS; row++) {
-        if (isRoad(row * COLS + col)) run++;
-      }
-      if (run >= 4) {
-        const rev = col % 2 === 1;
-        const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
-        const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+    hRuns.forEach(([row, c0, c1]) => {
+      const count = row === mainRow ? 4 : 1;
+      const startC = c0 === 0 ? -0.02 : c0 + 0.25;
+      const endC = c1 === COLS - 1 ? COLS + 0.02 : c1 + 0.75;
+      const sPct = `${(startC / COLS) * 100}%`;
+      const ePct = `${(endC / COLS) * 100}%`;
+      const span = Math.max(2, endC - startC);
+      for (let i = 0; i < count; i++) {
+        const rev = (i + row) % 2 === 1;
+        const laneY = ((row + (rev ? 0.36 : 0.64)) / ROWS) * 100;
+        const dur = (span / COLS) * (9 + i * 2.1);
+        const delay = -(i * 2.6 + row * 0.9);
         cars.push(
-          `<span class="car car-v" style="--car-color:${color};left:${laneX}%;animation:${rev ? 'drive-y-rev' : 'drive-y'} ${10 + (col % 3) * 2}s linear -${col * 1.7}s infinite"></span>`,
+          `<span class="car" style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};top:${laneY}%;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-x ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
         );
       }
-    }
+    });
+    vRuns.forEach(([col, r0, r1]) => {
+      const startR = r0 === 0 ? -0.02 : r0 + 0.25;
+      const endR = r1 === ROWS - 1 ? ROWS + 0.02 : r1 + 0.75;
+      const sPct = `${(startR / ROWS) * 100}%`;
+      const ePct = `${(endR / ROWS) * 100}%`;
+      const span = Math.max(2, endR - startR);
+      const rev = col % 2 === 1;
+      const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
+      const dur = (span / ROWS) * (9 + (col % 3) * 1.8);
+      const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
+      cars.push(
+        `<span class="car car-v" style="--car-color:${color};left:${laneX}%;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-y ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
+      );
+    });
   }
   $('cars').innerHTML = cars.join('');
 }
