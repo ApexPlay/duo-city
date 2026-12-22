@@ -6,6 +6,12 @@ export const COLS = 10;
 export const ROWS = 8;
 export const BUILDS_PER_TURN = 3;
 export const EFFECT_RANGE = 2;
+export const START_YEAR = 1900;
+export const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+export const SECONDS_PER_MONTH = 5;
 export const START_MONEY = 200;
 // Makes up for going second. In simulated games $0 favors player 1 and $40 favors player 2.
 export const SECOND_PLAYER_BONUS = 20;
@@ -41,7 +47,8 @@ export function newGame(mode) {
   }
   return {
     mode,
-    year: 1,
+    year: START_YEAR,
+    month: 0,
     current: 0,
     buildsLeft: BUILDS_PER_TURN,
     money: Array.from({ length: players }, (_, i) => START_MONEY + i * SECOND_PLAYER_BONUS),
@@ -104,7 +111,7 @@ export function stats(state, player) {
 // Why this move is not allowed, or null if it is fine.
 export function problemWith(state, tool, index) {
   if (state.over) return 'The game is over.';
-  if (state.buildsLeft < 1) return 'No builds left this year. End your turn.';
+  if (state.buildsLeft < 1) return 'No builds left. You get more next year.';
   const tile = state.tiles[index];
   const money = state.money[state.current];
 
@@ -138,6 +145,25 @@ export function act(state, tool, index) {
   return { ok: true, state: { ...state, tiles, money, buildsLeft: state.buildsLeft - 1 } };
 }
 
+// Players share each year equally: a solo turn is 12 months, a 2 player turn is 6.
+const turnLength = (mode) => MONTHS.length / MODES[mode].players;
+
+// Months until the current turn ends, counting the one being played.
+export function monthsLeft(state) {
+  return turnLength(state.mode) * (state.current + 1) - state.month;
+}
+
+export function advanceMonth(state) {
+  if (state.over) return state;
+  if (monthsLeft(state) > 1) return { ...state, month: state.month + 1 };
+  return endTurn(state);
+}
+
+// Takes back a build without turning back the clock.
+export function undoTo(state, earlier) {
+  return { ...earlier, month: state.month };
+}
+
 export function endTurn(state) {
   if (state.over) return state;
   const money = state.money.slice();
@@ -145,8 +171,9 @@ export function endTurn(state) {
   const { players, years } = MODES[state.mode];
   const current = (state.current + 1) % players;
   const year = current === 0 ? state.year + 1 : state.year;
-  if (year > years) return { ...state, money, buildsLeft: 0, over: true };
-  return { ...state, money, current, year, buildsLeft: BUILDS_PER_TURN };
+  if (year >= START_YEAR + years) return { ...state, money, buildsLeft: 0, over: true };
+  const month = current * turnLength(state.mode);
+  return { ...state, money, current, year, month, buildsLeft: BUILDS_PER_TURN };
 }
 
 export function result(state) {

@@ -44,9 +44,11 @@ button:disabled { cursor: default; opacity: .5; }
 /* Game: one column on phones, map beside the controls on wide screens */
 .game { max-width: 34rem; margin: 0 auto; padding: .5rem .75rem; display: grid; gap: .6rem; }
 .bar { display: flex; align-items: center; gap: .75rem; }
-.bar h1 { font-size: 1.25rem; }
+.bar h1 { font-size: 1.25rem; white-space: nowrap; }
 .bar p { margin-right: auto; color: var(--soft); }
-.bar .quiet { padding: .3rem .75rem; }
+.bar strong { color: var(--ink); white-space: nowrap; }
+.bar #year { white-space: nowrap; }
+.bar .quiet { white-space: nowrap; padding: .3rem .75rem; }
 
 .players { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
 .player { padding: .6rem .75rem; border-radius: 12px; background: var(--card); border: 2px solid var(--line); }
@@ -82,7 +84,12 @@ button:disabled { cursor: default; opacity: .5; }
 .turn { display: flex; gap: .5rem; }
 .primary, .quiet { padding: .65rem 1rem; border-radius: 10px; border: 2px solid transparent; font-weight: 700; }
 .primary { background: var(--city); color: #fff; }
-.turn .primary { flex: 1; }
+.clock { flex: 1; min-width: 0; }
+#countdown { font-weight: 700; font-variant-numeric: tabular-nums; }
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin-top: .2rem; }
+.months span { border-radius: 4px; background: var(--line); font-size: .7rem; line-height: 1.5; text-align: center; }
+.months .past { background: var(--soft); color: #fff; }
+.months .now { background: var(--city); color: #fff; font-weight: 700; text-decoration: underline; }
 .quiet { background: none; border-color: var(--line); }
 
 dialog { max-width: 22rem; padding: 1.5rem; border: 0; border-radius: 16px; background: var(--card); color: var(--ink); }
