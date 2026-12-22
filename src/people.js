@@ -3,7 +3,7 @@
 
 import { COLS, ROWS, working } from './game.js';
 import { ISO, isoPoint } from './art.js';
-import { commutes, route, sightsNear } from './streets.js';
+import { commutesCached, route, sightsNearCached } from './streets.js';
 
 const MAX_PEOPLE = 60; // Keeps big cities smooth on phones.
 const SIGHT_CHANCE = 0.5;
@@ -60,6 +60,12 @@ export function createPeople(layer, roadIsClear) {
   let view = 'flat';
   let lastFrame = 0;
   let running = false;
+  // The layer's size, kept up to date by the browser: reading clientWidth every frame forces a layout.
+  const size = { width: layer.clientWidth, height: layer.clientHeight };
+  new ResizeObserver(() => {
+    size.width = layer.clientWidth;
+    size.height = layer.clientHeight;
+  }).observe(layer);
 
   const isRoad = (index) => state.tiles[index]?.type === 'road';
 
@@ -109,7 +115,7 @@ export function createPeople(layer, roadIsClear) {
     const { home, work, sight } = walker;
     if (walker.at === 'home') return setOff(walker, home, work, 'work');
     if (walker.at === 'sight') return setOff(walker, sight, home, 'home');
-    const sights = Math.random() < SIGHT_CHANCE ? sightsNear(state, work, home) : [];
+    const sights = Math.random() < SIGHT_CHANCE ? sightsNearCached(state, work, home) : [];
     if (sights.length) return setOff(walker, work, oneOf(sights), 'sight');
     return setOff(walker, work, home, 'home');
   }
@@ -160,7 +166,7 @@ export function createPeople(layer, roadIsClear) {
     requestAnimationFrame(frame);
     const seconds = Math.min((now - lastFrame) / 1000, 0.1);
     lastFrame = now;
-    const { clientWidth: width, clientHeight: height } = layer;
+    const { width, height } = size;
     if (!width) return; // In the menu, or hidden for people who prefer less motion.
     for (const [key, walker] of walkers) {
       move(walker, seconds);
@@ -174,7 +180,11 @@ export function createPeople(layer, roadIsClear) {
       // In 2.5D, buildings further to the front cover people.
       const { points, step, position } = walker;
       const depth = points[step]?.depth ?? points[step - 1]?.depth ?? Math.floor(position.col) + Math.floor(position.row);
-      walker.element.style.zIndex = view === 'iso' ? depth + 2 : 3;
+      const z = view === 'iso' ? depth + 2 : 3;
+      if (walker.z !== z) {
+        walker.z = z;
+        walker.element.style.zIndex = z;
+      }
     }
   }
 
@@ -187,7 +197,7 @@ export function createPeople(layer, roadIsClear) {
   function sync(nextState, nextView) {
     state = nextState;
     view = nextView;
-    const wanted = new Map(commutes(state)
+    const wanted = new Map([...commutesCached(state)]
       .sort((a, b) => a.nth - b.nth) // Someone from every walk first, if there are too many people.
       .slice(0, MAX_PEOPLE)
       .map((commute) => [`${commute.home}-${commute.work}-${commute.nth}`, commute]));

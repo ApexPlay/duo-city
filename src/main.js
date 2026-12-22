@@ -809,7 +809,9 @@ function roadIsClear(a, b, seconds) {
   return traffic.every((car, i) => {
     const lane = car[across];
     if (lane === undefined || lane < Math.min(a[across], b[across]) || lane > Math.max(a[across], b[across])) return true;
-    const trip = $('cars').children[i].getAnimations()[0]?.effect.getComputedTiming().progress ?? 0;
+    // Asking an element for its animations is slow, so each car's is looked up once and kept.
+    if (car.drive === undefined) car.drive = $('cars').children[i].getAnimations()[0] ?? null;
+    const trip = car.drive?.effect.getComputedTiming().progress ?? 0;
     for (let later = 0; later <= seconds + 0.1; later += 0.1) {
       const done = (trip + later / car.seconds) % 1;
       if (Math.abs(car.from + (car.to - car.from) * done - a[along]) < CAR_SPACE) return false;
