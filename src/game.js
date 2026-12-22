@@ -28,8 +28,8 @@ export const BUILDINGS = {
   house: { name: 'House', cost: 50, months: 3, people: 4, help: 'Home for 4. Likes parks, dislikes factories.' },
   apartment: { name: 'Apartment', cost: 140, months: 6, people: 8, help: 'Big home for 8. Likes parks, dislikes factories.' },
   shop: { name: 'Shop', cost: 80, months: 4, jobs: 3, pay: 7, help: '3 jobs that pay $7 a year each.' },
-  factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people.' },
-  park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people.' },
+  factory: { name: 'Factory', cost: 100, months: 6, jobs: 6, pay: 5, help: '6 jobs that pay $5 a year each. Homes nearby lose 2 people, and parks, trees and flowers next to it wither.' },
+  park: { name: 'Park', cost: 40, months: 2, help: 'Homes nearby gain 2 people. Withers next to a factory.' },
   school: { name: 'School', cost: 90, months: 5, jobs: 2, pay: 4, help: '2 jobs ($4/yr). Homes nearby gain 1 person.' },
   windmill: { name: 'Windmill', cost: 70, months: 3, jobs: 1, pay: 6, help: '1 job ($6/yr). Clean power! Homes nearby gain 1 person.' },
   farm: { name: 'Farm', cost: 60, months: 3, jobs: 4, pay: 6, on: ['crops'], help: 'Goes on crops. 4 jobs that pay $6 a year each.' },
@@ -56,6 +56,16 @@ export const PATCH_DISTANCE = 3;
 export const PATCH_SPACING = 3;
 // Extra yearly money for a factory that gets coal from one mine and iron from another.
 export const SUPPLY_BONUS = 60;
+
+// Trees and flowers that make the map prettier. They never get in the way: building there replaces them.
+// count: how many tiles of each are on a new map.
+export const PLANTS = {
+  trees: { name: 'Trees', count: 9 },
+  pines: { name: 'Pine trees', count: 5 },
+  flowers: { name: 'Flowers', count: 9 },
+};
+// How long it takes a factory to wither what is next to it: plants fade away, parks stay but stop helping homes.
+export const WITHER_MONTHS = 12;
 
 const HOME_SWING = 2;
 const SCHOOL_BOOST = 1;
@@ -101,9 +111,24 @@ export function makeLand(seed) {
   }
 }
 
+// Scatters plants over the grass that is left. Each is { kind }, plus `withers`, the time it begins to wither, once a factory is near.
+export function makePlants(seed, land) {
+  const pick = generator(seed ^ 0x5eed);
+  const plants = Array(COLS * ROWS).fill(null);
+  const spots = plants.map((_, index) => index)
+    .filter((index) => !isWater(index) && !land[index] && Math.floor(index / COLS) !== mainRoad);
+  for (const [kind, { count }] of Object.entries(PLANTS)) {
+    for (let i = 0; i < count && spots.length; i++) {
+      plants[spots.splice(pick(spots.length), 1)[0]] = { kind };
+    }
+  }
+  return plants;
+}
+
 // Without a seed the land is all empty grass.
 export function newGame(mode, seed = null) {
   const { players } = MODES[mode];
+  const land = seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed);
   const tiles = Array(COLS * ROWS).fill(null);
   for (let col = 0; col < COLS; col++) {
     tiles[mainRoad * COLS + col] = { type: 'road', owner: null };
@@ -119,7 +144,8 @@ export function newGame(mode, seed = null) {
     change: Array(players).fill(0),
     tiles,
     // What is in the ground. It stays there under a building.
-    land: seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed),
+    land,
+    plants: seed === null ? Array(COLS * ROWS).fill(null) : makePlants(seed, land),
     over: false,
   };
 }
@@ -135,6 +161,14 @@ export function neighbors(index) {
   return found;
 }
 
+// The tiles all around this one, corners too.
+function surrounding(index) {
+  const row = Math.floor(index / COLS);
+  const besides = (i) => neighbors(i).filter((n) => Math.floor(n / COLS) === Math.floor(i / COLS));
+  const middle = [index, row > 0 ? index - COLS : null, row < ROWS - 1 ? index + COLS : null].filter((i) => i !== null);
+  return middle.flatMap((i) => [i, ...besides(i)]).filter((i) => i !== index);
+}
+
 // Months since the game began.
 const monthsPlayed = (state) => (state.year - START_YEAR) * MONTHS.length + state.month;
 
@@ -143,9 +177,11 @@ export function isBuilt(state, tile) {
   return state.over || tile.ready === undefined || monthsPlayed(state) >= tile.ready;
 }
 
-// The same city with everything finished, to preview what a build will do.
+// The same city with everything finished and every park next to a factory withered, to preview what a build will do.
 export function whenFinished(state) {
-  return { ...state, tiles: state.tiles.map((tile) => tile && { type: tile.type, owner: tile.owner }) };
+  return { ...state, tiles: state.tiles.map((tile) => tile && {
+    type: tile.type, owner: tile.owner, ...(tile.withers === undefined ? {} : { withers: -Infinity }),
+  }) };
 }
 
 // How much of a building is done, from 0 to 1. monthPart is how much of this month has gone by.
@@ -154,15 +190,63 @@ export function progress(state, tile, monthPart = 0) {
   return Math.max(0, (monthsPlayed(state) + monthPart - tile.start) / (tile.ready - tile.start));
 }
 
-// Counts finished buildings only.
+// How far the plant or park here has withered, from 0 (healthy) to 1 (plants are gone, parks are bare).
+export function wither(state, index, monthPart = 0) {
+  const start = (state.tiles[index] ?? state.plants[index])?.withers;
+  if (start === undefined) return 0;
+  return Math.min(1, Math.max(0, (monthsPlayed(state) + monthPart - start) / WITHER_MONTHS));
+}
+
+// The kind of plant that can be seen here, or null.
+export function plantAt(state, index) {
+  return state.plants[index] && wither(state, index) < 1 ? state.plants[index].kind : null;
+}
+
+const isFactory = (tile) => tile?.type === 'factory';
+
+// Whether a factory here would make any plants or parks wither that are still healthy.
+export function harmsGreenery(state, index) {
+  return surrounding(index).some((i) => {
+    const green = state.tiles[i]?.type === 'park' ? state.tiles[i] : state.plants[i];
+    return green && green.withers === undefined;
+  });
+}
+
+// The tiles and plants after `tiles[index]` changed. Whatever is built on plants replaces them. A factory makes
+// the plants and parks around it wither. With no factory around, parks and the plants that are left recover.
+function spreadWither(state, changed, index, monthPart) {
+  const tiles = changed.slice();
+  const plants = state.plants.slice();
+  const now = monthsPlayed(state) + monthPart;
+  const nearFactory = (i) => surrounding(i).some((n) => isFactory(tiles[n]));
+  if (tiles[index]) plants[index] = null;
+  // A park starts to wither once it is ready, if a factory was there first.
+  if (tiles[index]?.type === 'park' && nearFactory(index)) tiles[index] = { ...tiles[index], withers: tiles[index].ready };
+  if (!isFactory(tiles[index]) && !isFactory(state.tiles[index])) return { tiles, plants };
+  for (const i of surrounding(index)) {
+    const isPark = tiles[i]?.type === 'park';
+    if (!isPark && (!plants[i] || wither(state, i, monthPart) === 1)) continue;
+    const list = isPark ? tiles : plants;
+    if (isFactory(tiles[index])) {
+      list[i] = { withers: Math.max(now, list[i].ready ?? 0), ...list[i] };
+    } else if (!nearFactory(i)) {
+      const { withers, ...healthy } = list[i];
+      list[i] = healthy;
+    }
+  }
+  return { tiles, plants };
+}
+
+// Counts finished buildings only, and no parks that have withered.
 function countNearby(state, index, type) {
   const col = index % COLS;
   const row = Math.floor(index / COLS);
   let count = 0;
   for (let r = Math.max(0, row - EFFECT_RANGE); r <= Math.min(ROWS - 1, row + EFFECT_RANGE); r++) {
     for (let c = Math.max(0, col - EFFECT_RANGE); c <= Math.min(COLS - 1, col + EFFECT_RANGE); c++) {
-      const tile = state.tiles[r * COLS + c];
-      if (tile?.type === type && isBuilt(state, tile)) count++;
+      const spot = r * COLS + c;
+      const tile = state.tiles[spot];
+      if (tile?.type === type && isBuilt(state, tile) && wither(state, spot) < 1) count++;
     }
   }
   return count;
@@ -308,7 +392,7 @@ export function act(state, tool, index, monthPart = 0) {
   }
   const money = state.money.slice();
   money[state.current] -= costOf(tool);
-  return { ok: true, state: { ...state, tiles, money, buildsLeft: state.buildsLeft - 1 } };
+  return { ok: true, state: { ...state, ...spreadWither(state, tiles, index, monthPart), money, buildsLeft: state.buildsLeft - 1 } };
 }
 
 // Players share each year equally: a solo turn is 12 months, a 2 player turn is 6.

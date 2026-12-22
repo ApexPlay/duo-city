@@ -26,6 +26,11 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
   With 2 players the cities share: every pair of mines supplies one factory in each city, whoever built them.
 - A demand meter shows whether your town wants more homes, shops, or factories. It counts what is still being built.
 - Points are 10 for each person and 5 for each person with a job.
+- Trees and flowers grow around the map. They are just for show, and you can build right over them. A factory makes
+  the ones touching it (corners too) wither from the day it is placed: over a year they turn black and fade away.
+  Clear the factory in time and they recover.
+- Parks next to a factory wither the same way. They stay on the map, but after a year they no longer add people to homes.
+  They grow back when there is no factory next to them anymore.
 - Cars drive on the roads, and now and then a semi-truck. They are just for show.
 - **1 player:** 20 years, with stars at 300, 600 and 900 points.
 - **2 players:** share the screen for 12 years. Blue City builds from January to June and

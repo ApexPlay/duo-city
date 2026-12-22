@@ -2,11 +2,11 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, LAND, MODES, MONTHS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS,
-  act, advanceMonth, canAfford, costOf, demand, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, problemWith, progress, residents, result, stats, supply, whenFinished,
+  BUILDINGS, BUILDS_PER_TURN, COLS, EFFECT_RANGE, LAND, MODES, MONTHS, PLANTS, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS,
+  act, advanceMonth, canAfford, costOf, demand, harmsGreenery, homeSize, isBuilt, isHome, isWater, milestones, monthsLeft, newGame, plantAt, problemWith, progress, residents, result, stats, supply, whenFinished, wither,
 } from './game.js';
 import {
-  ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, picture, waterPicture,
+  ISO, bridgePicture, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, parkEdge, parkEdgeIso, picture, plants, plantsIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
@@ -61,6 +61,7 @@ let seenMilestones = new Set();
 let newsTimer = null;
 let turnTimer = null;
 const drawn = []; // The HTML now inside each tile.
+const withers = []; // How withered the plants or park on each tile look now.
 
 $('game-version').textContent = $('version').textContent;
 $('menu-scene').innerHTML = menuDiorama();
@@ -225,6 +226,8 @@ function build(index) {
     message = tile && !isBuilt(state, tile)
       ? `Building ${withArticle(BUILDINGS[tool].name.toLowerCase())}. It will be ready in ${readyMonth(tile)}.`
       : `Done${describeChange(before, after)}.`;
+    if (tool === 'factory' && harmsGreenery(earlier, index)) message += ' Parks, trees and flowers next to it will slowly wither.';
+    if (tool === 'park' && tile.withers !== undefined) message += ' The factory next to it will make it wither.';
     playBuild(tool);
   } else {
     fresh = [];
@@ -248,6 +251,11 @@ function inspectTile(index) {
   if (tile.type === 'factory') {
     const extra = supply(state, tile.owner).supplied > 0 ? ` Coal & iron bonus +$${SUPPLY_BONUS}/yr!` : '';
     return `Factory: ${b.jobs} jobs at $${b.pay}/yr.${extra}`;
+  }
+  if (tile.type === 'park' && tile.withers !== undefined) {
+    return wither(state, index) < 1
+      ? 'Park: withering, because a factory is next to it. Soon it will not help homes.'
+      : 'Park: withered, so it does not help homes. It grows back if the factory next to it is cleared.';
   }
   return `${b.name}: ${b.help}`;
 }
@@ -398,6 +406,11 @@ function showTurnBanner(player) {
   turnTimer = setTimeout(() => { banner.hidden = true; }, 1900);
 }
 
+function describeWithered(before) {
+  const count = state.tiles.filter((tile, index) => tile?.type === 'park' && wither(state, index) === 1 && wither(before, index) < 1).length;
+  return count ? `${count === 1 ? 'A park' : `${count} parks`} next to a factory withered and cannot help homes now.` : '';
+}
+
 // Says which buildings were finished since the earlier state, and pops them into view.
 function describeOpenings(before) {
   bounced = changedHomes(before, state);
@@ -417,7 +430,7 @@ function describeOpenings(before) {
     const what = names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are`;
     const ready = `${whose} ${what} ready${describeChange(stats(before, player), stats(state, player))}.`;
     return bonus ? `${ready} ${bonus}` : ready;
-  }).filter(Boolean).join(' ');
+  }).concat(describeWithered(before)).filter(Boolean).join(' ');
 }
 
 function showResult() {
@@ -738,6 +751,8 @@ function renderTile(element, index) {
   const alt = (row + col) % 2 === 1;
   const allowed = !problemWith(state, tool, index);
   const people = residents(state, index);
+  const kind = state.land[index];
+  const plant = plantAt(state, index);
 
   // Roads run off the edge of the map, so the town feels connected to the world.
   const links = [
@@ -751,6 +766,7 @@ function renderTile(element, index) {
   if (alt) classes.push('alt');
   if (allowed) classes.push('allowed');
   if (!tile && BUILDINGS[tool]?.on?.includes(kind)) classes.push('patch-hint');
+  if (tile?.type === 'park') classes.push('park-tile');
   if (fresh.includes(index)) classes.push('just-built');
   if (bounced.includes(index)) classes.push('neighbor-bounce');
   element.className = classes.join(' ');
@@ -773,34 +789,35 @@ function renderTile(element, index) {
     element.style.zIndex = '';
   }
 
-  const kind = state.land[index];
   const waiting = tile && !isBuilt(state, tile);
   const size = homeSize(state, index);
   // Under construction: a faint plan of the building, with the finished part drawn over it.
   const site = (plan, rising) => `<span class="site"><span class="plan">${plan}</span><span class="rising">${
     rising}</span></span>`;
   const count = isHome(tile) && !waiting ? `<b>${people}</b>` : '';
+  // Only a park with a factory next to it gets an edge on top, which stays bright while the park withers.
+  const edged = tile?.type === 'park' && !waiting && tile.withers !== undefined;
   let nextHtml;
   if (view === 'iso') {
-    const ground = kind ? landIso(kind) : tile ? '' : meadowIso(index);
+    const ground = kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
     const art = tile ? isoPicture(tile.type, links, size) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
     const ghostArt = allowed ? isoPicture(tool, links, 4) : null;
     const ghost = allowed
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
-    nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${count}${ghost}`;
+    nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${edged ? parkEdgeIso() : ''}${count}${ghost}`;
   } else {
     const wet = isWater(index);
     if (wet) classes.push('water');
     element.className = classes.join(' ');
-    const ground = wet && !tile ? waterPicture(index) : kind ? land(kind) : tile ? '' : meadow(index);
+    const ground = wet && !tile ? waterPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : meadow(index);
     const art = tile ? (wet && tile.type === 'road' ? bridgePicture(links) : picture(tile.type, links, size)) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = allowed
       ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgePicture(links) : picture(tool, links, 4)}</span>`
       : '';
-    nextHtml = ground + picked + count + ghost;
+    nextHtml = ground + picked + (edged ? parkEdge() : '') + count + ghost;
   }
   // Redraw only real changes, so a new month does not interrupt a tap or replay an animation.
   if (drawn[index] !== nextHtml) {
@@ -810,11 +827,13 @@ function renderTile(element, index) {
 
   const labelTile = tile
     ? (isWater(index) && tile.type === 'road' ? 'Bridge' : BUILDINGS[tile.type].name)
-    : (isWater(index) ? 'River water' : kind ? LAND[kind].name : 'Empty land');
+    : (isWater(index) ? 'River water' : kind ? LAND[kind].name : plant ? PLANTS[plant].name : 'Empty land');
   let label = labelTile;
   if (tile && kind) label += ` on ${LAND[kind].name.toLowerCase()}`;
   if (waiting) label += `, being built, ready in ${readyMonth(tile)}`;
   else if (isHome(tile)) label += `, ${people} people`;
+  const withered = wither(state, index);
+  if (withered > 0) label += withered < 1 ? ', withering' : ', withered';
   if (tile?.owner != null && state.mode === 'duo') label += `, ${CITY_NAMES[tile.owner]}`;
   if (allowed) label += tool === 'clear' ? ', can clear' : ', can build';
   element.setAttribute('aria-label', `Row ${row + 1}, column ${col + 1}: ${label}`);
@@ -838,8 +857,14 @@ function renderBars() {
   $('progress').innerHTML = html;
 }
 
-// Runs many times a second, so it only touches tiles that are being built.
+// Runs many times a second, so it only touches tiles that are being built or are withering.
 function renderProgress() {
+  state.plants.forEach((_, index) => {
+    const withered = wither(state, index, monthMs / MONTH_MS).toFixed(3);
+    if (withers[index] === withered) return;
+    withers[index] = withered;
+    tiles[index].style.setProperty('--wither', withered);
+  });
   for (const bar of $('progress').children) {
     const index = Number(bar.dataset.tile);
     const percent = Math.floor(progress(state, state.tiles[index], monthMs / MONTH_MS) * 100);
