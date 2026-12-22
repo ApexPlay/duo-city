@@ -25,7 +25,8 @@ the user which step failed and why.
 1. **Catch up with `main`.** Other work may have landed since you started. Run
    `git fetch origin` and `git merge origin/main`, and resolve any conflicts.
 2. **Update what goes with the change.** Rule changes have tests. `README.md`, this file, and
-   the plan in `docs/plans/` still match the game.
+   the plan in `docs/plans/` still match the game. If players will notice the change, raise the
+   version (see Version number) above the one on `main`.
 3. **Run `npm run check`.** It passes with no failures.
 4. **Play it.** If anything players see or do has changed, run `npm start` and play a 1 player
    and a 2 player game to the end, at phone and laptop size, with no errors in the console.
@@ -47,6 +48,17 @@ the user which step failed and why.
 
    If one of the last two refuses, there is unsaved or unmerged work. Look at it, and do not force it.
 10. **Report.** Tell the user what changed, with links to the live game and the pull request.
+
+## Version number
+
+The menu shows the version below the title, as `x.y.z`. It is written in `package.json` and
+`index.html`, and `npm run check` fails if they differ. Raise it once per pull request:
+
+- **z** for fixes and small touch-ups: 1.2.0 becomes 1.2.1
+- **y** for something new to see or do: 1.2.1 becomes 1.3.0
+- **x** only when the user asks for it: 1.3.0 becomes 2.0.0
+
+Changes players can't notice, such as docs or tests, keep the same version.
 
 ## Commands
 
