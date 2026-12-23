@@ -1177,7 +1177,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 
 /* Cars cruise along exact diagonal isometric highway vectors */
 [data-view="iso"] .cars-layer {
-  z-index: 22;
+  z-index: auto; /* sits in the map, so each car is ordered against the tiles by its own z-index */
 }
 [data-view="iso"] .cloud-layer {
   z-index: 23;
@@ -1198,10 +1198,10 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   border-radius: 3px;
 }
 @keyframes drive-iso {
-  from { left: var(--x0); top: var(--y0); opacity: 0; }
+  from { left: var(--x0); top: var(--y0); z-index: var(--z0); opacity: 0; }
   4% { opacity: 1; }
   96% { opacity: 1; }
-  to { left: var(--x1); top: var(--y1); opacity: 0; }
+  to { left: var(--x1); top: var(--y1); z-index: var(--z1); opacity: 0; }
 }
 
 /* The 64 by 64 diamond map is as big as the zoom says. JS sets --iso-w and --iso-h in pixels from the zoom. */
@@ -1216,7 +1216,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 }
 .game[data-view="iso"] .map { width: 100%; height: 100%; }
 .game[data-view="iso"] .car.car-iso { width: calc(var(--tile-px) * .42); height: calc(var(--tile-px) * .3); }
-.game[data-view="iso"] .car.car-iso.semi { width: calc(var(--tile-px) * .9); height: calc(var(--tile-px) * .34); }
+.game[data-view="iso"] .car.car-iso.semi { width: calc(var(--tile-px) * .8); height: calc(var(--tile-px) * .27); } /* stays inside its half of the road, clear of the centre dashes */
 .game[data-view="iso"] .progress { width: calc(var(--tile-px) * .9); }
 .game[data-view="iso"] .person { --person: max(4px, calc(var(--tile-px) * .22)); }
 

@@ -122,6 +122,7 @@ const peopleLayer = document.createElement('div');
 peopleLayer.className = 'people-layer';
 peopleLayer.setAttribute('aria-hidden', 'true');
 $('map').append(peopleLayer);
+$('map').append($('cars')); // Also inside the map, after the tiles, so 2.5D buildings in front can cover cars and trucks.
 const people = createPeople(peopleLayer, roadIsClear);
 $('game').style.setProperty('--cols', COLS);
 $('game').style.setProperty('--rows', ROWS);
@@ -715,6 +716,10 @@ function roadSegments(length, hasRoad) {
   return segs;
 }
 
+// Stacking order of a car in 2.5D: the z-index of the tile it is on (row + col + 2, see updateTile). The drive animation
+// slides it between the two ends, so buildings nearer the camera cover it and it covers the road behind.
+const isoDepth = (depth) => Math.round(depth + 1.5);
+
 function renderCars() {
   const nextKey = `${view}:${state.tiles.map((t) => (t?.type === 'road' ? 'R' : '.')).join('')}`;
   if (nextKey === carsKey) return;
@@ -755,11 +760,12 @@ function renderCars() {
         const laneR = row + (rev ? 0.36 : 0.64);
         const [x0, y0] = pct(rev ? endC : startC, laneR);
         const [x1, y1] = pct(rev ? startC : endC, laneR);
+        const [z0, z1] = [rev ? endC : startC, rev ? startC : endC].map((c) => isoDepth(row + c));
         const dur = (span / COLS) * (9 + i * 2.1);
         const delay = -(i * 2.6 + row * 0.9);
         traffic.push({ row: row + (rev ? 0.36 : 0.64), from: rev ? endC : startC, to: rev ? startC : endC, seconds: dur });
         cars.push(
-          `<span ${vehicleAttrs(`row-${row}-${c0}-${i}`, 'car-iso', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
+          `<span ${vehicleAttrs(`row-${row}-${c0}-${i}`, 'car-iso', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--z0:${z0};--z1:${z1};--rot:26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
         );
       }
     });
@@ -771,11 +777,12 @@ function renderCars() {
       const laneC = col + (rev ? 0.38 : 0.62);
       const [x0, y0] = pct(laneC, rev ? endR : startR);
       const [x1, y1] = pct(laneC, rev ? startR : endR);
+      const [z0, z1] = [rev ? endR : startR, rev ? startR : endR].map((r) => isoDepth(col + r));
       const dur = (span / ROWS) * (9 + (col % 3) * 1.8);
       traffic.push({ col: col + (rev ? 0.38 : 0.62), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
       const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
       cars.push(
-        `<span ${vehicleAttrs(`col-${col}-${r0}`, 'car-iso', rev ? 'right' : 'left')} style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--rot:-26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
+        `<span ${vehicleAttrs(`col-${col}-${r0}`, 'car-iso', rev ? 'right' : 'left')} style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--z0:${z0};--z1:${z1};--rot:-26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
       );
     });
   } else {
