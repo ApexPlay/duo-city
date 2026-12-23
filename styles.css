@@ -2290,3 +2290,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .speed button[aria-checked="true"] { background: #2b2e29; color: #fff; }
 .speed button:focus-visible { outline: 3px solid var(--city, #3f9c54); outline-offset: -3px; }
 @media (max-width: 859px) { .speed button { min-height: 2.75rem; min-width: 2.75rem; } .clock-row { flex-wrap: wrap; } }
+/* Rotate map buttons (2.5D only; the group is hidden in the flat view) */
+.rotate-controls[hidden] { display: none !important; }
+.rotate-controls button { font-size: 1rem; line-height: 1; min-width: 30px; }
