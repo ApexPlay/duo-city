@@ -6,7 +6,7 @@ import {
   act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
-  ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
+  ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { createPeople } from './people.js';
@@ -1174,6 +1174,12 @@ function renderTile(element, index) {
     row < ROWS - 1 && isRoad(index + COLS),
     col > 0 && isRoad(index - 1),
   ]);
+  const isoFace = isoFacing([
+    row > 0 && isRoad(index - COLS),
+    col < COLS - 1 && isRoad(index + 1),
+    row < ROWS - 1 && isRoad(index + COLS),
+    col > 0 && isRoad(index - 1),
+  ]);
   // Tall scenery (mountains, trees) rises over the tiles behind it, so it shrinks when a road
   // (or, for a mountain, a building) is there: nothing decorative covers a road.
   const behind = [[-1, 0], [0, -1], [-1, -1], [-1, 1], [1, -1]].map(([dr, dc]) => {
@@ -1240,9 +1246,9 @@ function renderTile(element, index) {
   let nextHtml;
   if (view === 'iso') {
     const ground = wet ? waterIso(index) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
-    const art = tile ? cached('iso', isoPicture, shown, links, size, face) : { ground: '', sprite: '' };
+    const art = tile ? cached('iso', isoPicture, shown, links, size, isoFace) : { ground: '', sprite: '' };
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : art.ground + art.sprite;
-    const ghostArt = showGhost ? cached('iso', isoPicture, offered, links, 4, face) : null;
+    const ghostArt = showGhost ? cached('iso', isoPicture, offered, links, 4, isoFace) : null;
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';

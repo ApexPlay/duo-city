@@ -760,7 +760,7 @@ function mountain(index = 0) {
     const peaks = [...RANGES[v]].sort((a, b) => a[2] - b[2]).map(peak).join('');
     const left = v % 2 ? 36 : 4;
     mountainArt[v] = `
-    <path fill="rgba(30,35,30,.24)" d="M4 34.8 38.5 34.2 L47 39 L40 41.5 L22 40 L9 38z"/>
+    <path fill="rgba(30,35,30,.3)" d="M4 34.8 38.5 34.2 L47 39 L40 41.5 L22 40 L9 38z"/>
     ${peaks}
     ${PINE(left, 1, 'var(--pine-dark, #2f7d49)')}${PINE(left + (v % 2 ? -4 : 4.2), .75, 'var(--pine-mid, #459d5c)')}
     <path fill="#a2a39e" stroke="${INK}" stroke-width="1" stroke-linejoin="round" d="M${v % 3 ? 30 : 9} ${BASE + 3}l1.2-2.6 2.8-.7 1.8 1.6.3 1.7z"/>`;
@@ -1181,8 +1181,10 @@ export function waterIso(index = 0) {
 
 function parkGroundIso() {
   return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
-    <polygon points="50,1 98,25 50,49 2,25" fill="var(--park-grass, #bfe39c)"/>
-    <polygon points="50,4.5 91,25 50,45.5 9,25" fill="none" stroke="var(--city)" stroke-width="1.8" stroke-opacity=".55" stroke-dasharray="5 4"/>
+    <defs><filter id="park-soft" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter></defs>
+    <g filter="url(#park-soft)"><path fill="var(--park-grass, #bfe39c)" d="M50 3Q74 8 94 25Q74 43 50 47Q26 43 6 25Q26 8 50 3z"/></g>
+    <path fill="var(--park-grass, #bfe39c)" d="M50 8Q70 13 87 25Q70 38 50 42Q30 38 13 25Q30 13 50 8z"/>
+    <polygon points="50,6.5 88,25 50,43.5 12,25" fill="none" stroke="var(--city)" stroke-width="1.5" stroke-opacity=".4" stroke-dasharray="5 4"/>
     <path fill="#ede2c4" d="M26 37Q48 31 56 20T77 14l8 4Q64 21 56 31T34 41z"/>
     <ellipse cx="64" cy="30" rx="14" ry="7.2" fill="var(--pond-edge, #6dc1df)"/>
     <ellipse cx="64" cy="30" rx="11.2" ry="5.4" fill="var(--pond-fill, #8ad5ed)"/>
@@ -1211,12 +1213,238 @@ function parkTreesIso() {
   </svg>`;
 }
 
+
+// ---- True isometric buildings -------------------------------------------------------------------
+// In the 2.5D view a building is a box with two visible walls: a lit one facing the lower left
+// and a darker one facing the lower right, under a two-plane roof. x runs toward the lower right
+// of the screen, y toward the lower left, z up. The door wall faces the road ('front' is the
+// lower-left wall, 'side' the lower-right wall), with a stone path from the door to the tile edge.
+const ISO_CY = 33.3; // Screen height of the tile centre in the sprite.
+const ISO_EDGE = 12.8; // Tile edge in map units (half the tile diamond's height).
+const P3 = (x, y, z = 0) => [20 + x - y, ISO_CY + (x + y) / 2 - z];
+const poly3 = (pts, fill, w = 1) => poly(pts.map(([x, y, z]) => P3(x, y, z)), fill, w);
+const tint3 = (pts, fill, op) => tint(pts.map(([x, y, z]) => P3(x, y, z)), fill, op);
+
+// A tile edge counts as 'side' (door on the lower-right wall) when that is the road the house
+// touches, otherwise 'front' (the lower-left wall). A road only behind picks the nearer wall.
+export function isoFacing(near) {
+  if (near[2]) return 'front';
+  if (near[1]) return 'side';
+  return near[0] && !near[3] ? 'side' : 'front';
+}
+
+const ISO_SPECS = {
+  house0: { p: 5, H: 7, R: 4, wall: '#eddcb8', side: '#c2ae88', floors: 1, cols: 2, chimney: 1 },
+  house1: { p: 6, H: 8, R: 4.4, wall: '#f0dfae', side: '#c7b17b', floors: 1, cols: 3, chimney: 1 },
+  house2: { p: 5.6, H: 13, R: 4.2, wall: '#cf8266', side: '#a05a45', floors: 2, cols: 3, chimney: 1, brick: true },
+  house3: { p: 7.6, H: 11, R: 5, wall: '#f3ebdc', side: '#cdc2ae', floors: 2, cols: 3, chimney: 1, dormer: true },
+  apartment: { p: 7, H: 21, roof: 'flat', wall: '#e6d6bc', side: '#b9a98c', floors: 3, cols: 3, tank: true },
+  shop: { p: 7, H: 11, roof: 'flat', wall: '#efd9a2', side: '#bda26d', floors: 2, cols: 3, awning: true },
+  bank: { p: 7.6, H: 11, R: 3, wall: '#e6dfcd', side: '#b5ac96', floors: 1, cols: 4, columns: true },
+  school: { p: 8, H: 10, R: 3.4, wall: '#e8c88e', side: '#b99a62', floors: 2, cols: 4, cupola: true },
+  library: { p: 7.6, H: 11, R: 3.4, wall: '#f1ebdc', side: '#cfc9ba', floors: 1, cols: 3, columns: true },
+  clinic: { p: 7.4, H: 13, roof: 'flat', wall: '#f4f2ea', side: '#c4c4bb', floors: 2, cols: 3, cross: true },
+  factory: { p: 8.4, H: 10, roof: 'flat', wall: '#c3baa6', side: '#968e7c', floors: 1, cols: 3, stack: true },
+};
+
+function isoBuilding(spec, face) {
+  const { p, H, R = 0, wall, side, floors, cols, roof = 'gable' } = spec;
+  const o = 1.1; // Roof overhang.
+  const doorLeft = face !== 'side';
+  const fh = H / floors;
+  // A point on the door wall (u along it) and on the other wall.
+  const dw = (u, z) => (doorLeft ? [u, p, z] : [p, u, z]);
+  const ow = (u, z) => (doorLeft ? [p, u, z] : [u, p, z]);
+  const lit = doorLeft ? dw : ow;
+  const shade = doorLeft ? ow : dw;
+  const pane = (w, u0, u1, z0, z1, fill, sw, shadeIt) => poly3([w(u0, z0), w(u1, z0), w(u1, z1), w(u0, z1)], fill, sw)
+    + (shadeIt ? tint3([w(u0, z0), w(u1, z0), w(u1, z1), w(u0, z1)], '#14202c', 0.22) : '');
+  const windowAt = (w, u, z, ww, wh, shadeIt, warm) => {
+    const x0 = u - ww / 2;
+    const x1 = u + ww / 2;
+    return pane(w, x0 - 0.35, x1 + 0.35, z - 0.45, z, '#f3eee3', 0.6) + pane(w, x0, x1, z, z + wh, warm ? '#ffe6a0' : GLASS, 0.9, shadeIt)
+      + `<path fill="none" stroke="#fff" stroke-opacity=".75" stroke-width=".5" d="M${P3(...w(u, z)).join(' ')}L${P3(...w(u, z + wh)).join(' ')}"/>`;
+  };
+  const colU = (i, n) => -p + ((i + 0.5) * 2 * p) / n;
+  const dc = Math.floor(cols / 2);
+  const doorU = colU(dc, cols);
+  const ww = Math.min(2.4, (2 * p) / cols * 0.5);
+  const wh = Math.min(3.4, fh * 0.42);
+  const dh = Math.min(5.6, fh * 0.78);
+
+  // Ground first: the long soft shadow toward the lower right, then the path and a low fence.
+  const L = Math.min(H * 0.8 + R, ISO_EDGE + 1 - p);
+  const s = L * 0.35;
+  let g = tint([[-p, -p], [p, -p], [p + L, -p + s], [p + L, p + s], [-p + L, p + s], [-p, p]].map(([x, y]) => P3(x, y)), '#1e231e', 0.3);
+  const pt = (u, d) => (doorLeft ? [u, d, 0] : [d, u, 0]); // u along the wall, d out from the house.
+  const stone = (d0, d1, hw) => poly3([pt(doorU - hw, d0), pt(doorU + hw, d0), pt(doorU + hw, d1), pt(doorU - hw, d1)], '#e7dcc2', 0.8);
+  g += stone(p, p + 1.6, 2) + stone(p + 1.6, ISO_EDGE, 1.15);
+  for (let d = p + 3.6; d < ISO_EDGE - 0.4; d += 2) g += `<path fill="none" stroke="#a89c80" stroke-width=".5" d="M${P3(...pt(doorU - 1.15, d)).join(' ')}L${P3(...pt(doorU + 1.15, d)).join(' ')}"/>`;
+  const fd = Math.min(ISO_EDGE - 1.8, p + 4.6);
+  let fence = '';
+  for (const [a, b] of [[-p - 2.4, doorU - 2.2], [doorU + 2.2, p + 2.4]]) {
+    fence += `<path fill="none" stroke="#fbf8ef" stroke-width="1.1" stroke-linecap="round" d="M${P3(...pt(a, fd)).join(' ')}L${P3(...pt(b, fd)).join(' ')}"/>`
+      + `<path fill="none" stroke="${INK}" stroke-opacity=".5" stroke-width=".4" d="M${P3(...pt(a, fd)).join(' ')}L${P3(...pt(b, fd)).join(' ')}"/>`;
+    for (let u = a; u <= b + 0.1; u += 1.8) fence += `<path stroke="#d9cfb6" stroke-width=".8" stroke-linecap="round" d="M${P3(...pt(u, fd)).join(' ')}l0-1.6"/>`;
+  }
+  g += fence;
+
+  // Walls.
+  let w = poly3([[-p, p, 0], [p, p, 0], [p, p, H], [-p, p, H]], wall, 1.3);
+  w += poly3([[p, -p, 0], [p, p, 0], [p, p, H], [p, -p, H]], side, 1.3);
+  w += tint3([[p, -p, 0], [p, p, 0], [p, p, H], [p, -p, H]], '#1e1a24', 0.14);
+  if (spec.brick) {
+    let lines = '';
+    for (let z = 1.6; z < H - 0.5; z += 1.8) lines += `M${P3(-p, p, z).join(' ')}L${P3(p, p, z).join(' ')}M${P3(p, -p, z).join(' ')}L${P3(p, p, z).join(' ')}`;
+    w += `<path fill="none" stroke="#5a2a1c" stroke-opacity=".22" stroke-width=".5" d="${lines}"/>`;
+  }
+  w += tint3([[-p, p, 0], [p, p, 0], [p, p, 1.6], [-p, p, 1.6]], '#1e231e', 0.22);
+  w += tint3([[p, -p, 0], [p, p, 0], [p, p, 1.6], [p, -p, 1.6]], '#1e231e', 0.3);
+
+  // Windows and the door. The door wall has the door in its middle column.
+  let f = '';
+  for (let fl = 0; fl < floors; fl++) {
+    const z = fl * fh + fh * 0.36;
+    for (let i = 0; i < cols; i++) {
+      if (fl === 0 && i === dc) continue;
+      f += windowAt(dw, colU(i, cols), z, ww, wh, doorLeft ? false : true, (fl + i) % 3 === 1);
+    }
+    const n2 = Math.max(1, Math.round(cols * 0.6));
+    for (let i = 0; i < n2; i++) f += windowAt(ow, colU(i, n2), z, ww, wh, doorLeft, (fl + i) % 2 === 1);
+  }
+  const dd = ww * 0.95;
+  f += pane(dw, doorU - dd, doorU + dd, 0, dh, spec.doorColor ?? '#6e4a2f', 1, !doorLeft)
+    + pane(dw, doorU - dd - 0.9, doorU + dd + 0.9, 0, 0.5, '#f1ece0', 0.7);
+  if (spec.awning) {
+    const aw = dd + 2.2;
+    const z0 = dh + 0.8;
+    const top = [dw(doorU - aw, z0 + 1.4), dw(doorU + aw, z0 + 1.4)];
+    f += poly3([top[0], top[1], [top[1][0] + (doorLeft ? 0 : 2.2), top[1][1] + (doorLeft ? 2.2 : 0), z0], [top[0][0] + (doorLeft ? 0 : 2.2), top[0][1] + (doorLeft ? 2.2 : 0), z0]], '#c9503f', 1)
+      + tint3([top[0], top[1], [top[1][0] + (doorLeft ? 0 : 2.2), top[1][1] + (doorLeft ? 2.2 : 0), z0], [top[0][0] + (doorLeft ? 0 : 2.2), top[0][1] + (doorLeft ? 2.2 : 0), z0]], '#fff', 0.2);
+  }
+  if (spec.awning) {
+    // A hanging blade sign on a bracket at the end of the door wall.
+    const sg = (u, d, z) => (doorLeft ? [u, p + d, z] : [p + d, u, z]);
+    const u0 = -p + 1.1;
+    f += `<path fill="none" stroke="${INK}" stroke-width=".8" d="M${P3(...sg(u0, 0, H - 2.2)).join(' ')}L${P3(...sg(u0, 3.2, H - 2.2)).join(' ')}"/>`
+      + poly3([sg(u0, 0.4, H - 2.4), sg(u0, 3.2, H - 2.4), sg(u0, 3.2, H - 5.4), sg(u0, 0.4, H - 5.4)], '#4a6b7d', 0.9)
+      + `<path fill="none" stroke="#fff" stroke-width=".7" d="M${P3(...sg(u0, 0.9, H - 3.2)).join(' ')}L${P3(...sg(u0, 2.7, H - 3.2)).join(' ')}M${P3(...sg(u0, 0.9, H - 4.5)).join(' ')}L${P3(...sg(u0, 2.7, H - 4.5)).join(' ')}"/>`;
+  }
+  if (spec.columns) {
+    const k = 4;
+    for (let i = 0; i < k; i++) {
+      const u = -p + 1.2 + (i * (2 * p - 2.4)) / (k - 1);
+      const a = P3(...dw(u, 0.4));
+      const b = P3(...dw(u, H - 0.6));
+      f += `<path stroke="${INK}" stroke-width="2" stroke-linecap="round" d="M${a.join(' ')}L${b.join(' ')}"/><path stroke="#fbf8ef" stroke-width="1" stroke-linecap="round" d="M${a.join(' ')}L${b.join(' ')}"/>`;
+    }
+  }
+  if (spec.cross) {
+    const c = dw(doorU + (dc === 1 ? 0 : 0), H - fh * 0.5);
+    const arm = (du, dz) => P3(c[0] + (doorLeft ? du : 0), c[1] + (doorLeft ? 0 : du), c[2] + dz).join(' ');
+    f += `<path stroke="#fff" stroke-width="3.6" stroke-linecap="round" d="M${arm(0, -1.9)}L${arm(0, 1.9)}M${arm(-1.9, 0)}L${arm(1.9, 0)}"/><path stroke="#3f9d62" stroke-width="2.2" stroke-linecap="round" d="M${arm(0, -1.9)}L${arm(0, 1.9)}M${arm(-1.9, 0)}L${arm(1.9, 0)}"/>`;
+  }
+
+  // Roof.
+  let r = '';
+  const E = p + o;
+  if (roof === 'flat') {
+    r += poly3([[-p - 0.5, -p - 0.5, H], [p + 0.5, -p - 0.5, H], [p + 0.5, p + 0.5, H], [-p - 0.5, p + 0.5, H]], 'var(--city)', 1.3);
+    r += poly3([[-p - 0.5, p + 0.5, H], [p + 0.5, p + 0.5, H], [p + 0.5, p + 0.5, H - 1.1], [-p - 0.5, p + 0.5, H - 1.1]], '#f1ece0', 0.9);
+    r += poly3([[p + 0.5, -p - 0.5, H], [p + 0.5, p + 0.5, H], [p + 0.5, p + 0.5, H - 1.1], [p + 0.5, -p - 0.5, H - 1.1]], '#cfc8b8', 0.9);
+    if (spec.tank) {
+      r += poly3([[-2, 2, H], [2, 2, H], [2, 2, H + 2.6], [-2, 2, H + 2.6]], '#c8ccd2', 1) + poly3([[2, -2, H], [2, 2, H], [2, 2, H + 2.6], [2, -2, H + 2.6]], '#9aa0a8', 1)
+        + poly3([[-2, -2, H + 2.6], [2, -2, H + 2.6], [2, 2, H + 2.6], [-2, 2, H + 2.6]], '#dde0e5', 1);
+    }
+    if (spec.cross) r += tint3([[-p + 2, -p + 2, H], [p - 2, -p + 2, H], [p - 2, p - 2, H], [-p + 2, p - 2, H]], '#fff', 0.14);
+    if (spec.stack) {
+      const sx = -p * 0.35;
+      const sy = -p * 0.35;
+      const [bx, by] = P3(sx, sy, H);
+      const [tx, ty] = P3(sx, sy, H + 11);
+      r += `<path fill="#b5604a" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round" d="M${r1(bx - 2.2)} ${r1(by)}L${r1(tx - 1.7)} ${r1(ty)}L${r1(tx + 1.7)} ${r1(ty)}L${r1(bx + 2.2)} ${r1(by)}z"/>`
+        + `<path fill="#000" opacity=".16" d="M${r1(bx + 0.4)} ${r1(by)}L${r1(tx + 0.3)} ${r1(ty)}L${r1(tx + 1.7)} ${r1(ty)}L${r1(bx + 2.2)} ${r1(by)}z"/>`
+        + `<ellipse cx="${r1(tx)}" cy="${r1(ty)}" rx="1.9" ry="0.9" fill="#4a3a34" stroke="${INK}" stroke-width=".9"/>`
+        + `<g class="chimney-puff"><circle cx="${r1(tx + 0.4)}" cy="${r1(ty - 2.4)}" r="1.7" fill="#fff" opacity=".78"/><circle cx="${r1(tx + 2.6)}" cy="${r1(ty - 4.6)}" r="1.2" fill="#fff" opacity=".55"/></g>`;
+      // Two saw-tooth skylights.
+      for (const k of [0.1, 0.55]) r += poly3([[k * p, p - 1, H], [k * p + 3.4, p - 1, H], [k * p + 3.4, p - 1, H + 1.8], [k * p, p - 1, H + 1.8]], GLASS, 1);
+    }
+  } else {
+    // Ridge along the door wall, so the other wall shows the gable end.
+    const A = (t, z) => (doorLeft ? [t, 0, z] : [0, t, z]); // Along the ridge.
+    const Q = (t, d, z) => (doorLeft ? [t, d, z] : [d, t, z]); // Across it, d from the ridge.
+    const lo = -E;
+    const hi = E;
+    // Back plane first, hidden by the walls where it should be.
+    r += poly3([Q(lo, -E, H - 0.2), Q(hi, -E, H - 0.2), A(hi, H + R), A(lo, H + R)], 'var(--city)', 1.3);
+    r += tint3([Q(lo, -E, H - 0.2), Q(hi, -E, H - 0.2), A(hi, H + R), A(lo, H + R)], '#1e1a24', 0.3);
+    // The gable end of the other wall.
+    r += doorLeft
+      ? poly3([[p, -p, H], [p, p, H], [p, 0, H + R]], side, 1.2) + tint3([[p, -p, H], [p, p, H], [p, 0, H + R]], '#1e1a24', 0.14)
+      : poly3([[-p, p, H], [p, p, H], [0, p, H + R]], wall, 1.2);
+    // The front plane over the door wall.
+    const front = [Q(lo, E, H - 0.2), Q(hi, E, H - 0.2), A(hi, H + R), A(lo, H + R)];
+    r += poly3(front, 'var(--city)', 1.4);
+    let rows = '';
+    for (let i = 1; i < 4; i++) {
+      const t = i / 4;
+      rows += `M${P3(...Q(lo, E - E * t, H - 0.2 + (R + 0.2) * t)).join(' ')}L${P3(...Q(hi, E - E * t, H - 0.2 + (R + 0.2) * t)).join(' ')}`;
+    }
+    r += `<path fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".6" d="${rows}"/>`;
+    r += tint3(front, '#fff', doorLeft ? 0.1 : 0);
+    if (!doorLeft) r += tint3(front, '#1e1a24', 0.16);
+    r += `<path fill="none" stroke="#fff" stroke-opacity=".4" stroke-width=".8" stroke-linecap="round" d="M${P3(...A(lo, H + R)).join(' ')}L${P3(...A(hi, H + R)).join(' ')}"/>`;
+    if (spec.chimney) {
+      const c = doorLeft ? [-p * 0.45, -E * 0.45] : [-E * 0.45, -p * 0.45];
+      const z0 = H + R * 0.55;
+      const cs = 1.15;
+      const top = z0 + 4.4;
+      r += poly3([[c[0] - cs, c[1] + cs, z0 - 0.4], [c[0] + cs, c[1] + cs, z0 - 0.4], [c[0] + cs, c[1] + cs, top], [c[0] - cs, c[1] + cs, top]], '#b5604a', 1)
+        + poly3([[c[0] + cs, c[1] - cs, z0 - 0.4], [c[0] + cs, c[1] + cs, z0 - 0.4], [c[0] + cs, c[1] + cs, top], [c[0] + cs, c[1] - cs, top]], '#8e4a39', 1)
+        + poly3([[c[0] - cs - 0.3, c[1] - cs - 0.3, top], [c[0] + cs + 0.3, c[1] - cs - 0.3, top], [c[0] + cs + 0.3, c[1] + cs + 0.3, top], [c[0] - cs - 0.3, c[1] + cs + 0.3, top]], '#6e3a2c', 1);
+      const [px, py] = P3(c[0], c[1], top);
+      r += puff(r1(px + 0.6), r1(py - 2));
+    }
+    if (spec.dormer) {
+      const z0 = H + R * 0.2;
+      const mk = (a, b, c2) => (doorLeft ? [a, b, c2] : [b, a, c2]);
+      r += poly3([mk(-1.8, E * 0.55, z0), mk(1.8, E * 0.55, z0), mk(1.8, E * 0.55, z0 + 3.2), mk(-1.8, E * 0.55, z0 + 3.2)], wall, 1)
+        + poly3([mk(-1.8, E * 0.55, z0 + 3.2), mk(1.8, E * 0.55, z0 + 3.2), mk(0, E * 0.55, z0 + 5.2)], 'var(--city)', 1)
+        + poly3([mk(-1, E * 0.55, z0 + 0.7), mk(1, E * 0.55, z0 + 0.7), mk(1, E * 0.55, z0 + 2.6), mk(-1, E * 0.55, z0 + 2.6)], '#ffe6a0', 0.8);
+    }
+  }
+  if (spec.cupola) {
+    const z0 = H + R;
+    r += poly3([[-1.8, 1.8, z0 - 0.6], [1.8, 1.8, z0 - 0.6], [1.8, 1.8, z0 + 3.2], [-1.8, 1.8, z0 + 3.2]], '#f1e2c4', 1)
+      + poly3([[1.8, -1.8, z0 - 0.6], [1.8, 1.8, z0 - 0.6], [1.8, 1.8, z0 + 3.2], [1.8, -1.8, z0 + 3.2]], '#c9ae80', 1)
+      + poly3([[-2.4, 2.4, z0 + 3.2], [2.4, 2.4, z0 + 3.2], [0, 0, z0 + 6.6]], 'var(--city)', 1.1)
+      + poly3([[2.4, 2.4, z0 + 3.2], [2.4, -2.4, z0 + 3.2], [0, 0, z0 + 6.6]], 'var(--city)', 1.1)
+      + tint3([[2.4, 2.4, z0 + 3.2], [2.4, -2.4, z0 + 3.2], [0, 0, z0 + 6.6]], '#1e1a24', 0.25);
+  }
+  return `${g}${w}${f}${r}`;
+}
+
+const isoCache = new Map();
+function isoBuildingArt(key, face) {
+  const id = `${key}|${face}`;
+  let art = isoCache.get(id);
+  if (art === undefined) {
+    art = isoBuilding(ISO_SPECS[key], face).replace(ROOF, (roof, d) => `${roof}<path fill="url(#roof-wash)" d="${d}"/>`);
+    isoCache.set(id, art);
+  }
+  return art;
+}
+
+const houseKind = (people) => (people <= 2 ? 0 : people <= 4 ? 1 : people <= 6 ? 2 : 3);
+
 // Returns { ground, sprite } for isometric tiles so ground lies flush on the diamond
 // and buildings/trees stand upright above the footprint.
 export function isoPicture(type, links = [false, true, false, true], people = 4, face = 'front') {
   if (type === 'road') return { ground: roadIso(links), sprite: '' };
   if (type === 'park') return { ground: parkGroundIso(), sprite: parkTreesIso() };
-  const raw = type === 'house' ? housePicture(people) : buildingArt(type);
+  const key = type === 'house' ? `house${houseKind(people)}` : type;
+  if (ISO_SPECS[key]) return { ground: '', sprite: `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${isoBuildingArt(key, face)}</svg>` };
+  const raw = buildingArt(type);
   const shapes = turned(type, TALL.has(type) ? tall(raw) : raw, face);
   return {
     ground: '',
