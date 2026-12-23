@@ -1232,8 +1232,8 @@ function renderTile(element, index) {
   const shown = atWork ?? tile?.type; // While it levels up, the old building is still there.
   const offered = tool === 'levelup' ? NEXT_LEVEL[tile?.type] : tool;
   // Under construction: a faint plan of the building, with the finished part drawn over it.
-  const site = (plan, rising) => `<span class="site"><span class="plan">${plan}</span><span class="rising">${
-    rising}</span></span>`;
+  const site = (plan, rising) => `<span class="site"><span class="dirt">${SITE_DIRT}</span><span class="plan">${plan}</span><span class="rising">${
+    rising}</span><span class="scaffold">${SITE_SCAFFOLD}</span></span>`;
   const count = isHome(tile) && !waiting ? `<b>${people}</b>` : '';
   // Only a park with a factory next to it gets an edge on top, which stays bright while the park withers.
   const edged = tile?.type === 'park' && !waiting && tile.withers !== undefined;
@@ -1292,6 +1292,10 @@ function renderTile(element, index) {
 }
 
 // The bars have a layer of their own, so the tiles in front never cover them.
+// Shared drawings for a building going up: a patch of bare earth, and wooden scaffolding with a plank stack and a hammer.
+const SITE_DIRT = '<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="35.4" rx="18.4" ry="4" fill="#8a6a45" stroke="#2a2b2e" stroke-width="1"/><ellipse cx="17" cy="34.6" rx="11" ry="2.2" fill="#a88459"/><path d="M6 36.4h3M28 37h4M14 37.6h3" stroke="#6b4f30" stroke-width=".8" stroke-linecap="round"/></svg>';
+const SITE_SCAFFOLD = '<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#2a2b2e" stroke-width="2.6"><path d="M4.4 35.6V10M35.6 35.6V10M4.4 28.4h31.2M4.4 21h31.2M4.4 13.6h31.2M4.4 35.6l31.2-7.2M4.4 21l31.2 7.4M4.4 21l31.2-7.4"/></g><g stroke="#c8935a" stroke-width="1.4"><path d="M4.4 35.6V10M35.6 35.6V10M4.4 28.4h31.2M4.4 21h31.2M4.4 13.6h31.2M4.4 35.6l31.2-7.2M4.4 21l31.2 7.4M4.4 21l31.2-7.4"/></g><path d="M3 35.4h2.8M34.2 35.4H37" stroke="#2a2b2e" stroke-width="1.6"/><g stroke="#2a2b2e" stroke-width=".8" fill="#d9a766"><rect x="26" y="35.6" width="9" height="1.7"/><rect x="26.8" y="37.3" width="9" height="1.7"/><rect x="25.6" y="39" width="8" height=".9"/></g><g transform="translate(31 4) rotate(30)"><path d="M0 0v8" stroke="#2a2b2e" stroke-width="2.2"/><path d="M0 0v8" stroke="#8a5b36" stroke-width="1.1"/><rect x="-3" y="-2" width="6.4" height="3.2" rx=".6" fill="#9aa3ac" stroke="#2a2b2e" stroke-width=".9"/></g></svg>';
+
 function renderBars() {
   const html = state.tiles.map((tile, index) => {
     if (!tile || isBuilt(state, tile)) return '';
