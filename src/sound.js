@@ -71,3 +71,55 @@ export function playWin() {
     tone(note, note, 0.26, 'triangle', 0.065, i * 0.1);
   });
 }
+
+// A very quiet wind: looping filtered noise whose loudness slowly rises and falls.
+// Started only after a click (the game start), and faded out whenever it should be silent.
+let wind = null;
+
+export function setWind(level) {
+  if (level > 0) {
+    const c = audio();
+    if (!c) { setWind(0); return; }
+    if (!wind) {
+      const len = c.sampleRate * 2;
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        last = (last + 0.02 * (((i * 7919) % 2003) / 1001.5 - 1)) / 1.02; // soft, deterministic rumble
+        data[i] = last * 3;
+      }
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const filter = c.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 520;
+      filter.Q.value = 0.6;
+      const gain = c.createGain();
+      gain.gain.value = 0;
+      const lfo = c.createOscillator(); // slow swell, about one breath every 11 seconds
+      lfo.frequency.value = 0.09;
+      const depth = c.createGain();
+      depth.gain.value = 0.35;
+      const swell = c.createGain();
+      swell.gain.value = 0.65;
+      lfo.connect(depth);
+      depth.connect(swell.gain);
+      src.connect(filter);
+      filter.connect(swell);
+      swell.connect(gain);
+      gain.connect(c.destination);
+      src.start();
+      lfo.start();
+      wind = { src, lfo, gain };
+    }
+    wind.gain.gain.setTargetAtTime(level, c.currentTime, 0.8);
+  } else if (wind) {
+    const c = ctx;
+    wind.gain.gain.setTargetAtTime(0, c.currentTime, 0.15);
+    const old = wind;
+    wind = null;
+    setTimeout(() => { try { old.src.stop(); old.lfo.stop(); } catch { /* already stopped */ } }, 900);
+  }
+}

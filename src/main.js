@@ -12,7 +12,8 @@ import { growthChart } from './chart.js';
 import { createPeople } from './people.js';
 import { SPEEDS, SPEED_KEY, parseSpeed } from './speed.js';
 import { rotateCell, rotateLinks, rotatePoint, unrotateCell, unrotateDir, unrotatePoint } from './rotate.js';
-import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
+import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted, setWind } from './sound.js';
+import { breezeHtml, breezeOn, windGain } from './breeze.js';
 
 const $ = (id) => document.getElementById(id);
 const CITY_NAMES = ['Blue City', 'Red City'];
@@ -265,6 +266,7 @@ function start(mode) {
   message = 'Pick a building, then tap a bright spot beside the road.';
   $('menu').hidden = true;
   $('game').hidden = false;
+  syncBreeze();
   moveFocus((ROWS / 2 - 1) * COLS + Math.max(0, RIVER_COL - 1));
   render();
   setTilePx(window.innerWidth < 720 ? 40 : 52, false);
@@ -274,6 +276,7 @@ function start(mode) {
 function showMenu() {
   $('game').hidden = true;
   $('menu').hidden = false;
+  syncBreeze();
   $('play').focus({ preventScroll: true });
 }
 
@@ -504,7 +507,25 @@ function toggleSound() {
   const btn = $('sound-toggle');
   btn.textContent = muted ? 'Muted' : 'SFX';
   btn.setAttribute('aria-pressed', !muted);
+  syncBreeze();
 }
+
+// The breeze: one overlay of drifting leaves plus a very quiet wind sound. Both rest when nobody sees the game.
+let breezeSeason = '';
+function syncBreeze() {
+  const game = $('game');
+  const inGame = !game.hidden;
+  const hidden = document.hidden;
+  const layer = $('breeze');
+  const season = game.dataset.season || 'summer';
+  if (inGame && season !== breezeSeason) {
+    breezeSeason = season;
+    layer.innerHTML = breezeHtml(season);
+  }
+  layer.dataset.on = String(breezeOn({ inGame, hidden, far: game.dataset.far === 'true' }));
+  setWind(windGain({ muted: isMuted(), inGame, hidden }));
+}
+document.addEventListener('visibilitychange', syncBreeze);
 
 function toggleView() {
   view = view === 'iso' ? 'flat' : 'iso';
@@ -1138,6 +1159,7 @@ function renderDemand() {
 function renderClock() {
   const season = SEASONS[state.month];
   $('game').dataset.season = season.id;
+  if (season.id !== breezeSeason) syncBreeze();
   $('season').textContent = season.label;
   $('date').textContent = `${MONTHS[state.month]} ${state.year}`;
   $('year').textContent = `Year ${state.year - START_YEAR + 1} of ${MODES[state.mode].years}`;
@@ -1435,7 +1457,7 @@ function renderProgress() {
 }
 
 const ZOOM_MIN = 8;
-const ZOOM_MAX = 68;
+const ZOOM_MAX = 106; // two extra zoom-in steps (68 * 1.25 * 1.25)
 let tilePx = 52;
 let justDragged = false;
 
@@ -1540,6 +1562,7 @@ function setTilePx(nextPx, keepCenter = true) {
   tilePx = clamped;
   $('game').style.setProperty('--tile-px', `${tilePx}px`);
   $('game').dataset.far = String(tilePx < 28); // Zoomed far out, the small details are not worth animating.
+  syncBreeze();
   sizeIso();
   if (keepCenter) {
     frame.scrollLeft = wrap.offsetLeft + cx * wrap.offsetWidth - frame.clientWidth / 2;
