@@ -2258,3 +2258,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 /* Nudge the numbers up and in, away from the road corner. */
 .tile b { bottom: 7px; right: 4px; }
 [data-view="iso"] .tile b { bottom: 30%; right: 14%; }
+
+/* Rotate map buttons (2.5D only; the group is hidden in the flat view) */
+.rotate-controls[hidden] { display: none !important; }
+.rotate-controls button { font-size: 1rem; line-height: 1; min-width: 30px; }

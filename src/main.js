@@ -10,6 +10,7 @@ import {
 } from './art.js';
 import { growthChart } from './chart.js';
 import { createPeople } from './people.js';
+import { rotateCell, rotateLinks, rotatePoint, unrotateCell, unrotateDir, unrotatePoint } from './rotate.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -53,6 +54,7 @@ let dug = false; // A mountain was demolished in this game.
 let tool = 'house';
 let activeTab = 'town';
 let view = 'iso';
+let turn = 0; // Quarter turns the 2.5D camera has moved. Only the drawing turns, never the game (see rotate.js).
 let focused = 0;
 let hovered = null;
 let fresh = []; // Tiles that just changed, which pop into view.
@@ -81,7 +83,24 @@ const placed = []; // The view each tile's position was last set for.
 const labelled = []; // The aria-label now on each tile.
 // The art depends only on what it is given, so each picture is built once and reused.
 const pictures = new Map();
-const BRIDGE_ISO = bridgeIso();
+const BRIDGE_ISO = [bridgeIso(), bridgeIso([true, false, true, false])]; // The deck crosses the river, so it turns with the map.
+// Where a point of the game (x along the columns, y along the rows, in tiles) lands in the 2.5D picture, with the camera turned.
+const project = (x, y) => {
+  const [rx, ry] = rotatePoint(x, y, turn, COLS);
+  return isoPoint(rx, ry);
+};
+// How far to the front a point is in the 2.5D picture, which sets what covers what.
+const depthOf = (x, y) => {
+  const [rx, ry] = rotatePoint(x, y, turn, COLS);
+  return rx + ry;
+};
+// The game tile one step from `index` in a game direction (0 up, 1 right, 2 down, 3 left), or -1 off the map.
+const DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+function beside(index, dir) {
+  const row = Math.floor(index / COLS) + DIRS[dir][0];
+  const col = (index % COLS) + DIRS[dir][1];
+  return row < 0 || row >= ROWS || col < 0 || col >= COLS ? -1 : row * COLS + col;
+}
 function cached(kind, make, type, links, size, face = 'front') {
   // Only roads draw differently for each set of links; a building depends on its facing alone.
   const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}`;
@@ -473,10 +492,36 @@ function toggleView() {
   const btn = $('view-toggle');
   btn.textContent = view === 'iso' ? '2.5D' : 'Flat';
   btn.setAttribute('aria-pressed', view === 'iso');
+  $('rotate-controls').hidden = view !== 'iso';
   carsKey = '';
   render();
   sizeIso();
   centerOnBridge();
+}
+
+// Turns the 2.5D camera a quarter turn (1 clockwise, -1 counterclockwise) and keeps the same part of the map in the middle.
+function rotateMap(dir) {
+  if (view !== 'iso' || $('game').hidden) return;
+  const frame = $('map-frame');
+  const wrap = frame.querySelector('.map-wrap');
+  const inWrap = wrap.offsetWidth > 0 && wrap.offsetHeight > 0;
+  // The game point in the middle of the screen now (the inverse of isoPoint, then of the turn).
+  let middle = null;
+  if (inWrap) {
+    const x = ((frame.scrollLeft + frame.clientWidth / 2 - wrap.offsetLeft) / wrap.offsetWidth) * ISO.viewW;
+    const y = ((frame.scrollTop + frame.clientHeight / 2 - wrap.offsetTop) / wrap.offsetHeight) * ISO.viewH;
+    const [sum, diff] = [(y - ISO.originY) / (ISO.th / 2), (x - ISO.originX) / (ISO.tw / 2)];
+    middle = unrotatePoint((sum + diff) / 2, (sum - diff) / 2, turn, COLS);
+  }
+  turn = (turn + dir + 4) % 4;
+  carsKey = '';
+  render();
+  if (middle) {
+    const pt = project(...middle);
+    frame.scrollLeft = Math.max(0, wrap.offsetLeft + (pt.x / ISO.viewW) * wrap.offsetWidth - frame.clientWidth / 2);
+    frame.scrollTop = Math.max(0, wrap.offsetTop + (pt.y / ISO.viewH) * wrap.offsetHeight - frame.clientHeight / 2);
+  }
+  renderMinimap();
 }
 
 function showPayoutPop(player, paid) {
@@ -499,7 +544,7 @@ function showPop(index, text) {
   pop.className = 'float-pop';
   pop.textContent = text;
   if (view === 'iso') {
-    const pt = isoPoint(col + 0.5, row + 0.2);
+    const pt = project(col + 0.5, row + 0.2);
     pop.style.left = `${(pt.x / ISO.viewW) * 100}%`;
     pop.style.top = `${(pt.y / ISO.viewH) * 100}%`;
   } else {
@@ -673,17 +718,12 @@ function moveFocus(index) {
 }
 
 function onMapKey(event) {
-  const col = focused % COLS;
-  const row = Math.floor(focused / COLS);
-  const next = {
-    ArrowUp: row > 0 && focused - COLS,
-    ArrowDown: row < ROWS - 1 && focused + COLS,
-    ArrowLeft: col > 0 && focused - 1,
-    ArrowRight: col < COLS - 1 && focused + 1,
-  }[event.key];
-  if (next === undefined) return;
+  // Arrows go the way they point on screen, so with the 2.5D map turned they turn the game's directions.
+  const dir = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(event.key);
+  if (dir < 0) return;
   event.preventDefault();
-  if (next !== false) tiles[next].focus();
+  const next = beside(focused, view === 'iso' ? unrotateDir(dir, turn) : dir);
+  if (next >= 0) tiles[next].focus();
 }
 
 const rollSemi = () => Math.random() < SEMI_CHANCE;
@@ -721,7 +761,7 @@ function roadSegments(length, hasRoad) {
 const isoDepth = (depth) => Math.round(depth + 1.5);
 
 function renderCars() {
-  const nextKey = `${view}:${state.tiles.map((t) => (t?.type === 'road' ? 'R' : '.')).join('')}`;
+  const nextKey = `${view}${turn}:${state.tiles.map((t) => (t?.type === 'road' ? 'R' : '.')).join('')}`;
   if (nextKey === carsKey) return;
   carsKey = nextKey;
 
@@ -746,9 +786,16 @@ function renderCars() {
   }
 
   if (view === 'iso') {
-    const pct = (c, r) => {
-      const p = isoPoint(c, r);
-      return [`${(p.x / ISO.viewW) * 100}%`, `${(p.y / ISO.viewH) * 100}%`];
+    // One car along a run, from game point (x0, y0) to (x1, y1), drawn on the turned map: it faces the way it drives on screen.
+    const isoCar = (spot, color, [x0, y0], [x1, y1], seconds, delay) => {
+      const [a, b] = [project(x0, y0), project(x1, y1)];
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const [z0, z1] = [isoDepth(depthOf(x0, y0)), isoDepth(depthOf(x1, y1))];
+      const pct = (p) => [`${(p.x / ISO.viewW) * 100}%`, `${(p.y / ISO.viewH) * 100}%`];
+      const [px0, py0] = pct(a);
+      const [px1, py1] = pct(b);
+      const rot = dx * dy > 0 ? '26.5deg' : '-26.5deg';
+      return `<span ${vehicleAttrs(spot, 'car-iso', dx > 0 ? 'right' : 'left')} style="--car-color:${color};--x0:${px0};--y0:${py0};--x1:${px1};--y1:${py1};--z0:${z0};--z1:${z1};--rot:${rot};animation:drive-iso ${seconds.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`;
     };
     hRuns.forEach(([row, c0, c1]) => {
       const count = row === mainRow ? 4 : 1;
@@ -758,15 +805,10 @@ function renderCars() {
       for (let i = 0; i < count; i++) {
         const rev = (i + row) % 2 === 1;
         const laneR = row + (rev ? 0.36 : 0.64);
-        const [x0, y0] = pct(rev ? endC : startC, laneR);
-        const [x1, y1] = pct(rev ? startC : endC, laneR);
-        const [z0, z1] = [rev ? endC : startC, rev ? startC : endC].map((c) => isoDepth(row + c));
         const dur = (span / COLS) * (9 + i * 2.1);
         const delay = -(i * 2.6 + row * 0.9);
         traffic.push({ row: row + (rev ? 0.36 : 0.64), from: rev ? endC : startC, to: rev ? startC : endC, seconds: dur });
-        cars.push(
-          `<span ${vehicleAttrs(`row-${row}-${c0}-${i}`, 'car-iso', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--z0:${z0};--z1:${z1};--rot:26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
-        );
+        cars.push(isoCar(`row-${row}-${c0}-${i}`, CAR_COLORS[(i + row) % CAR_COLORS.length], [rev ? endC : startC, laneR], [rev ? startC : endC, laneR], dur, delay));
       }
     });
     vRuns.forEach(([col, r0, r1]) => {
@@ -775,15 +817,9 @@ function renderCars() {
       const span = Math.max(2, endR - startR);
       const rev = col % 2 === 1;
       const laneC = col + (rev ? 0.38 : 0.62);
-      const [x0, y0] = pct(laneC, rev ? endR : startR);
-      const [x1, y1] = pct(laneC, rev ? startR : endR);
-      const [z0, z1] = [rev ? endR : startR, rev ? startR : endR].map((r) => isoDepth(col + r));
       const dur = (span / ROWS) * (9 + (col % 3) * 1.8);
       traffic.push({ col: col + (rev ? 0.38 : 0.62), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
-      const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
-      cars.push(
-        `<span ${vehicleAttrs(`col-${col}-${r0}`, 'car-iso', rev ? 'right' : 'left')} style="--car-color:${color};--x0:${x0};--y0:${y0};--x1:${x1};--y1:${y1};--z0:${z0};--z1:${z1};--rot:-26.5deg;animation:drive-iso ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
-      );
+      cars.push(isoCar(`col-${col}-${r0}`, CAR_COLORS[(col + 1) % CAR_COLORS.length], [laneC, rev ? endR : startR], [laneC, rev ? startR : endR], dur, -(col * 1.4)));
     });
   } else {
     hRuns.forEach(([row, c0, c1]) => {
@@ -854,7 +890,7 @@ function render() {
   renderBars();
   renderProgress();
   renderCars();
-  people.sync(state, view);
+  people.sync(state, view, turn);
   renderBoats();
   renderWeather();
   updateRangeHighlight();
@@ -1191,18 +1227,24 @@ function renderTile(element, index) {
     row < ROWS - 1 && isRoad(index + COLS),
     col > 0 && isRoad(index - 1),
   ]);
-  const isoFace = isoFacing([
+  // In 2.5D the camera may be turned, so the roads are put in the order they appear on screen.
+  const isoLinks = rotateLinks(links, turn);
+  const isoFace = isoFacing(rotateLinks([
     row > 0 && isRoad(index - COLS),
     col < COLS - 1 && isRoad(index + 1),
     row < ROWS - 1 && isRoad(index + COLS),
     col > 0 && isRoad(index - 1),
-  ]);
+  ], turn));
+  const [showRow, showCol] = view === 'iso' ? rotateCell(row, col, turn, COLS) : [row, col];
   // Tall scenery (mountains, trees) rises over the tiles behind it, so it shrinks when a road
   // (or, for a mountain, a building) is there: nothing decorative covers a road.
+  // "Behind" is on screen, so these are picked in the turned map and looked up in the game.
   const behind = [[-1, 0], [0, -1], [-1, -1], [-1, 1], [1, -1]].map(([dr, dc]) => {
-    const r = row + dr;
-    const c = col + dc;
-    return r < 0 || r >= ROWS || c < 0 || c >= COLS ? null : state.tiles[r * COLS + c];
+    const r = showRow + dr;
+    const c = showCol + dc;
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+    const [gr, gc] = view === 'iso' ? unrotateCell(r, c, turn, COLS) : [r, c];
+    return state.tiles[gr * COLS + gc];
   });
   const roadBehind = behind.some((t) => t?.type === 'road');
   const builtBehind = behind.some(Boolean);
@@ -1213,7 +1255,8 @@ function renderTile(element, index) {
   const people = isHome(tile) && isBuilt(state, tile) ? size : 0;
   const classes = ['tile'];
   if (alt) classes.push('alt');
-  if (col > 0 && isWater(index - 1)) classes.push('river-left'); // Turns water wheels to the river.
+  const leftOf = beside(index, view === 'iso' ? unrotateDir(3, turn) : 3);
+  if (leftOf >= 0 && isWater(leftOf)) classes.push('river-left'); // Turns water wheels to the river.
   if (allowed) classes.push('allowed');
   if (roadBehind && !tile) classes.push('shy');
   if (!tile && BUILDINGS[tool]?.on?.includes(kind)) classes.push('patch-hint');
@@ -1233,15 +1276,16 @@ function renderTile(element, index) {
   if (tile?.owner == null) delete element.dataset.player;
   else element.dataset.player = tile.owner;
 
-  if (placed[index] !== view) {
-    placed[index] = view;
+  const placement = view === 'iso' ? `iso${turn}` : view;
+  if (placed[index] !== placement) {
+    placed[index] = placement;
     if (view === 'iso') {
-      const pt = isoPoint(col, row);
+      const pt = isoPoint(showCol, showRow);
       element.style.left = `${((pt.x - ISO.tw / 2) / ISO.viewW) * 100}%`;
       element.style.top = `${(pt.y / ISO.viewH) * 100}%`;
       element.style.width = `${(ISO.tw / ISO.viewW) * 100}%`;
       element.style.height = `${(ISO.th / ISO.viewH) * 100}%`;
-      element.style.zIndex = String(row + col + 2);
+      element.style.zIndex = String(showRow + showCol + 2);
     } else {
       element.style.left = '';
       element.style.top = '';
@@ -1264,10 +1308,10 @@ function renderTile(element, index) {
   let nextHtml;
   if (view === 'iso') {
     const ground = wet ? waterIso(index) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
-    const art = tile ? cached('iso', isoPicture, shown, links, size, isoFace) : { ground: '', sprite: '' };
-    const bridge = wet && tile?.type === 'road' && !waiting ? BRIDGE_ISO : null;
+    const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace) : { ground: '', sprite: '' };
+    const bridge = wet && tile?.type === 'road' && !waiting ? BRIDGE_ISO[turn % 2] : null;
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : (bridge ? bridge.under : '') + art.ground + art.sprite + (bridge ? bridge.over : '');
-    const ghostArt = showGhost ? cached('iso', isoPicture, offered, links, 4, isoFace) : null;
+    const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace) : null;
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
@@ -1324,7 +1368,7 @@ function renderBars() {
     const row = Math.floor(index / COLS);
     let [x, y] = [(col + 0.5) / COLS, (row + 1) / ROWS];
     if (view === 'iso') {
-      const pt = isoPoint(col + 0.5, row + 0.5);
+      const pt = project(col + 0.5, row + 0.5);
       [x, y] = [pt.x / ISO.viewW, (pt.y + ISO.th * 0.45) / ISO.viewH];
     }
     return `<span class="progress" data-tile="${index}" data-player="${tile.owner}" style="left:${x * 100}%;top:${y * 100}%"><i></i><em></em></span>`;
@@ -1385,7 +1429,8 @@ function renderMinimap() {
     else if (state.land[i] === 'iron') color = '#b86137';
     else if (state.plants[i]) color = state.plants[i].kind === 'flowers' ? '#d9a4a8' : '#4b7f3e';
     ctx.fillStyle = color;
-    ctx.fillRect(col * scale, row * scale, scale, scale);
+    const [mapRow, mapCol] = view === 'iso' ? rotateCell(row, col, turn, COLS) : [row, col]; // The minimap turns with the 2.5D map.
+    ctx.fillRect(mapCol * scale, mapRow * scale, scale, scale);
   }
   const frame = $('map-frame');
   const wrap = frame.querySelector('.map-wrap');
@@ -1454,7 +1499,7 @@ function fitMap() {
 function centerOnBridge() {
   const frame = $('map-frame');
   const wrap = frame.querySelector('.map-wrap');
-  const bridge = isoPoint(RIVER_COL + 0.5, Math.floor(ROWS / 2) + 0.5);
+  const bridge = project(RIVER_COL + 0.5, Math.floor(ROWS / 2) + 0.5);
   const [fx, fy] = view === 'iso'
     ? [bridge.x / ISO.viewW, bridge.y / ISO.viewH]
     : [(RIVER_COL + 0.5) / COLS, (Math.floor(ROWS / 2) + 0.5) / ROWS];
@@ -1576,6 +1621,8 @@ $('zoom-in').addEventListener('click', () => setTilePx(tilePx * 1.25));
 $('zoom-out').addEventListener('click', () => setTilePx(tilePx / 1.25));
 $('zoom-fit').addEventListener('click', fitMap);
 $('zoom-center').addEventListener('click', centerOnBridge);
+$('rotate-left').addEventListener('click', () => rotateMap(-1));
+$('rotate-right').addEventListener('click', () => rotateMap(1));
 $('quit').addEventListener('click', quit);
 $('dialog-cancel').addEventListener('click', () => $('dialog').close());
 document.addEventListener('keydown', (event) => {
@@ -1599,6 +1646,11 @@ document.addEventListener('keydown', (event) => {
   if (event.key.toLowerCase() === 'm' && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault();
     toggleMinimap();
+    return;
+  }
+  if ((event.key.toLowerCase() === 'q' || event.key.toLowerCase() === 'e') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault();
+    rotateMap(event.key.toLowerCase() === 'q' ? -1 : 1);
     return;
   }
   if (event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey && !event.altKey) {
