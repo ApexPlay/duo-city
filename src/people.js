@@ -164,6 +164,8 @@ export function createPeople(layer, roadIsClear) {
       return;
     }
     requestAnimationFrame(frame);
+    // About 30 updates a second is smooth enough for walkers this small, and halves the repainting.
+    if (now - lastFrame < 30) return;
     const seconds = Math.min((now - lastFrame) / 1000, 0.1);
     lastFrame = now;
     const { width, height } = size;
@@ -175,6 +177,7 @@ export function createPeople(layer, roadIsClear) {
         continue;
       }
       if (!walker.position) continue;
+      if (walker.element.hasAttribute('data-off')) continue; // Nobody can see them: they still walk, but are not redrawn.
       const { x, y } = toScreen(walker.position);
       walker.element.style.transform = `translate(${(x * width).toFixed(1)}px, ${(y * height).toFixed(1)}px)`;
       // In 2.5D, buildings further to the front cover people.

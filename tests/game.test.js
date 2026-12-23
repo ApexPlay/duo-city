@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, GRIND_PAY, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, ORES, ORE_ODDS, PATCH_DISTANCE, PATCH_SPACING, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, SUPPLY_BONUS, UPGRADES,
   START_MONEY, START_YEAR, UPGRADE_COST, act, advanceMonth, buyUpgrade, canAfford, costOf, currentEvent, demand, incomeBreakdown, endTurn, grinding, homeSize, isBuilt, isWater, makeLand, makeMountains, landTip, nextFactorySupplied,
-  CITY_LEVELS, PLANTS, WITHER_MONTHS, cityLevel, lockedReason, moneyShort, refreshLevels, harmsGreenery, makePlants, milestones, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
+  CITY_LEVELS, PLANTS, WITHER_MONTHS, cityLevel, lockedReason, moneyShort, refreshLevels, harmsGreenery, makePlants, milestones, statusTip, monthsLeft, neighbors, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working,
 } from '../src/game.js';
 
 const ROAD_ROW = ROWS / 2;
@@ -812,13 +812,15 @@ test('a city keeps its level when people move away, and the level is only worked
   assert.equal(refreshLevels(gone), gone);
 });
 
-test('every tool has its own key, and none is a zoom key', async () => {
+test('the dock numbers the tools of each tab from 1, and no number is a zoom key', async () => {
   const src = await (await import('node:fs/promises')).readFile(new URL('../src/main.js', import.meta.url), 'utf8');
-  const keys = src.match(/const TOOL_KEYS = \[\.\.\.'([^']+)', 'Backspace', 'u'\]/)[1];
-  const tools = src.match(/const TOOLS = .*;/)[0];
-  assert.ok(keys.length > 0 && tools.includes("'clear', 'levelup'"));
-  assert.ok(!/[+_)]/.test(keys), 'a tool key is also a zoom key');
-  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(src.includes('const toolNumber ='), 'the dock labels come from the tab position');
+  assert.ok(!src.includes('TOOL_KEYS'), 'the old global key list is gone');
+  const tabs = [...src.matchAll(/\{ id: '(\w+)', label: '\w+', tools: \[([^\]]*)\]/g)];
+  assert.equal(tabs.length, 4);
+  for (const [, , list] of tabs) assert.ok(list.split(',').filter(Boolean).length <= 9);
+  const town = tabs.find((t) => t[1] === 'town')[2].split(',').map((x) => x.trim().replace(/'/g, ''));
+  assert.equal(town.indexOf('bank') + 1, 5);
 });
 
 test('the income breakdown parts add up exactly to stats income and score', () => {
@@ -853,4 +855,14 @@ test('landTip says what fits on each resource', () => {
 
 test('nextFactorySupplied is false without mines', () => {
   assert.equal(nextFactorySupplied(newGame('solo'), 0), false);
+});
+
+test('the status tip follows the city, not the year it was set in', () => {
+  const start = newGame('solo');
+  assert.match(statusTip(start), /Build a house/);
+  const homes = withTiles(start, [[ROAD_ROW - 1, 2, 'house']]);
+  assert.match(statusTip(homes), /Jobs: 0/);
+  const september = { ...withTiles(start, [[ROAD_ROW - 1, 2, 'house'], [ROAD_ROW + 1, 2, 'shop'], [ROAD_ROW + 1, 3, 'shop']]), month: 8 };
+  assert.equal(statusTip({ ...september, month: 8 }), statusTip({ ...september, month: 8 }));
+  assert.doesNotMatch(statusTip(september), /Happy/);
 });

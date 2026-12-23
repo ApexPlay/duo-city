@@ -3,7 +3,7 @@
 
 import {
   BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST,
-  act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, unlockLevel, landTip, nextFactorySupplied,
+  act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, statusTip, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
   ISO, bridgeDeck, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
@@ -18,15 +18,19 @@ const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
 // Upgraded buildings have no button of their own: the Level Up tool makes them.
 const TOOLS = [...Object.keys(BUILDINGS).filter((id) => !BUILDINGS[id].from), 'clear', 'levelup'];
-const TOOL_KEYS = [...'1234567890-=[]', 'Backspace', 'u']; // The number row, then [ and ], in order, then U for Level Up.
+const EXTRA_KEYS = { u: 'levelup', Backspace: 'clear' }; // Level Up and Clear also keep their own keys.
 const TOOL_NAMES = { clear: 'Clear', levelup: 'Level Up' };
-const KEYCAPS = { Backspace: '⌫', u: 'U' };
 const TOOL_TABS = [
   { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank'] },
   { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel', 'levelup'] },
   { id: 'civic', label: 'Civic', tools: ['park', 'school', 'library', 'clinic', 'clear'] },
   { id: 'upgrades', label: 'Upgrades', tools: [] }, // Shows the skill tree instead.
 ];
+// A tool's number is its place in its tab, so the dock shows 1-5 (or 1-6) and the keys match it.
+const toolNumber = (id) => {
+  const tab = TOOL_TABS.find((t) => t.tools.includes(id));
+  return tab ? tab.tools.indexOf(id) + 1 : '';
+};
 const TAB_OF = Object.fromEntries(TOOL_TABS.flatMap((t) => t.tools.map((id) => [id, t.id])));
 const CAR_COLORS = ['#c0674a', '#8da586', '#6b7f9e', '#ece3c8', '#d3a24e']; // Terracotta, sage, slate, cream, ochre.
 const CAR_SPACE = 0.55; // Tiles to keep between people and the middle of a car. Fits a semi-truck.
@@ -62,6 +66,7 @@ const semis = new Map(); // Which spots in traffic hold a semi-truck right now.
 let traffic = []; // The trip of each car, in the order they are drawn.
 let barsHtml = '';
 let message = '';
+let idleMessage = ''; // The last status text nobody has replaced yet; it is refreshed each month.
 let paused = false; // The player pressed Pause.
 let held = true; // A new game waits for the first building (or Pause/Resume) before the timer runs.
 let monthMs = 0; // How much of the current month has gone by.
@@ -115,6 +120,14 @@ const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   $('map').append(tile);
   return tile;
 });
+// Steam, glints, trees, cars and walkers only animate where they can be seen. Hidden ones are paused with the
+// data-off attribute, which keeps the page from repainting hundreds of things nobody is looking at.
+const seen = 'IntersectionObserver' in window
+  ? new IntersectionObserver((entries) => {
+    entries.forEach(({ target, isIntersecting }) => target.toggleAttribute('data-off', !isIntersecting));
+  }, { root: $('map-frame'), rootMargin: '160px' })
+  : { observe() {}, unobserve() {} };
+tiles.forEach((tile) => seen.observe(tile));
 $('map').addEventListener('pointerleave', () => setHovered(null));
 // Inside the map, so that buildings in front can cover people in 2.5D.
 const peopleLayer = document.createElement('div');
@@ -122,6 +135,10 @@ peopleLayer.className = 'people-layer';
 peopleLayer.setAttribute('aria-hidden', 'true');
 $('map').append(peopleLayer);
 const people = createPeople(peopleLayer, roadIsClear);
+new MutationObserver((changes) => changes.forEach(({ addedNodes, removedNodes }) => {
+  addedNodes.forEach((node) => seen.observe(node));
+  removedNodes.forEach((node) => seen.unobserve(node));
+})).observe(peopleLayer, { childList: true });
 $('game').style.setProperty('--cols', COLS);
 $('game').style.setProperty('--rows', ROWS);
 
@@ -145,8 +162,8 @@ const toolButtons = TOOLS.map((id, i) => {
   button.type = 'button';
   button.className = 'tool';
   button.dataset.tool = id;
-  button.title = `${helpFor(id)} (key ${TOOL_KEYS[i] === 'u' ? 'U' : TOOL_KEYS[i]})`;
-  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${KEYCAPS[TOOL_KEYS[i]] ?? TOOL_KEYS[i]}</kbd>${picture(id)}<span>${name}</span><small>${id === 'clear' ? `$${CLEAR_COST} or $${MOUNTAINS.cost}` : `$${costOf(id)}`}</small>`;
+  button.title = `${helpFor(id)} (key ${toolNumber(id)})`;
+  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${toolNumber(id)}</kbd>${picture(id)}<span>${name}</span><small>${id === 'clear' ? `$${CLEAR_COST} or $${MOUNTAINS.cost}` : `$${costOf(id)}`}</small>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
   return button;
@@ -535,6 +552,7 @@ function nextMonth() {
     // so the months also pass in the cities it can go back to.
     history = history.map(advanceMonth);
     if (opened) message = opened;
+    else if (message === idleMessage || !message) message = idleMessage = statusTip(state);
     render();
     return;
   }
@@ -544,6 +562,7 @@ function nextMonth() {
     ? `${CITY_NAMES[state.current]}, your turn. You have ${BUILDS_PER_TURN} new builds.`
     : `Happy ${state.year}! You have ${BUILDS_PER_TURN} new builds.`;
   if (opened) message += ` ${opened}`;
+  idleMessage = message; // Replaced by a tip a month later, if nothing else has been said.
   if (state.over) {
     message = 'That was the last year. Everything is finished!';
     scoreHistory.forEach((arr, i) => arr.push(stats(state, i).score));
@@ -733,7 +752,8 @@ function renderCars() {
   if (view === 'iso') {
     const pct = (c, r) => {
       const p = isoPoint(c, r);
-      return [`${(p.x / ISO.viewW) * 100}%`, `${(p.y / ISO.viewH) * 100}%`];
+      // cqw (the map's width) lets the cars move with `translate`, which does not redo the page layout every frame.
+      return [`${(p.x / ISO.viewW) * 100}cqw`, `${(p.y / ISO.viewW) * 100}cqw`];
     };
     hRuns.forEach(([row, c0, c1]) => {
       const count = row === mainRow ? 4 : 1;
@@ -772,8 +792,8 @@ function renderCars() {
     hRuns.forEach(([row, c0, c1]) => {
       const startC = c0 === 0 ? -0.02 : c0 + 0.25;
       const endC = c1 === COLS - 1 ? COLS + 0.02 : c1 + 0.75;
-      const sPct = `${(startC / COLS) * 100}%`;
-      const ePct = `${(endC / COLS) * 100}%`;
+      const sPct = `${(startC / COLS) * 100}cqw`;
+      const ePct = `${(endC / COLS) * 100}cqw`;
       const span = Math.max(2, endC - startC);
       const count = row === mainRow ? Math.max(6, Math.round(span / 5.5)) : Math.max(1, Math.round(span / 10));
       for (let i = 0; i < count; i++) {
@@ -783,15 +803,15 @@ function renderCars() {
         const delay = -((i / count) * dur + row * 0.7);
         traffic.push({ row: row + (rev ? 0.38 : 0.62), from: rev ? endC : startC, to: rev ? startC : endC, seconds: dur });
         cars.push(
-          `<span ${vehicleAttrs(`row-${row}-${c0}-${i}`, 'car-h', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};top:${laneY}%;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-x ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
+          `<span ${vehicleAttrs(`row-${row}-${c0}-${i}`, 'car-h', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};--lane:${laneY}cqw;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-x ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
         );
       }
     });
     vRuns.forEach(([col, r0, r1]) => {
       const startR = r0 === 0 ? -0.02 : r0 + 0.25;
       const endR = r1 === ROWS - 1 ? ROWS + 0.02 : r1 + 0.75;
-      const sPct = `${(startR / ROWS) * 100}%`;
-      const ePct = `${(endR / ROWS) * 100}%`;
+      const sPct = `${(startR / ROWS) * 100}cqw`;
+      const ePct = `${(endR / ROWS) * 100}cqw`;
       const span = Math.max(2, endR - startR);
       const rev = col % 2 === 1;
       const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
@@ -799,11 +819,12 @@ function renderCars() {
       traffic.push({ col: col + (rev ? 0.38 : 0.62), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
       const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
       cars.push(
-        `<span ${vehicleAttrs(`col-${col}-${r0}`, 'car-v', rev ? 'top' : 'bottom')} style="--car-color:${color};left:${laneX}%;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-y ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
+        `<span ${vehicleAttrs(`col-${col}-${r0}`, 'car-v', rev ? 'top' : 'bottom')} style="--car-color:${color};--lane:${laneX}cqw;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-y ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
       );
     });
   }
   $('cars').innerHTML = cars.join('');
+  [...$('cars').children].forEach((car) => seen.observe(car));
 }
 
 // Whether someone can cross from a to b in this many seconds without a car coming by.
@@ -872,7 +893,7 @@ function render() {
       note.className = `state-note ${locked ? 'lock-note' : 'need-note'}`;
       note.textContent = locked ? `\u{1F512} Level ${unlockLevel(TOOLS[i])}` : `need $${short} more`;
     }
-    button.title = `${helpFor(TOOLS[i])}${locked ? ` (needs city level ${unlockLevel(TOOLS[i])})` : ''}${tooCostly ? ` (need $${short} more)` : ''} (key ${TOOL_KEYS[i] === 'u' ? 'U' : TOOL_KEYS[i]})`;
+    button.title = `${helpFor(TOOLS[i])}${locked ? ` (needs city level ${unlockLevel(TOOLS[i])})` : ''}${tooCostly ? ` (need $${short} more)` : ''} (key ${toolNumber(TOOLS[i])})`;
   });
   renderUpgrades();
   $('undo').disabled = !history.length;
@@ -1338,30 +1359,54 @@ function updateZoomButtons() {
   $('zoom-in').disabled = tilePx >= ZOOM_MAX;
 }
 
+let minimapBase = null;
+let minimapKey = [];
 function renderMinimap() {
   const card = $('minimap-card');
   if (!card || !minimapOpen || $('game').hidden) return;
   const canvas = $('minimap');
   const ctx = canvas.getContext('2d');
   const scale = canvas.width / COLS;
-  for (let i = 0; i < COLS * ROWS; i++) {
-    const col = i % COLS;
-    const row = Math.floor(i / COLS);
-    const tile = state.tiles[i];
-    let color = (row + col) % 2 === 0 ? '#8eb064' : '#85a75b';
-    if (isWater(i)) color = tile?.type === 'road' ? '#b8ad96' : '#5c9eba';
-    else if (tile) {
-      if (tile.type === 'road') color = '#b8ad96';
-      else if (tile.type === 'park') color = '#b3cf7f';
-      else color = tile.owner === 1 ? '#b84a2f' : '#3b638f';
-    } else if (state.mountains[i]) color = '#7d776f';
-    else if (state.land[i] === 'crops') color = '#e5be4f';
-    else if (state.land[i] === 'coal') color = '#3b3936';
-    else if (state.land[i] === 'iron') color = '#b86137';
-    else if (state.plants[i]) color = state.plants[i].kind === 'flowers' ? '#d9a4a8' : '#4b7f3e';
-    ctx.fillStyle = color;
-    ctx.fillRect(col * scale, row * scale, scale, scale);
+  // The terrain only changes when a tile, mountain or plant does, so it is painted once and copied.
+  const key = [state.tiles, state.mountains, state.plants, state.land];
+  if (!minimapBase || key.some((part, i) => part !== minimapKey[i])) {
+    minimapKey = key;
+    minimapBase ??= document.createElement('canvas');
+    minimapBase.width = canvas.width;
+    minimapBase.height = canvas.height;
+    const base = minimapBase.getContext('2d');
+    const owned = [[], []];
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const col = i % COLS;
+      const row = Math.floor(i / COLS);
+      const tile = state.tiles[i];
+      let color = (row + col) % 2 === 0 ? '#8eb064' : '#85a75b';
+      if (isWater(i)) color = tile?.type === 'road' ? '#b8ad96' : '#5c9eba';
+      else if (tile) {
+        if (tile.type === 'road') color = '#b8ad96';
+        else if (tile.type === 'park') color = '#b3cf7f';
+        else {
+          color = tile.owner === 1 ? '#b84a2f' : '#3b638f';
+          owned[tile.owner === 1 ? 1 : 0].push([col, row]);
+        }
+      } else if (state.mountains[i]) color = '#7d776f';
+      else if (state.land[i] === 'crops') color = '#e5be4f';
+      else if (state.land[i] === 'coal') color = '#3b3936';
+      else if (state.land[i] === 'iron') color = '#b86137';
+      else if (state.plants[i]) color = state.plants[i].kind === 'flowers' ? '#d9a4a8' : '#4b7f3e';
+      base.fillStyle = color;
+      base.fillRect(col * scale, row * scale, scale, scale);
+    }
+    // Player markers are drawn larger, with a white outline, so a rival's growth stands out from the green.
+    const grow = scale * 0.75;
+    base.fillStyle = '#fffdf6';
+    owned.forEach((list) => list.forEach(([col, row]) => base.fillRect(col * scale - grow - 1, row * scale - grow - 1, scale + grow * 2 + 2, scale + grow * 2 + 2)));
+    owned.forEach((list, player) => {
+      base.fillStyle = player === 1 ? '#b84a2f' : '#3b638f';
+      list.forEach(([col, row]) => base.fillRect(col * scale - grow, row * scale - grow, scale + grow * 2, scale + grow * 2));
+    });
   }
+  ctx.drawImage(minimapBase, 0, 0);
   const frame = $('map-frame');
   const wrap = frame.querySelector('.map-wrap');
   if (wrap && wrap.offsetWidth > 0 && wrap.offsetHeight > 0) {
@@ -1406,6 +1451,7 @@ function setTilePx(nextPx, keepCenter = true) {
   }
   tilePx = clamped;
   $('game').style.setProperty('--tile-px', `${tilePx}px`);
+  $('game').dataset.far = String(tilePx < 28); // Zoomed far out, the small details are not worth animating.
   sizeIso();
   if (keepCenter) {
     frame.scrollLeft = wrap.offsetLeft + cx * wrap.offsetWidth - frame.clientWidth / 2;
@@ -1592,7 +1638,8 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  const picked = TOOLS[TOOL_KEYS.indexOf(event.key.length === 1 ? event.key.toLowerCase() : event.key)];
+  const lower = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  const picked = EXTRA_KEYS[lower] ?? (/^[1-9]$/.test(lower) ? TOOL_TABS.find((t) => t.id === activeTab)?.tools[Number(lower) - 1] : undefined);
   if (picked) pickTool(picked);
 });
 setInterval(tick, TICK_MS);

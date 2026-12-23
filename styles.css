@@ -795,17 +795,19 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .semi.cab-left::after { right: 72%; border-right-width: 1.5px; }
 .semi.cab-bottom::after { top: 72%; border-top-width: 1.5px; }
 .semi.cab-top::after { bottom: 72%; border-bottom-width: 1.5px; }
+/* Cars move with translate (not left/top), so each frame skips layout. Positions are in cqw, the map's width. */
+.car { left: 0; top: 0; will-change: translate; }
 @keyframes drive-seg-x {
-  0% { left: var(--start); opacity: 0; }
+  0% { translate: var(--start) var(--lane); opacity: 0; }
   6% { opacity: 1; }
   94% { opacity: 1; }
-  100% { left: var(--end); opacity: 0; }
+  100% { translate: var(--end) var(--lane); opacity: 0; }
 }
 @keyframes drive-seg-y {
-  0% { top: var(--start); opacity: 0; }
+  0% { translate: var(--lane) var(--start); opacity: 0; }
   6% { opacity: 1; }
   94% { opacity: 1; }
-  100% { top: var(--end); opacity: 0; }
+  100% { translate: var(--lane) var(--end); opacity: 0; }
 }
 
 /* People on the sidewalks. The layer has no z-index, so each person can go behind buildings. */
@@ -832,9 +834,9 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .person { --person: max(6px, 1.5cqw); }
 [data-view="iso"] .person { --person: max(5.5px, 1.2cqw); }
 .leg, .bob { transform-box: fill-box; transform-origin: 50% 0; }
-.walking .bob { animation: bob 440ms ease-in-out infinite; }
+.walking .bob { animation: bob 440ms steps(2, jump-none) infinite; } /* a few poses, not 60 repaints a second */
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.7px); } }
-.walking .leg { animation: walk 440ms ease-in-out infinite alternate; }
+.walking .leg { animation: walk 440ms steps(3, jump-none) infinite alternate; }
 .walking .leg + .leg { animation-direction: alternate-reverse; }
 @keyframes walk {
   from { transform: rotate(-24deg); }
@@ -1197,10 +1199,10 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   border-radius: 3px;
 }
 @keyframes drive-iso {
-  from { left: var(--x0); top: var(--y0); opacity: 0; }
+  from { translate: var(--x0) var(--y0); opacity: 0; }
   4% { opacity: 1; }
   96% { opacity: 1; }
-  to { left: var(--x1); top: var(--y1); opacity: 0; }
+  to { translate: var(--x1) var(--y1); opacity: 0; }
 }
 
 /* The 64 by 64 diamond map is as big as the zoom says. JS sets --iso-w and --iso-h in pixels from the zoom. */
@@ -2236,3 +2238,11 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   font-size: .78rem; line-height: 1; background: color-mix(in srgb, var(--card-warm) 85%, transparent);
   border: 1.5px solid var(--line);
 }
+
+/* Ambient motion is paused where nobody can see it, and when zoomed far out. */
+.tile[data-off] *, .tile[data-off] *::before, .tile[data-off] *::after,
+.car[data-off], .car[data-off]::before, .person[data-off] *,
+.game[data-far="true"] .tile * {
+  animation-play-state: paused !important;
+}
+.game[data-far="true"] .tile .plants.sway { animation: none; }

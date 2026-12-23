@@ -596,6 +596,29 @@ export function problemWith(state, tool, index) {
   return null;
 }
 
+const SEASON_TIPS = [
+  'Winter: a quiet month. Plan roads for the spring.', 'Winter: save a little money for new homes.',
+  'Spring: the best time to start a new farm.', 'Spring: parks and trees look their best now.',
+  'Spring: shops do well when homes are close by.', 'Summer: warm days. Keep homes and jobs in balance.',
+  'Summer: a library or school helps your city grow.', 'Summer: wheat is almost ready for the windmill.',
+  'Autumn: harvest time. Farms and windmills pay well.', 'Autumn: Level Up a house to fit more people.',
+  'Autumn: check that every home has a job nearby.', 'Winter is coming: spend your builds before the year ends.',
+];
+
+// A short, current hint for the status line, picked from the city's state: jobs first, then the next level, then the season.
+// Pure, so the same state always gives the same words.
+export function statusTip(state, player = state.current) {
+  const { people, jobs } = stats(state, player);
+  const level = cityLevel(state, player);
+  if (people > 0 && jobs === 0) return 'Jobs: 0. Homes need work nearby. Build a shop, farm or factory.';
+  if (people > 0 && people > jobs + 4) return `${people - jobs} people have no job. A shop, farm or factory by the road gives them work.`;
+  if (level < CITY_LEVELS.length && people >= CITY_LEVELS[level] - 5) {
+    return `Only ${CITY_LEVELS[level] - people} more people to reach city level ${level + 1}!`;
+  }
+  if (people === 0) return 'Build a house beside the road to start your city.';
+  return SEASON_TIPS[state.month % MONTHS.length];
+}
+
 // Fun town-newspaper milestones unlocked by a player's city.
 export function milestones(state, player) {
   const { people } = stats(state, player);

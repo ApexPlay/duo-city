@@ -544,6 +544,7 @@ export function waterPicture(index = 0) {
     <rect width="40" height="40" fill="var(--river-bank, #87a368)"/>
     <path fill="none" stroke="#d6c59f" stroke-width="10" stroke-linecap="round" d="${edge(5)} ${edge(35)}"/>
     <path fill="none" stroke="#d6c59f" stroke-width="13" stroke-linecap="round" opacity=".35" d="${edge(5)} ${edge(35)}"/>
+    <path fill="none" stroke="#d6c59f" stroke-width="17" stroke-linecap="round" opacity=".14" d="${edge(5)} ${edge(35)}"/>
     <path fill="var(--river-edge, #5d90ae)" d="${edge(5)}H35${back(35)}"/>
     <path fill="var(--river-fill, #6fa3c2)" d="${edge(8)}H32${back(32)}"/>
     <circle cx="${2.6 + (bend > 0 ? .5 : 0)}" cy="${8 + shift}" r="1.1" fill="#b9ab8a"/>
@@ -1171,9 +1172,10 @@ export function waterIso(index = 0) {
   const shape = (points, fill, grow = 1.4) => `<polygon points="${points}" fill="${fill}" stroke="${fill}" stroke-width="${grow}" stroke-linejoin="round"/>`;
   return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
     ${shape('50,0 100,25 50,50 0,25', 'var(--river-bank, #87a368)', 0)}
-    ${shape('55,1.5 97,22.5 45,48.5 3,27.5', '#d6c59f')}
-    ${shape('55,2.5 95,22.5 45,47.5 5,27.5', 'var(--river-edge, #5d90ae)')}
-    ${shape('59,4.5 91,20.5 41,45.5 9,29.5', 'var(--river-fill, #6fa3c2)')}
+    <g opacity=".28">${shape('55,.8 97.5,22 45,49.2 2.5,28', '#d6c59f', 4.4)}</g>
+    ${shape('55,2.7 95.8,23 45,47.3 4.2,27', '#d6c59f', 3.4)}
+    ${shape('55,3.7 93.8,23 45,46.3 6.2,27', 'var(--river-edge, #5d90ae)', 3)}
+    ${shape('59,5.5 90,21 41,44.5 10,29', 'var(--river-fill, #6fa3c2)', 2.2)}
     <path class="pond-glint" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4 3" fill="none"
       d="M${52 + shift} 16c3-1.2 6-1.2 9 0M${30 + shift} 31c3-1.2 6-1.2 9 0"/>
   </svg>`;
