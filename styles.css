@@ -2279,3 +2279,14 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 /* Nudge the numbers up and in, away from the road corner. */
 .tile b { bottom: 7px; right: 4px; }
 [data-view="iso"] .tile b { bottom: 30%; right: 14%; }
+
+/* Game speed control (1x / 2x / 3x) next to Pause */
+.speed { display: inline-flex; margin-left: auto; border: 1px solid #8d928a; border-radius: .5rem; overflow: hidden; }
+.speed button {
+  font: inherit; font-size: .8rem; font-weight: 700; min-width: 2.2rem; min-height: 1.7rem; padding: .15rem .45rem;
+  background: #fff; color: #2b2e29; border: 0; border-left: 1px solid #c3c6bf; cursor: pointer;
+}
+.speed button:first-child { border-left: 0; }
+.speed button[aria-checked="true"] { background: #2b2e29; color: #fff; }
+.speed button:focus-visible { outline: 3px solid var(--city, #3f9c54); outline-offset: -3px; }
+@media (max-width: 859px) { .speed button { min-height: 2.75rem; min-width: 2.75rem; } .clock-row { flex-wrap: wrap; } }
