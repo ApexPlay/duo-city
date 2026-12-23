@@ -480,7 +480,7 @@ button:disabled { cursor: default; opacity: .5; }
   overflow: hidden;
   background: var(--card);
   color: var(--ink);
-  font-size: .62rem;
+  font-size: .66rem;
   font-weight: 800;
   line-height: calc(.8rem - 2px);
   text-align: center;
@@ -747,7 +747,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .cars-layer { z-index: 4; }
 .cloud-layer {
   z-index: 5;
-  background: radial-gradient(ellipse 26% 18% at 20% 30%, rgb(255 255 255 / .12), transparent 70%);
+  background: radial-gradient(ellipse 26% 18% at 20% 30%, rgb(40 55 30 / .13), transparent 70%);
   animation: cloud-shadow 26s linear infinite;
 }
 .pops-layer { z-index: 6; }
@@ -946,6 +946,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   }
   .cloud-layer, .car, .people-layer { display: none; }
 }
+[data-theme="night"] .cloud-layer { display: none; }
 
 /* On phones the date and season go on their own line, so the bar fits the screen. */
 @media (max-width: 34rem) {
@@ -1427,7 +1428,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   top: 2px;
   left: 3px;
   font-family: inherit;
-  font-size: .62rem;
+  font-size: .66rem;
   font-weight: 700;
   line-height: 1;
   padding: 1px 3px;
@@ -1863,7 +1864,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   flex-wrap: wrap;
   justify-content: space-between;
   gap: .15rem .3rem;
-  font-size: .62rem;
+  font-size: .66rem;
   font-weight: 700;
   color: var(--soft);
   padding: 0 .1rem;
@@ -2217,3 +2218,43 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 
 /* Scenery beside a road stays small, so no tree or rock canopy covers the road behind it. */
 .tile.shy .plants, .tile.shy .props { transform: scale(.6); transform-origin: 50% 100%; }
+
+/* Lighter HUD chrome: see-through cards and a slimmer dock so more map shows */
+.game > .bar,
+.game > .players .player,
+.game > .news,
+.game > .panel {
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  backdrop-filter: blur(10px) saturate(1.1);
+  border-color: color-mix(in srgb, var(--line) 55%, transparent);
+  box-shadow: 0 2px 8px rgb(30 38 34 / .12);
+}
+.game > .panel { padding: .3rem .7rem calc(.32rem + env(safe-area-inset-bottom, 0px)); max-height: 30dvh; }
+@media (min-width: 860px) { .game > .panel { gap: .18rem .7rem; } }
+.demand-help {
+  grid-column: auto; justify-self: end; width: 1.35rem; height: 1.35rem; border-radius: 50%;
+  display: inline-grid; place-items: center; text-align: center; text-decoration: none;
+  font-size: .78rem; line-height: 1; background: color-mix(in srgb, var(--card-warm) 85%, transparent);
+  border: 1.5px solid var(--line);
+}
+
+/* Quieter map numbers: small and soft until the tile is hovered, focused or selected. */
+.tile b, [data-view="iso"] .tile b {
+  font-size: .66rem;
+  min-width: 1.2em;
+  padding: 0 .2em;
+  border-width: 1px;
+  opacity: .62;
+  transition: opacity 120ms ease;
+}
+[data-view="iso"] .tile b { font-size: .66rem; }
+.tile:hover b, .tile:focus-visible b, .tile:focus-within b, .tile.selected b, .tile[aria-pressed="true"] b { opacity: 1; }
+
+/* Upgrades that are not in the game yet */
+.upgrade-list li.upgrade-soon { opacity: .5; }
+.upgrade-list li.upgrade-soon .upgrade { border-style: dashed; border-color: var(--line-dark); background: #e6e6e2; box-shadow: none; cursor: default; }
+.upgrade-list li.upgrade-soon svg { filter: grayscale(1); opacity: .5; }
+
+/* Nudge the numbers up and in, away from the road corner. */
+.tile b { bottom: 7px; right: 4px; }
+[data-view="iso"] .tile b { bottom: 30%; right: 14%; }

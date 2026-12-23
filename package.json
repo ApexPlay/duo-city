@@ -1,6 +1,6 @@
 {
   "name": "metrocity",
-  "version": "1.17.3",
+  "version": "1.17.7",
   "description": "A small, family-friendly city building game for 1 or 2 players.",
   "private": true,
   "type": "module",
