@@ -2238,6 +2238,27 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   border: 1.5px solid var(--line);
 }
 
+/* ===== Seasons and construction sites (static, no per-tile animation) ===== */
+/* A building going up: bare earth underneath, a stronger plan, scaffolding on top. */
+.tile .site > span { position: absolute; inset: 0; }
+.tile .site svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tile .plan { opacity: .42; }
+.tile .rising svg { filter: saturate(.7) brightness(.97); }
+.tile .scaffold { opacity: .92; }
+[data-theme="night"] .tile .scaffold svg { filter: brightness(.8); }
+
+/* Season tint over the whole map layer: one soft wash, never a filter, so it stays cheap. */
+.map-wrap::before { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 800ms ease; }
+[data-season="winter"] .map-wrap::before { opacity: 1; background: linear-gradient(180deg, rgb(205 225 245 / .30), rgb(170 200 232 / .22)); }
+[data-season="autumn"] .map-wrap::before { opacity: 1; background: linear-gradient(180deg, rgb(235 150 60 / .16), rgb(214 120 40 / .12)); }
+[data-view="iso"] .map-wrap::before { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); inset: 0; }
+/* Ground-level decorations inside the meadow pictures: snow patches in winter, fallen leaves in autumn. */
+:root { --fall-opacity: 0; }
+[data-season="autumn"] { --fall-opacity: .95; }
+.props .snowpatch { opacity: calc(var(--snow-opacity) * .9); transition: opacity 600ms ease; }
+.props .fallen { opacity: var(--fall-opacity); transition: opacity 600ms ease; }
+[data-season="winter"] { --grass: #cfdcdc; --grass-alt: #c6d5d6; }
+
 /* Quieter map numbers: small and soft until the tile is hovered, focused or selected. */
 .tile b, [data-view="iso"] .tile b {
   font-size: .66rem;

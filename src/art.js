@@ -80,6 +80,13 @@ function windmill() {
     <path fill="var(--leaf-mid, #539547)" stroke="${INK}" stroke-width="1" d="M2.6 33.4a2.4 2.4 0 0 1 4.6 0z"/>`;
 }
 
+// A stone ledge where the bank meets the stream, and a short wooden pier with posts under the wheel.
+const pier = () => `<g>
+    ${[23, 30.4, 37.4].map((x) => `<path d="M${x} 34.6v4" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/><path d="M${x} 34.6v4" stroke="#7a5030" stroke-width="1.1" stroke-linecap="round"/>`).join('')}
+    ${rc(21.4, 33.1, 17.6, 1.9, WOOD, 1)}<path fill="none" stroke="${INK}" stroke-opacity=".45" stroke-width=".5" d="M26 33.1v1.9M31 33.1v1.9M35 33.1v1.9"/>
+    ${rc(15.2, 33.4, 7, 3.6, '#a99f8c', 1.1)}<path fill="none" stroke="#6f6658" stroke-width=".5" d="M15.2 35.2h7M18.6 33.4v1.8M20.4 35.2V37"/>
+  </g>`;
+
 // Mill house with its wheel in a stream on the right. CSS mirrors it when the river is on the left.
 function waterwheel() {
   const spokes = [0, 45, 90, 135].map((turn) => `<path transform="rotate(${turn} 28 23)" d="M28 14.4v17.2"/>`).join('');
@@ -93,6 +100,7 @@ function waterwheel() {
     ${door(9.2, 26, 4.2, 8, '#7d4f2d')}
     <path fill="var(--river-edge, #569ab8)" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round" d="M17 33.2h23v5.8H20a3 3 0 0 1-3-3z"/>
     <path fill="var(--river-fill, #70b2ce)" d="M19.6 34.4h20.4v3.6H21.6a2 2 0 0 1-2-2z"/>
+    ${pier()}
     ${rc(21.6, 31, 12.8, 2.4, '#8f8675', 1.1)}
     <g class="wheel">
       <g fill="${WOOD}">${paddles}</g>
@@ -178,6 +186,7 @@ function hydroplant() {
     ${rc(16, 26.4, 6.4, 2.6, '#9aa3ac', 1)}
     <path fill="var(--river-edge, #59b2d4)" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round" d="M17.5 33.2h22.5v5.8H20.5a3 3 0 0 1-3-3z"/>
     <path fill="var(--river-fill, #70c7e6)" d="M20 34.4h20v3.6H22a2 2 0 0 1-2-2z"/>
+    ${pier()}
     <g class="wheel">
       <g fill="#4f7f9c">${paddles}</g>
       <circle cx="28" cy="23" r="9.6" fill="none" stroke="${INK}" stroke-width="3.2"/>
@@ -890,18 +899,27 @@ const PATCHES_OF = [
   [['sheep', 44, 56], ['sheep', 74, 84], ['tuft', 20, 40], ['tuft', 82, 46], ['flower', 24, 84], ['flower', 60, 34]],
 ];
 
-// Props for tiles with nothing on them: most get something small, so no stretch of grass looks bare.
+// Props for tiles with nothing on them. A smooth seeded field makes loose clumps with open meadow between them,
+// and a second field decides what each clump is made of (flowers, rocks, mushrooms or bushes).
 const EMPTY_SPOTS = [[24, 38], [52, 34], [78, 42], [34, 62], [62, 58], [22, 84], [50, 80], [80, 86], [40, 92], [70, 70]];
-const EMPTY_KINDS = ['flower', 'flower', 'tuft', 'tuft', 'bush', 'bush', 'rock', 'rock', 'mushroom', 'flower'];
+const CLUMPS = [['flower', 'flower', 'tuft', 'flower', 'tuft'], ['rock', 'rock', 'tuft', 'bush', 'rock'], ['mushroom', 'mushroom', 'tuft', 'flower', 'mushroom'], ['bush', 'bush', 'flower', 'tuft', 'bush']];
+function field(col, row, seed, size) {
+  const x = col / size, y = row / size, ix = Math.floor(x), iy = Math.floor(y);
+  const sx = (x - ix) ** 2 * (3 - 2 * (x - ix)), sy = (y - iy) ** 2 * (3 - 2 * (y - iy));
+  const top = rand(ix, iy, seed) * (1 - sx) + rand(ix + 1, iy, seed) * sx;
+  const bottom = rand(ix, iy + 1, seed) * (1 - sx) + rand(ix + 1, iy + 1, seed) * sx;
+  return top * (1 - sy) + bottom * sy;
+}
 function emptyProps(index) {
-  const roll = rand(index, 40, 1);
-  if (roll < .5) return [];
-  const count = roll > .96 ? 3 : roll > .8 ? 2 : 1;
+  const col = index % COLS, row = Math.floor(index / COLS);
+  const dense = (field(col, row, 91, 5) - .5) * 2 + (rand(index, 40, 1) - .5) * .5;
+  if (dense < .16 || rand(index, 40, 2) > .35 + dense) return [];
+  const count = dense > .6 && rand(index, 40, 3) > .5 ? 2 : 1;
+  const kinds = CLUMPS[Math.min(3, Math.floor(field(col, row, 92, 7) * 4))];
   const out = [];
   for (let k = 0; k < count; k++) {
-    const at = Math.floor(rand(index, 41, k) * EMPTY_SPOTS.length);
-    const [x, y] = EMPTY_SPOTS[at];
-    out.push([EMPTY_KINDS[Math.floor(rand(index, 42, k) * EMPTY_KINDS.length)], x + (rand(index, 43, k) - .5) * 8, y]);
+    const [x, y] = EMPTY_SPOTS[Math.floor(rand(index, 41, k) * EMPTY_SPOTS.length)];
+    out.push([kinds[Math.floor(rand(index, 42, k) * kinds.length)], x + (rand(index, 43, k) - .5) * 8, y]);
   }
   return out;
 }
@@ -961,19 +979,30 @@ export function plantsIso(kind, index) {
   return once(`pi|${kind}|${index}`, () => plantsSvg('0 -50 100 100', kind, plantShapes(kind, index, isoPlace)));
 }
 
+// Winter snow patches and autumn leaf piles lie flat on the ground. Their opacity comes from season variables
+// (--snow-opacity, --fall-opacity), so a season change is only a style change.
+function groundPatches(index, place) {
+  const roll = rand(index, 50, 1);
+  if (roll > .16) return '';
+  const [x, y] = place(26 + rand(index, 51, 1) * 48, 30 + rand(index, 51, 2) * 56);
+  if (roll < .09) return `<ellipse class="snowpatch" cx="${f(x)}" cy="${f(y)}" rx="${f(9 + rand(index, 52, 1) * 6)}" ry="${f(4 + rand(index, 52, 2) * 3)}" fill="#f4f9fc" stroke="#cfe0e8" stroke-width="1"/>`;
+  const dot = (dx, dy, c) => `<ellipse cx="${f(x + dx)}" cy="${f(y + dy)}" rx="2.4" ry="1.4" fill="${c}"/>`;
+  return `<g class="fallen">${dot(-4, 0, '#cf7230')}${dot(1, -1.4, '#a64a26')}${dot(5, 1, '#e8a743')}${dot(-1, 2, '#e8a743')}</g>`;
+}
+
 // Small bushes, rocks, flowers and mushrooms on empty land, the same every time.
+function meadowSvg(box, index, place) {
+  const list = emptyProps(index);
+  const body = groundPatches(index, place) + (list.length ? propShapes(list, index, place) : '');
+  return body ? plantsSvg(box, 'meadow', body) : '';
+}
+
 export function meadow(index) {
-  return once(`m|${index}`, () => {
-    const list = emptyProps(index);
-    return list.length ? plantsSvg('0 0 100 100', 'meadow', propShapes(list, index, flatPlace)) : '';
-  });
+  return once(`m|${index}`, () => meadowSvg('0 0 100 100', index, flatPlace));
 }
 
 export function meadowIso(index) {
-  return once(`mi|${index}`, () => {
-    const list = emptyProps(index);
-    return list.length ? plantsSvg('0 -50 100 100', 'meadow', propShapes(list, index, isoPlace)) : '';
-  });
+  return once(`mi|${index}`, () => meadowSvg('0 -50 100 100', index, isoPlace));
 }
 
 // Illustrated miniature scene for the menu screen using our own building art.
