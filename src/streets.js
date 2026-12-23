@@ -69,10 +69,10 @@ function entrances(state, index, sidewalk, asSight) {
     // Doors at the back of a building are hidden behind it in 2.5D, so keep the depth of the road.
     const depth = (road % COLS) + Math.floor(road / COLS);
     const path = [curb, inside];
-    if (!asSight) inside.depth = depth;
+    if (!asSight) Object.assign(inside, { depth, road });
     else if (side === 0 && spot.x < 0.5) {
       // This way to the front leads behind a water wheel's house.
-      curb.depth = depth;
+      Object.assign(curb, { depth, road });
       path.splice(1, 0, { col: curb.col, row: row + 0.78 });
     }
     const facing = opposite(side);

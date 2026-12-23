@@ -3,6 +3,7 @@
 
 import { COLS, ROWS, working } from './game.js';
 import { ISO, isoPoint } from './art.js';
+import { rotatePoint } from './rotate.js';
 import { commutesCached, route, sightsNearCached } from './streets.js';
 
 const MAX_PEOPLE = 60; // Keeps big cities smooth on phones.
@@ -58,6 +59,7 @@ export function createPeople(layer, roadIsClear) {
   const walkers = new Map();
   let state = null;
   let view = 'flat';
+  let turn = 0; // Quarter turns of the 2.5D map, see rotate.js.
   let lastFrame = 0;
   let running = false;
   // The layer's size, kept up to date by the browser: reading clientWidth every frame forces a layout.
@@ -122,7 +124,8 @@ export function createPeople(layer, roadIsClear) {
 
   const toScreen = ({ col, row }) => {
     if (view !== 'iso') return { x: col / COLS, y: row / ROWS };
-    const point = isoPoint(col, row);
+    const [rx, ry] = rotatePoint(col, row, turn, COLS);
+    const point = isoPoint(rx, ry);
     return { x: point.x / ISO.viewW, y: point.y / ISO.viewH };
   };
 
@@ -179,8 +182,11 @@ export function createPeople(layer, roadIsClear) {
       walker.element.style.transform = `translate(${(x * width).toFixed(1)}px, ${(y * height).toFixed(1)}px)`;
       // In 2.5D, buildings further to the front cover people.
       const { points, step, position } = walker;
-      const depth = points[step]?.depth ?? points[step - 1]?.depth ?? Math.floor(position.col) + Math.floor(position.row);
-      const z = view === 'iso' ? depth + 2 : 3;
+      const spot = points[step]?.road ?? points[step - 1]?.road;
+      const [dx, dy] = spot === undefined
+        ? rotatePoint(Math.floor(position.col) + 0.5, Math.floor(position.row) + 0.5, turn, COLS)
+        : rotatePoint((spot % COLS) + 0.5, Math.floor(spot / COLS) + 0.5, turn, COLS);
+      const z = view === 'iso' ? Math.floor(dx) + Math.floor(dy) + 2 : 3;
       if (walker.z !== z) {
         walker.z = z;
         walker.element.style.zIndex = z;
@@ -194,9 +200,10 @@ export function createPeople(layer, roadIsClear) {
   }
 
   // Call after every change to the city. People who are out finish their walk if they still can.
-  function sync(nextState, nextView) {
+  function sync(nextState, nextView, nextTurn = 0) {
     state = nextState;
     view = nextView;
+    turn = nextTurn;
     const wanted = new Map([...commutesCached(state)]
       .sort((a, b) => a.nth - b.nth) // Someone from every walk first, if there are too many people.
       .slice(0, MAX_PEOPLE)

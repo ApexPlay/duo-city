@@ -1173,23 +1173,26 @@ function roadIso(links) {
 
 // A bridge in the isometric view: stone sides with arch shadows under the road, and low railings with posts on top.
 // The deck runs left-right (NW-SE) across the river, so the railings follow that diagonal.
+// With the links up and down instead (the map turned a quarter), the deck runs the other way, NE-SW.
 export function bridgeIso(links = [false, true, false, true]) {
+  const turned = (links[0] || links[2]) && !links[1] && !links[3];
+  const flip = (svg) => (turned ? svg.replace(/(<svg[^>]*>)([\s\S]*)<\/svg>/, '$1<g transform="matrix(-1 0 0 1 100 0)">$2</g></svg>') : svg);
   const rail = 'M25 12.5L75 37.5';
   const sides = [-12.5, 12.5].map((dy) => `M25 ${12.5 + dy}L75 ${37.5 + dy}`).join('');
   return {
-    under: `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
+    under: flip(`<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
       <path fill="none" stroke="#1e3c4c" stroke-width="26" stroke-linecap="butt" opacity=".22" transform="translate(-3 12)" d="${rail}"/>
       <path fill="none" stroke="${INK}" stroke-width="27" stroke-linecap="butt" transform="translate(0 4)" d="${rail}"/>
       <path fill="none" stroke="#9c9480" stroke-width="24.4" stroke-linecap="butt" transform="translate(0 3.4)" d="${rail}"/>
       <path fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".45" d="M30 44q3-1.5 6 0t6 0M52 46q3-1.5 6 0t6 0M20 36q3-1.5 6 0t6 0M60 30q3-1.5 5 0t5 0"/>
       <path fill="none" stroke="#5f6b72" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 14" transform="translate(-4 14.2)" opacity=".7" d="${rail}"/>
-    </svg>`,
-    over: `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
+    </svg>`),
+    over: flip(`<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
       <path fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round" d="${sides}"/>
       <path fill="none" stroke="#e5d9be" stroke-width="1.7" stroke-linecap="round" d="${sides}"/>
       <path fill="none" stroke="${INK}" stroke-width="5" stroke-dasharray="3 10.6" d="${sides}"/>
       <path fill="none" stroke="#cdbf9f" stroke-width="3.2" stroke-dasharray="3 10.6" d="${sides}"/>
-    </svg>`,
+    </svg>`),
   };
 }
 

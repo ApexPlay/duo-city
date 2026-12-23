@@ -2434,3 +2434,7 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
   .primary.ready-pulse { animation: none; }
 }
 /* ===== End button polish ===== */
+
+/* Rotate map buttons (2.5D only; the group is hidden in the flat view) */
+.rotate-controls[hidden] { display: none !important; }
+.rotate-controls button { font-size: 1rem; line-height: 1; min-width: 30px; }
