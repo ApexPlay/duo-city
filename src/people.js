@@ -1,21 +1,31 @@
 // Draws people walking between home and work. Each one goes to work, clocks out, sometimes stops
 // to admire a sight, and goes home again. Just for show: the rules know nothing about them.
+//
+// Everybody is drawn on ONE canvas that sits over the map, instead of one animated element each: moving
+// 60 small elements made the browser repaint the map under them 30 times a second. Each pawn is drawn
+// once per look and pose into a small picture and stamped onto the canvas. In 2.5D a nearer building
+// covers a person behind it: the person is drawn on a scratch canvas, the shapes of the buildings in
+// front are rubbed out of it (see occluders), and the rest is laid on the map.
 
 import { COLS, ROWS, working } from './game.js';
 import { ISO, isoPoint } from './art.js';
-import { rotatePoint } from './rotate.js';
+import { rotatePoint, unrotateCell } from './rotate.js';
 import { commutesCached, route, sightsNearCached } from './streets.js';
 
 const MAX_PEOPLE = 60; // Keeps big cities smooth on phones.
 const SIGHT_CHANCE = 0.5;
 const WALK_SPEED = 0.55; // Tiles a second.
 const CROSS_SPEED = 0.95;
+const FADE = 0.26; // Seconds to fade in or out at a door.
+const STEP_MS = 220; // How long one pose of the walk lasts.
 // Muted storybook outfits: coat, scarf, hat. The coat and hat are picked from the person's key.
 const COATS = ['#c0674a', '#8da586', '#6b7f9e', '#e6d9b8', '#b8893f', '#7d5a6b'];
 const SCARVES = ['#8da586', '#e6d9b8', '#c0674a', '#6b7f9e'];
 const HATS = ['#2f3d5c', '#5a3b2e', '#3f4a3a', '#2f3d5c'];
+const HAIRS = ['#3a2a1e', '#7a4a26', '#d9b25f', '#1f1d1c'];
 const SKINS = ['#f3cfae', '#d9a273', '#a86f45', '#6f4629'];
 const INK = '#2a2b2e';
+const PAWN = { width: 14, height: 22, pad: 2 }; // A pawn is drawn in 14 x 22 units, with room round it for outlines.
 
 const between = (low, high) => low + Math.random() * (high - low);
 const oneOf = (list) => list[Math.floor(Math.random() * list.length)];
@@ -27,55 +37,181 @@ function hash(text) {
   return h >>> 0;
 }
 
-// Chunky pawn: round head, wide coat, stubby legs, ink outline of constant 1px, small oval shadow.
-function drawPerson(key) {
+// What a person wears, picked from their key: the same key always gives the same look.
+export function personLook(key) {
   const h = hash(key);
   const pick = (list, shift) => list[(h >>> shift) % list.length];
   const coat = pick(COATS, 0);
-  const apron = coat === '#e6d9b8' ? '' : (h >>> 9) % 4 === 0 ? '<path d="M4.6 12.4h4.8l.5 5.2H4.1z" fill="#f1e8d0" stroke="#2a2b2e" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>' : '';
-  const hat = (h >>> 12) % 3 === 0
-    ? `<path d="M3 4.6a4 3.6 0 0 1 8 0z" fill="${pick(HATS, 15)}" stroke="${INK}" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
-    : `<path d="M3.1 4.7a3.9 3.9 0 0 1 7.8 0c-1.6-1-4.6-1.4-7.8 0z" fill="${pick(['#3a2a1e', '#7a4a26', '#d9b25f', '#1f1d1c'], 18)}"/>`;
-  const element = document.createElement('span');
-  element.className = 'person inside';
-  element.innerHTML = `<svg viewBox="0 0 14 22">
-    <ellipse cx="7" cy="21" rx="5" ry="1.4" fill="rgba(30,35,30,.25)"/>
-    <g class="bob">
-      <path class="leg" stroke="${INK}" stroke-width="3" stroke-linecap="round" d="M5.2 17.6v2.2"/>
-      <path class="leg" stroke="#4a4540" stroke-width="3" stroke-linecap="round" d="M8.8 17.6v2.2"/>
-      <path d="M4.3 9.6h5.4c1.7 0 2.6 1.6 2.9 4l.4 4.2H1l.4-4.2c.3-2.400 1.200-4 2.900-4z" fill="${coat}" stroke="${INK}" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-      ${apron}
-      <path d="M3.9 9.2c1.800 1.100 4.400 1.100 6.200 0v1.800c-1.800 1-4.400 1-6.200 0z" fill="${pick(SCARVES, 5)}" stroke="${INK}" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-      <circle cx="7" cy="5.2" r="4" fill="${pick(SKINS, 21)}" stroke="${INK}" stroke-width="1" vector-effect="non-scaling-stroke"/>
-      ${hat}
-      <circle cx="8.700" cy="5.800" r=".55" fill="${INK}"/>
-    </g>
-  </svg>`;
-  return element;
+  return {
+    id: `${h}`,
+    coat,
+    apron: coat !== '#e6d9b8' && (h >>> 9) % 4 === 0,
+    scarf: pick(SCARVES, 5),
+    skin: pick(SKINS, 21),
+    cap: (h >>> 12) % 3 === 0 ? pick(HATS, 15) : null, // A hat, or else just hair.
+    hair: pick(HAIRS, 18),
+    phase: (h >>> 3) % 880, // So people do not all swing their legs together (milliseconds).
+  };
+}
+
+// The pose of the walk at a time: 0 to 3 while walking, 4 when standing still.
+export function poseAt(moving, time, phase = 0) {
+  if (!moving) return 4;
+  return Math.floor((time + phase) / STEP_MS) % 4;
+}
+
+// Leg swing (degrees) and bob (picture units) for each pose.
+const POSES = [
+  { swing: -24, bob: 0 },
+  { swing: 0, bob: -0.7 },
+  { swing: 24, bob: 0 },
+  { swing: 0, bob: -0.7 },
+  { swing: 0, bob: 0 },
+];
+
+// The pawn's shapes, made on first use (Path2D only exists in a browser).
+let shapes = null;
+const shapesOf = () => shapes ??= {
+  body: new Path2D('M4.3 9.6h5.4c1.7 0 2.6 1.6 2.9 4l.4 4.2H1l.4-4.2c.3-2.4 1.2-4 2.9-4z'),
+  apron: new Path2D('M4.6 12.4h4.8l.5 5.2H4.1z'),
+  scarf: new Path2D('M3.9 9.2c1.8 1.1 4.4 1.1 6.2 0v1.8c-1.8 1-4.4 1-6.2 0z'),
+  cap: new Path2D('M3 4.6a4 3.6 0 0 1 8 0z'),
+  hair: new Path2D('M3.1 4.7a3.9 3.9 0 0 1 7.8 0c-1.6-1-4.6-1.4-7.8 0z'),
+};
+
+// Draws one pose: chunky pawn with round head, wide coat, stubby legs, ink outline of constant width, and a small
+// oval shadow. One picture unit is `unit` pixels, and `line` is the outline width in units.
+function paintPawn(ctx, look, pose, unit, line) {
+  const { swing, bob } = POSES[pose];
+  const s = shapesOf();
+  ctx.save();
+  ctx.setTransform(unit, 0, 0, unit, PAWN.pad * unit, PAWN.pad * unit);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.fillStyle = 'rgba(30,35,30,.25)';
+  ctx.beginPath();
+  ctx.ellipse(7, 21, 5, 1.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.translate(0, bob);
+  ctx.lineWidth = 3;
+  [[5.2, INK, swing], [8.8, '#4a4540', -swing]].forEach(([x, color, angle]) => {
+    ctx.save();
+    ctx.translate(x, 17.6);
+    ctx.rotate((angle * Math.PI) / 180);
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 2.2);
+    ctx.stroke();
+    ctx.restore();
+  });
+  ctx.lineWidth = line;
+  ctx.strokeStyle = INK;
+  const solid = (path, fill) => {
+    ctx.fillStyle = fill;
+    ctx.fill(path);
+    ctx.stroke(path);
+  };
+  solid(s.body, look.coat);
+  if (look.apron) solid(s.apron, '#f1e8d0');
+  solid(s.scarf, look.scarf);
+  ctx.fillStyle = look.skin;
+  ctx.beginPath();
+  ctx.arc(7, 5.2, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  if (look.cap) solid(s.cap, look.cap);
+  else {
+    ctx.fillStyle = look.hair;
+    ctx.fill(s.hair);
+  }
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(8.7, 5.8, 0.55, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// Where a tile's upright picture (building, trees) is drawn in 2.5D, in the map's own units. A tile at (col, row)
+// on the turned map has its top corner at isoPoint(col, row); the picture is square, 78% as wide as the tile,
+// centred on it, and sits 24% of the tile's height above the tile's bottom. See `.iso-sprite` in styles.css.
+export function spriteBox(col, row) {
+  const { x, y } = isoPoint(col, row);
+  const size = ISO.tw * 0.78;
+  return { x: x - size / 2, y: y + ISO.th * 0.76 - size, size };
+}
+
+// A building's picture as a small bitmap to rub people out with. Drawing the SVG itself every time would make the
+// browser redraw all its shapes, so it is drawn once into a canvas and kept.
+const MASK = 128;
+const outlines = new Map();
+function outlineOf(sprite) {
+  let found = outlines.get(sprite);
+  if (found === undefined) {
+    const image = new Image();
+    found = { mask: null };
+    image.onload = () => {
+      const mask = document.createElement('canvas');
+      mask.width = MASK;
+      mask.height = MASK;
+      mask.getContext('2d').drawImage(image, 0, 0, MASK, MASK);
+      found.mask = mask;
+    };
+    const svg = sprite.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${MASK}" height="${MASK}" `);
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    outlines.set(sprite, found);
+  }
+  return found;
 }
 
 // roadIsClear(a, b, seconds) says if no car comes by while someone crosses from a to b.
-export function createPeople(layer, roadIsClear) {
+// frame is the scrolling box around the map. sprites(index) gives the 2.5D picture (an <svg> string) of
+// what stands on a tile, or '' if nothing tall does.
+export function createPeople(layer, roadIsClear, { frame, sprites = () => '' } = {}) {
   const walkers = new Map();
   let state = null;
   let view = 'flat';
   let turn = 0; // Quarter turns of the 2.5D map, see rotate.js.
   let lastFrame = 0;
   let running = false;
+  let scaleDirty = true; // The zoom or pixel density may have changed.
+  let scrolled = true; // The visible part of the map may have moved.
+  const dpr = () => window.devicePixelRatio || 1;
   // The layer's size, kept up to date by the browser: reading clientWidth every frame forces a layout.
   const size = { width: layer.clientWidth, height: layer.clientHeight };
   new ResizeObserver(() => {
     size.width = layer.clientWidth;
     size.height = layer.clientHeight;
+    scaleDirty = true;
+    scrolled = true;
   }).observe(layer);
+  frame?.addEventListener('scroll', () => { scrolled = true; }, { passive: true });
+
+  // The canvas covers the part of the map that can be seen, plus some room, and moves when the map scrolls too far.
+  const canvas = document.createElement('canvas');
+  canvas.className = 'people-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  layer.append(canvas);
+  const ctx = canvas.getContext('2d');
+  const stage = { x: 0, y: 0, width: 0, height: 0, ratio: 1 }; // The canvas in layer pixels.
+  // A hidden stand-in for a person: the page's own style says how wide people are at this zoom.
+  const probe = document.createElement('span');
+  probe.className = 'person';
+  probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--person);height:0';
+  layer.append(probe);
+  let pawn = 10; // Width of a person in css pixels.
+  const sheets = new Map(); // `${look}|${pose}` -> small canvas, thrown away when the zoom changes.
+  const scratch = document.createElement('canvas');
+  const scratchCtx = scratch.getContext('2d');
 
   const isRoad = (index) => state.tiles[index]?.type === 'road';
 
   function goInside(walker, at) {
     walker.at = at;
     walker.needs = [];
-    walker.element.classList.remove('walking', 'admiring');
-    walker.element.classList.add('inside');
+    walker.inside = true;
+    walker.moving = false;
+    walker.admiring = false;
     walker.wait = at === 'home' ? between(3, 8) : between(5, 10);
   }
 
@@ -96,8 +232,9 @@ export function createPeople(layer, roadIsClear) {
     walker.step = 1;
     walker.position = { ...walk.points[0] };
     walker.needs = [...walk.roads, from, to].map((index) => [index, isRoad(index)]);
-    walker.element.classList.remove('inside', 'admiring');
-    walker.element.classList.add('walking');
+    walker.inside = false;
+    walker.admiring = false;
+    walker.moving = true;
   }
 
   function arrive(walker) {
@@ -108,8 +245,8 @@ export function createPeople(layer, roadIsClear) {
     walker.at = 'sight';
     walker.sight = walker.target;
     walker.wait = between(3, 4.5);
-    walker.element.classList.remove('walking');
-    walker.element.classList.add('admiring');
+    walker.moving = false;
+    walker.admiring = true;
     face(walker, { col: (walker.sight % COLS) + 0.5, row: Math.floor(walker.sight / COLS) + 0.5 });
   }
 
@@ -130,8 +267,8 @@ export function createPeople(layer, roadIsClear) {
   };
 
   function face(walker, target) {
-    const turn = toScreen(target).x - toScreen(walker.position).x;
-    if (Math.abs(turn) > 0.001) walker.element.style.setProperty('--face', turn < 0 ? -1 : 1);
+    const sideways = toScreen(target).x - toScreen(walker.position).x;
+    if (Math.abs(sideways) > 0.001) walker.face = sideways < 0 ? -1 : 1;
   }
 
   function move(walker, seconds) {
@@ -145,10 +282,10 @@ export function createPeople(layer, roadIsClear) {
     const left = Math.hypot(next.col - walker.position.col, next.row - walker.position.row);
     const atCurb = walker.position.col === from.col && walker.position.row === from.row;
     if (atCurb && next.crosses && !roadIsClear(from, next, left / CROSS_SPEED)) {
-      walker.element.classList.remove('walking');
+      walker.moving = false;
       return;
     }
-    walker.element.classList.add('walking');
+    walker.moving = true;
     face(walker, next);
     const stride = seconds * (next.crosses ? CROSS_SPEED : WALK_SPEED);
     if (stride < left) {
@@ -161,49 +298,221 @@ export function createPeople(layer, roadIsClear) {
     if (walker.step === walker.points.length) arrive(walker);
   }
 
-  function frame(now) {
+  // The size of a person, and the pictures made for it, follow the zoom and the screen's pixel density.
+  function refreshScale() {
+    scaleDirty = false;
+    const width = probe.getBoundingClientRect().width || 10;
+    if (width !== pawn || dpr() !== stage.ratio) {
+      pawn = width;
+      sheets.clear();
+    }
+  }
+
+  // Keeps the canvas over what can be seen. It moves only when the map has scrolled out of its spare room.
+  function fitStage() {
+    scrolled = false;
+    if (!frame) return;
+    const f = frame.getBoundingClientRect();
+    const l = layer.getBoundingClientRect();
+    const seen = {
+      left: Math.max(0, f.left - l.left),
+      top: Math.max(0, f.top - l.top),
+      right: Math.min(size.width, f.right - l.left),
+      bottom: Math.min(size.height, f.bottom - l.top),
+    };
+    const room = 40;
+    const ratio = dpr();
+    const stays = stage.width > 0 && ratio === stage.ratio && canvas.width === Math.round(stage.width * ratio)
+      && seen.left - room >= stage.x - 1 && seen.top - room >= stage.y - 1
+      && seen.right + room <= stage.x + stage.width + 1 && seen.bottom + room <= stage.y + stage.height + 1;
+    if (stays) return;
+    const spareX = Math.max(160, (seen.right - seen.left) * 0.25);
+    const spareY = Math.max(160, (seen.bottom - seen.top) * 0.25);
+    stage.x = Math.max(0, Math.floor(seen.left - spareX));
+    stage.y = Math.max(0, Math.floor(seen.top - spareY));
+    stage.width = Math.max(1, Math.min(size.width, Math.ceil(seen.right + spareX)) - stage.x);
+    stage.height = Math.max(1, Math.min(size.height, Math.ceil(seen.bottom + spareY)) - stage.y);
+    stage.ratio = ratio;
+    canvas.width = Math.round(stage.width * ratio);
+    canvas.height = Math.round(stage.height * ratio);
+    canvas.style.cssText = `left:${stage.x}px;top:${stage.y}px;width:${stage.width}px;height:${stage.height}px`;
+    for (const walker of walkers.values()) walker.painted = null; // Resizing wiped the canvas.
+  }
+
+  function sheetFor(look, pose) {
+    const key = `${look.id}|${pose}`;
+    let sheet = sheets.get(key);
+    if (!sheet) {
+      const unit = (pawn / PAWN.width) * stage.ratio;
+      sheet = document.createElement('canvas');
+      sheet.width = Math.ceil((PAWN.width + PAWN.pad * 2) * unit);
+      sheet.height = Math.ceil((PAWN.height + PAWN.pad * 2) * unit);
+      paintPawn(sheet.getContext('2d'), look, pose, unit, stage.ratio / unit);
+      sheets.set(key, sheet);
+    }
+    return sheet;
+  }
+
+  // The turned-map cell a walker is near: tiles with a larger column plus row are in front of them.
+  function depthOf(walker) {
+    const { points, step, position } = walker;
+    const spot = points[step]?.road ?? points[step - 1]?.road;
+    return spot === undefined
+      ? rotatePoint(Math.floor(position.col) + 0.5, Math.floor(position.row) + 0.5, turn, COLS)
+      : rotatePoint((spot % COLS) + 0.5, Math.floor(spot / COLS) + 0.5, turn, COLS);
+  }
+
+  // The pictures of buildings in front of a walker that cover part of the box (layer pixels).
+  function occluders(walker, box) {
+    if (view !== 'iso') return null;
+    const [dx, dy] = depthOf(walker);
+    const k = size.width / ISO.viewW;
+    let found = null;
+    // A building rises about three tile steps above its own tile, so only tiles up to three steps in front can cover someone.
+    for (let i = 0; i <= 3; i++) {
+      for (let j = 0; i + j <= 3; j++) {
+        if (i + j === 0) continue; // The same depth: people are drawn over their tile, as the old layer was.
+        const col = Math.floor(dx) + i;
+        const row = Math.floor(dy) + j;
+        if (col >= COLS || row >= ROWS) continue;
+        const [gr, gc] = unrotateCell(row, col, turn, COLS);
+        const sprite = sprites(gr * COLS + gc);
+        if (!sprite) continue;
+        const outline = outlineOf(sprite);
+        if (!outline.mask) continue;
+        const at = spriteBox(col, row);
+        const left = at.x * k;
+        const top = at.y * k;
+        const extent = at.size * k;
+        if (left > box.x + box.width || left + extent < box.x || top > box.y + box.height || top + extent < box.y) continue;
+        (found ??= []).push({ mask: outline.mask, left, top, extent });
+      }
+    }
+    return found;
+  }
+
+  function paintWalker(walker, now, x, y) {
+    const ratio = stage.ratio;
+    const sheet = sheetFor(walker.look, poseAt(walker.moving, now, walker.look.phase));
+    const unit = pawn / PAWN.width;
+    const full = pawn * (PAWN.height / PAWN.width);
+    // The pawn's picture is centred on x, with its bottom 4% of its height below y.
+    const left = Math.round((x - pawn / 2 - PAWN.pad * unit) * ratio) / ratio;
+    const top = Math.round((y + full * 0.04 - full - PAWN.pad * unit) * ratio) / ratio;
+    const heart = walker.admiring;
+    const fs = Math.max(10, pawn * 1.15);
+    const lift = heart ? pawn * 1.9 + fs * 0.5 : 0;
+    const box = { x: left, y: top - lift, width: sheet.width / ratio, height: sheet.height / ratio + lift };
+    walker.painted = { x: box.x - 1, y: box.y - 1, width: box.width + 2, height: box.height + 2 };
+    const cover = occluders(walker, box);
+    const w = Math.ceil(box.width * ratio) + 2;
+    const h = Math.ceil(box.height * ratio) + 2;
+    let target = ctx;
+    let ox = stage.x;
+    let oy = stage.y;
+    if (cover) {
+      if (scratch.width < w || scratch.height < h) {
+        scratch.width = Math.max(scratch.width, w);
+        scratch.height = Math.max(scratch.height, h);
+      }
+      scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
+      scratchCtx.clearRect(0, 0, scratch.width, scratch.height);
+      target = scratchCtx;
+      ox = box.x;
+      oy = box.y;
+    }
+    target.save();
+    target.setTransform(ratio, 0, 0, ratio, -ox * ratio, -oy * ratio);
+    target.globalAlpha = walker.alpha;
+    if (walker.face < 0) {
+      target.translate(x, 0);
+      target.scale(-1, 1);
+      target.translate(-x, 0);
+    }
+    target.drawImage(sheet, left, top, sheet.width / ratio, sheet.height / ratio);
+    target.restore();
+    if (heart) {
+      // A heart floats over someone admiring a sight.
+      target.save();
+      target.setTransform(ratio, 0, 0, ratio, -ox * ratio, -oy * ratio);
+      target.globalAlpha = walker.alpha;
+      const wave = (Math.sin((now / 1300) * Math.PI * 2) + 1) / 2;
+      target.font = `${(fs * (0.85 + 0.25 * wave)).toFixed(1)}px sans-serif`;
+      target.textAlign = 'center';
+      target.textBaseline = 'alphabetic';
+      const baseline = y - pawn * 1.9 - fs * 0.2 * wave;
+      target.lineWidth = 3;
+      target.lineJoin = 'round';
+      target.strokeStyle = '#fff';
+      target.strokeText('\u2665', x, baseline);
+      target.fillStyle = '#d6336c';
+      target.fillText('\u2665', x, baseline);
+      target.restore();
+    }
+    if (cover) {
+      scratchCtx.save();
+      scratchCtx.setTransform(ratio, 0, 0, ratio, -box.x * ratio, -box.y * ratio);
+      scratchCtx.globalCompositeOperation = 'destination-out';
+      for (const c of cover) scratchCtx.drawImage(c.mask, c.left, c.top, c.extent, c.extent);
+      scratchCtx.restore();
+      ctx.drawImage(scratch, 0, 0, w, h, Math.round((box.x - stage.x) * ratio), Math.round((box.y - stage.y) * ratio), w, h);
+    }
+  }
+
+  function wipe(walker) {
+    const p = walker.painted;
+    if (p) ctx.clearRect((p.x - stage.x) * stage.ratio - 1, (p.y - stage.y) * stage.ratio - 1, p.width * stage.ratio + 2, p.height * stage.ratio + 2);
+    walker.painted = null;
+  }
+
+  function paint(now) {
+    if (scaleDirty) refreshScale();
+    if (scrolled) fitStage();
+    if (!stage.width) return;
+    // Rub out where people were, then draw them where they are now: nothing else on the canvas is touched.
+    for (const walker of walkers.values()) wipe(walker);
+    const margin = pawn * 4;
+    for (const walker of walkers.values()) {
+      if (!walker.position || walker.alpha <= 0.01) continue;
+      const { x, y } = toScreen(walker.position);
+      const px = x * size.width;
+      const py = y * size.height;
+      if (px < stage.x - margin || px > stage.x + stage.width + margin || py < stage.y - margin || py > stage.y + stage.height + margin) continue;
+      paintWalker(walker, now, px, py);
+    }
+  }
+
+  function tick(now) {
     if (!walkers.size) {
       running = false;
       return;
     }
-    requestAnimationFrame(frame);
-    // About 30 updates a second is smooth enough for walkers this small, and halves the repainting.
+    requestAnimationFrame(tick);
+    // About 30 updates a second is smooth enough for walkers this small.
     if (now - lastFrame < 30) return;
     const seconds = Math.min((now - lastFrame) / 1000, 0.1);
     lastFrame = now;
-    const { width, height } = size;
-    if (!width) return; // In the menu, or hidden for people who prefer less motion.
+    if (!size.width) return; // In the menu, or hidden for people who prefer less motion.
     for (const [key, walker] of walkers) {
       move(walker, seconds);
-      if (walker.retired && walker.element.classList.contains('inside')) {
+      if (walker.retired && walker.inside) {
         remove(key);
         continue;
       }
-      if (!walker.position) continue;
-      if (walker.element.hasAttribute('data-off')) continue; // Nobody can see them: they still walk, but are not redrawn.
-      const { x, y } = toScreen(walker.position);
-      walker.element.style.transform = `translate(${(x * width).toFixed(1)}px, ${(y * height).toFixed(1)}px)`;
-      // In 2.5D, buildings further to the front cover people.
-      const { points, step, position } = walker;
-      const spot = points[step]?.road ?? points[step - 1]?.road;
-      const [dx, dy] = spot === undefined
-        ? rotatePoint(Math.floor(position.col) + 0.5, Math.floor(position.row) + 0.5, turn, COLS)
-        : rotatePoint((spot % COLS) + 0.5, Math.floor(spot / COLS) + 0.5, turn, COLS);
-      const z = view === 'iso' ? Math.floor(dx) + Math.floor(dy) + 2 : 3;
-      if (walker.z !== z) {
-        walker.z = z;
-        walker.element.style.zIndex = z;
-      }
+      const goal = walker.inside ? 0 : 1;
+      walker.alpha += Math.sign(goal - walker.alpha) * Math.min(Math.abs(goal - walker.alpha), seconds / FADE);
     }
+    paint(now);
   }
 
   function remove(key) {
-    walkers.get(key).element.remove();
+    wipe(walkers.get(key));
     walkers.delete(key);
   }
 
   // Call after every change to the city. People who are out finish their walk if they still can.
   function sync(nextState, nextView, nextTurn = 0) {
+    if (nextView !== view) scaleDirty = true;
     state = nextState;
     view = nextView;
     turn = nextTurn;
@@ -218,17 +527,16 @@ export function createPeople(layer, roadIsClear) {
     }
     for (const [key, { home, work }] of wanted) {
       if (walkers.has(key)) continue;
-      const element = drawPerson(key);
-      layer.append(element);
       walkers.set(key, {
-        home, work, element, at: 'home', wait: between(0.3, 7), needs: [], points: [], step: 0, position: null,
+        home, work, look: personLook(key), at: 'home', wait: between(0.3, 7), needs: [], points: [], step: 0, position: null,
+        inside: true, moving: false, admiring: false, face: 1, alpha: 0, painted: null,
         sidewalk: between(0.3, 0.35), // So people do not all walk in one line.
       });
     }
     if (walkers.size && !running) {
       running = true;
       lastFrame = performance.now();
-      requestAnimationFrame(frame);
+      requestAnimationFrame(tick);
     }
   }
 

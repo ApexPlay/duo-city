@@ -87,7 +87,9 @@ let weatherSeason = '';
 let lastEventYear = null;
 const drawn = []; // The HTML now inside each tile.
 const placed = []; // The view each tile's position was last set for.
+const sprites = []; // The 2.5D picture of the building on each finished tile: nearer ones hide people behind them.
 const labelled = []; // The aria-label now on each tile.
+const skipped = new Uint8Array(COLS * ROWS); // Tiles left out of the last render because they were far off screen.
 // The art depends only on what it is given, so each picture is built once and reused.
 const pictures = new Map();
 const BRIDGE_ISO = [bridgeIso(), bridgeIso([true, false, true, false])]; // The deck crosses the river, so it turns with the map.
@@ -142,14 +144,21 @@ const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   $('map').append(tile);
   return tile;
 });
-// Steam, glints, trees, cars and walkers only animate where they can be seen. Hidden ones are paused with the
+// Steam, glints, trees and cars only animate where they can be seen. Hidden ones are paused with the
 // data-off attribute, which keeps the page from repainting hundreds of things nobody is looking at.
 const seen = 'IntersectionObserver' in window
   ? new IntersectionObserver((entries) => {
-    entries.forEach(({ target, isIntersecting }) => target.toggleAttribute('data-off', !isIntersecting));
+    entries.forEach(({ target, isIntersecting }) => {
+      target.toggleAttribute('data-off', !isIntersecting);
+      // A tile that was skipped while off screen (see renderTiles) is brought up to date as it comes into view.
+      if (isIntersecting && state && skipped[target.tileIndex]) renderTile(target, target.tileIndex);
+    });
   }, { root: $('map-frame'), rootMargin: '160px' })
   : { observe() {}, unobserve() {} };
-tiles.forEach((tile) => seen.observe(tile));
+tiles.forEach((tile, index) => {
+  tile.tileIndex = index;
+  seen.observe(tile);
+});
 $('map').addEventListener('pointerleave', () => setHovered(null));
 // Inside the map, so that buildings in front can cover people in 2.5D.
 const peopleLayer = document.createElement('div');
@@ -157,11 +166,7 @@ peopleLayer.className = 'people-layer';
 peopleLayer.setAttribute('aria-hidden', 'true');
 $('map').append(peopleLayer);
 $('map').append($('cars')); // Also inside the map, after the tiles, so 2.5D buildings in front can cover cars and trucks.
-const people = createPeople(peopleLayer, roadIsClear);
-new MutationObserver((changes) => changes.forEach(({ addedNodes, removedNodes }) => {
-  addedNodes.forEach((node) => seen.observe(node));
-  removedNodes.forEach((node) => seen.unobserve(node));
-})).observe(peopleLayer, { childList: true });
+const people = createPeople(peopleLayer, roadIsClear, { frame: $('map-frame'), sprites: (index) => sprites[index] ?? '' });
 $('game').style.setProperty('--cols', COLS);
 $('game').style.setProperty('--rows', ROWS);
 
@@ -250,6 +255,7 @@ function start(mode) {
   fresh = [];
   bounced = [];
   carsKey = '';
+  drawn.length = 0; // The whole map is drawn again, even the tiles that were off screen.
   people.clear();
   boatsKey = '';
   weatherSeason = '';
@@ -920,7 +926,7 @@ function render() {
   if ($('message').textContent !== message) $('message').textContent = message;
   renderPlayers();
   renderDemand();
-  tiles.forEach(renderTile);
+  renderTiles();
   renderBars();
   renderProgress();
   renderCars();
@@ -1236,7 +1242,22 @@ function isRoad(index) {
   return state.tiles[index]?.type === 'road';
 }
 
+// Draws every tile. Tiles far off screen (marked data-off) that are already drawn in the right place are left alone,
+// since nobody sees them: they are drawn when they come into view, see the observer above. Only 4096 tiles
+// at a few microseconds each, but this runs after every move.
+function renderTiles() {
+  const placement = view === 'iso' ? `iso${turn}` : view;
+  tiles.forEach((element, index) => {
+    if (element.hasAttribute('data-off') && drawn[index] !== undefined && placed[index] === placement && index !== hovered) {
+      skipped[index] = 1;
+      return;
+    }
+    renderTile(element, index);
+  });
+}
+
 function renderTile(element, index) {
+  skipped[index] = 0;
   const tile = state.tiles[index];
   const col = index % COLS;
   const row = Math.floor(index / COLS);
@@ -1349,9 +1370,11 @@ function renderTile(element, index) {
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
+    sprites[index] = tile && !waiting ? art.sprite : '';
     nextHtml = `<span class="hit" aria-hidden="true"></span>${ground}${body}${edged ? parkEdgeIso() : ''}${count}${tile ? '' : resourceBadge(kind)}${ghost}`;
   } else {
     if (wet) classes.push('water');
+    sprites[index] = '';
     const ground = wet ? waterPicture(index) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : meadow(index);
     const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face)) : '';
     const picked = waiting ? site(art, art) : art;

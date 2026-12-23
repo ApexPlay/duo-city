@@ -810,53 +810,14 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   100% { translate: var(--lane) var(--end); opacity: 0; }
 }
 
-/* People on the sidewalks. The layer has no z-index, so each person can go behind buildings. */
+/* People on the sidewalks: one canvas (see people.js) over the map. In 2.5D it rubs out the people that
+   buildings in front would cover, so it can sit above all the tiles. */
 .people-layer { position: absolute; inset: 0; pointer-events: none; }
-.person {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-  transition: opacity 260ms ease;
-}
-.person.inside { opacity: 0; }
-.person svg {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: var(--person, 10px);
-  height: auto;
-  transform: translate(-50%, 4%) scaleX(var(--face, 1));
-  overflow: visible;
-}
-.map-wrap { container-type: inline-size; }
+.people-canvas { position: absolute; left: 0; top: 0; z-index: 200; pointer-events: none; }
+/* Only measured: people.js reads this stand-in's width to know how big to draw people. */
 .person { --person: max(6px, 1.5cqw); }
+.map-wrap { container-type: inline-size; }
 [data-view="iso"] .person { --person: max(5.5px, 1.2cqw); }
-.leg, .bob { transform-box: fill-box; transform-origin: 50% 0; }
-.walking .bob { animation: bob 440ms steps(2, jump-none) infinite; } /* a few poses, not 60 repaints a second */
-@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.7px); } }
-.walking .leg { animation: walk 440ms steps(3, jump-none) infinite alternate; }
-.walking .leg + .leg { animation-direction: alternate-reverse; }
-@keyframes walk {
-  from { transform: rotate(-24deg); }
-  to { transform: rotate(24deg); }
-}
-.person.admiring::after {
-  content: '\2665';
-  position: absolute;
-  left: 0;
-  bottom: calc(var(--person) * 1.9);
-  color: #d6336c;
-  font-size: max(10px, calc(var(--person) * 1.15));
-  line-height: 1;
-  text-shadow: 0 0 2px #fff, 0 0 2px #fff;
-  animation: admire 1.3s ease-in-out infinite;
-}
-@keyframes admire {
-  0%, 100% { transform: translate(-50%, 0) scale(.85); }
-  50% { transform: translate(-50%, -20%) scale(1.1); }
-}
 
 /* Ambient SVG micro-animations */
 .steam circle {
@@ -2155,7 +2116,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 [data-theme="night"] .car:not(.semi).cab-bottom::after { background: radial-gradient(circle at 22% 100%, #fff1b0 0 1px, rgb(255 214 120 / 0) 3px), radial-gradient(circle at 78% 100%, #fff1b0 0 1px, rgb(255 214 120 / 0) 3px); inset: 0; }
 [data-theme="night"] .car:not(.semi).cab-top::after { background: radial-gradient(circle at 22% 0, #fff1b0 0 1px, rgb(255 214 120 / 0) 3px), radial-gradient(circle at 78% 0, #fff1b0 0 1px, rgb(255 214 120 / 0) 3px); inset: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .walking .bob, .car::before { animation: none; }
+  .car::before { animation: none; }
 }
 
 /* ===== v1.17.1 touch-ups: compact HUD, phone header, night, backdrop ===== */
@@ -2242,7 +2203,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 
 /* Ambient motion is paused where nobody can see it, and when zoomed far out. */
 .tile[data-off] *, .tile[data-off] *::before, .tile[data-off] *::after,
-.car[data-off], .car[data-off]::before, .person[data-off] *,
+.car[data-off], .car[data-off]::before,
 .game[data-far="true"] .tile * {
   animation-play-state: paused !important;
 }
