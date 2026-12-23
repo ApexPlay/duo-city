@@ -2279,3 +2279,158 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 /* Nudge the numbers up and in, away from the road corner. */
 .tile b { bottom: 7px; right: 4px; }
 [data-view="iso"] .tile b { bottom: 30%; right: 14%; }
+
+/* ===== Button polish: one storybook set =====
+   Shared look for every button class: soft bottom edge, press-down on :active, warm hover,
+   a clear focus ring, a gentle selected state in the city colour, a calm disabled look.
+   New buttons pick this up by using .quiet / .primary / .tool-tab / .tool / .mode. */
+:root {
+  --btn-radius: 12px;
+  --btn-edge: var(--line);
+  --focus-ring: 0 0 0 3px var(--card), 0 0 0 5px var(--city-dark);
+  --sel-bg: color-mix(in srgb, var(--city-soft) 80%, #fff);
+}
+button { -webkit-tap-highlight-color: transparent; }
+button:disabled { opacity: .55; filter: saturate(.6); }
+
+/* Focus ring: double ring so it shows on cream, blue and green alike. */
+button:focus-visible, summary:focus-visible, .mode:focus-visible {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+}
+.primary:focus-visible, .mode:focus-visible { box-shadow: 0 3px 0 var(--city-dark), var(--focus-ring); }
+.zoom-controls button:focus-visible { box-shadow: var(--focus-ring); position: relative; z-index: 1; }
+
+/* Quiet (cream) and primary (city colour) buttons */
+.primary, .quiet {
+  min-height: 2.5rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+  border-radius: var(--btn-radius);
+  transition: transform 90ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 90ms ease, filter 120ms ease;
+}
+.quiet {
+  background: linear-gradient(180deg, #fffdf6, var(--card));
+  border-color: var(--line);
+  color: var(--ink);
+}
+.quiet:hover:not(:disabled) { background: var(--card-warm); border-color: var(--line-dark); }
+.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--city) 88%, #fff), var(--city)); }
+.primary:hover:not(:disabled) { filter: brightness(1.06); }
+
+/* Selected (aria-pressed) toggles in the top bar: one gentle style, no dark slabs */
+.bar .quiet[aria-pressed="true"] {
+  background: var(--sel-bg);
+  border-color: var(--city);
+  color: var(--city-dark);
+  box-shadow: 0 2px 0 var(--city);
+}
+.bar .quiet[aria-pressed="true"]:active:not(:disabled) { box-shadow: 0 1px 0 var(--city); transform: translateY(2px); }
+.bar .quiet[aria-pressed="true"]:focus-visible { box-shadow: 0 3px 0 var(--city), var(--focus-ring); }
+.bar .night-toggle[aria-pressed="true"] { background: #fff1c2; border-color: #c28a12; color: #6b4a00; box-shadow: 0 3px 0 #c28a12; }
+/* Top bar buttons share one size and shape */
+.bar .quiet:not(.zoom-controls *) { min-height: 2rem; padding: .25rem .7rem; font-size: .85rem; border-radius: 999px; }
+.zoom-controls { gap: .1rem; }
+.zoom-controls button {
+  min-height: 1.8rem; min-width: 2rem; padding: .15rem .55rem; font-size: .85rem; font-weight: 800;
+  box-shadow: none; border: 0; border-radius: 999px; background: transparent; transform: none;
+}
+.zoom-controls button:hover:not(:disabled) { background: var(--card); transform: none; }
+.zoom-controls button:active:not(:disabled) { background: var(--page-deep); transform: translateY(1px); box-shadow: none; }
+
+/* Tool tabs: raised tiles, the selected one is filled with the city colour */
+.tool-tab {
+  min-height: 2.4rem; font-size: .9rem; border-radius: 11px;
+  box-shadow: 0 3px 0 var(--line);
+  transition: transform 90ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 90ms ease;
+}
+.tool-tab:hover:not([aria-selected="true"]) { background: var(--card); border-color: var(--line-dark); color: var(--ink); }
+.tool-tab:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.tool-tab[aria-selected="true"] { box-shadow: 0 3px 0 var(--city-dark); }
+.tool-tab[aria-selected="true"]:active { box-shadow: 0 1px 0 var(--city-dark); }
+.tool-tab[aria-selected="true"]:focus-visible { box-shadow: 0 3px 0 var(--city-dark), var(--focus-ring); }
+
+/* Build cards */
+.tool { border-radius: 14px; background: linear-gradient(180deg, #fffdf6, var(--card)); }
+.tool:hover:not(:disabled) { background: var(--card-warm); }
+.tool[aria-pressed="true"] { background: var(--sel-bg); box-shadow: 0 3px 0 var(--city), 0 0 0 2px var(--city-soft); }
+.tool[aria-pressed="true"]:hover:not(:disabled) { background: var(--sel-bg); }
+.tool[aria-pressed="true"]:active:not(:disabled) { box-shadow: 0 1px 0 var(--city); }
+.tool:focus-visible { box-shadow: 0 3px 0 var(--line), var(--focus-ring); }
+.tool[aria-pressed="true"]:focus-visible { box-shadow: 0 3px 0 var(--city), var(--focus-ring); }
+.tool:disabled, .tool.locked, .tool.too-costly { box-shadow: none; transform: none; }
+.tool .lock-note, .tool .need-note { font-size: .75rem; }
+
+/* Upgrades and the Level Up button */
+.upgrade { border-radius: 14px; transition: transform 90ms ease, background-color 120ms ease, box-shadow 90ms ease; }
+.upgrade:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--city); }
+.upgrade:focus-visible { box-shadow: 0 3px 0 var(--city), var(--focus-ring); }
+.upgrade-btn {
+  min-height: 2.2rem; border-radius: 11px; font-size: .85rem; box-shadow: 0 3px 0 var(--city-dark);
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+}
+.upgrade-btn:hover:not(:disabled) { filter: brightness(1.07); }
+.upgrade-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--city-dark); }
+.upgrade-btn:disabled { box-shadow: 0 3px 0 #b5beab; }
+
+/* Undo / End turn row */
+.turn button { border-radius: 13px; min-height: 2.75rem; font-size: 1rem; }
+.turn .quiet { padding-inline: 1.1rem; }
+.turn .primary { box-shadow: 0 4px 0 var(--city-dark); }
+.turn .primary:active:not(:disabled) { box-shadow: 0 1px 0 var(--city-dark); transform: translateY(3px); }
+#end-turn:disabled:active, #end-turn.not-ready:active { transform: none; }
+
+/* Pause, "?" help, map picker, dialogs */
+.pause-btn { min-height: 1.9rem; padding: .15rem .8rem; font-size: .85rem; border-radius: 999px; }
+.pause-btn[aria-pressed="true"] { background: #fff3c4; border-color: #c28a12; color: #6b4a00; box-shadow: 0 3px 0 #c28a12; }
+.demand-help {
+  width: 1.5rem; height: 1.5rem; font-size: .85rem; font-weight: 800; color: var(--ink);
+  background: var(--card); box-shadow: 0 2px 0 var(--line); cursor: pointer;
+  transition: transform 90ms ease, background-color 120ms ease, box-shadow 90ms ease;
+}
+.demand-help { position: relative; }
+.demand-help::after { content: ""; position: absolute; inset: -10px; }
+.demand-help:hover { background: var(--card-warm); border-color: var(--line-dark); }
+.demand-help:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--line); }
+.demand-help[aria-expanded="true"] { background: var(--sel-bg); border-color: var(--city); color: var(--city-dark); }
+.map-opt {
+  box-shadow: 0 3px 0 var(--line); border-width: 2px; font-weight: 800;
+  transition: transform 90ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 90ms ease;
+}
+.map-opt:hover:not([aria-pressed="true"]) { background: var(--card); border-color: var(--line-dark); }
+.map-opt:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.map-opt[aria-pressed="true"] { background: var(--sel-bg); border-color: var(--city); color: var(--city-dark); box-shadow: 0 3px 0 var(--city); }
+.dialog-actions .quiet, .dialog-actions .primary { min-height: 2.75rem; padding-inline: 1.3rem; font-size: 1rem; }
+
+/* Home screen: Play, mode and "More options" / "All the rules" */
+.mode { transition: transform 100ms ease, filter 120ms ease, box-shadow 100ms ease; }
+.mode.play { box-shadow: 0 5px 0 var(--red-dark), 0 10px 18px rgb(184 74 47 / .22); }
+.mode.play:focus-visible { box-shadow: 0 5px 0 var(--red-dark), 0 0 0 3px var(--card), 0 0 0 6px var(--red-dark); }
+.mode-duo:focus-visible { box-shadow: 0 4px 0 var(--blue-dark), 0 0 0 3px var(--card), 0 0 0 6px var(--blue-dark); }
+.more summary {
+  list-style: none; gap: .5rem; border-radius: 13px; background: linear-gradient(180deg, #fffdf6, var(--card));
+  border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line);
+  transition: transform 90ms ease, background-color 120ms ease, box-shadow 90ms ease;
+}
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before { content: ""; width: .45rem; height: .45rem; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 120ms ease; }
+.more[open] summary::before { transform: rotate(45deg); }
+.more { border: 0; background: none; }
+.more summary:hover { background: var(--card-warm); border-color: var(--line-dark); }
+.more summary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.more summary:focus-visible { box-shadow: 0 3px 0 var(--line), var(--focus-ring); }
+.more-body { background: var(--card-warm); border-radius: 0 0 13px 13px; margin-top: .4rem; padding-top: .8rem; border: 1.5px solid var(--line); border-radius: 13px; }
+
+/* Phone: 44px tap targets everywhere */
+@media (max-width: 34rem), (pointer: coarse) {
+  .tool-tab, .map-opt, .turn button, .upgrade-btn, .dialog-actions button { min-height: 44px; }
+  .pause-btn { min-height: 44px; padding-inline: 1rem; }
+  .game > .bar.menu-open .zoom-controls button { min-height: 44px; min-width: 44px; }
+  .bar .quiet:not(.zoom-controls *) { min-height: 44px; padding-inline: .9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary, .quiet, .tool, .tool-tab, .upgrade, .upgrade-btn, .map-opt, .mode, .more summary, .demand-help { transition: none !important; }
+  .primary:active, .quiet:active, .tool:active, .tool-tab:active, .mode:hover, .mode:active, .primary:hover, .quiet:hover { transform: none !important; }
+  .primary.ready-pulse { animation: none; }
+}
+/* ===== End button polish ===== */
