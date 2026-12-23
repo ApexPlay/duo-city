@@ -2435,6 +2435,16 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
 }
 /* ===== End button polish ===== */
 
+/* Game speed control (1x / 2x / 3x) next to Pause */
+.speed { display: inline-flex; margin-left: auto; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card-warm); }
+.speed button {
+  font: inherit; font-size: .8rem; font-weight: 700; min-width: 2.2rem; min-height: 1.7rem; padding: .15rem .45rem;
+  background: transparent; color: var(--ink); border: 0; border-left: 1px solid var(--line); cursor: pointer;
+}
+.speed button:first-child { border-left: 0; }
+.speed button[aria-checked="true"] { background: var(--sel-bg); color: var(--city-dark); box-shadow: inset 0 -3px 0 var(--city); }
+.speed button:focus-visible { outline: 3px solid var(--city, #3f9c54); outline-offset: -3px; }
+@media (max-width: 859px) { .speed button { min-height: 2.75rem; min-width: 2.75rem; } .clock-row { flex-wrap: wrap; } }
 /* Rotate map buttons (2.5D only; the group is hidden in the flat view) */
 .rotate-controls[hidden] { display: none !important; }
 .rotate-controls button { font-size: 1rem; line-height: 1; min-width: 30px; }

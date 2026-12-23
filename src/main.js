@@ -10,6 +10,7 @@ import {
 } from './art.js';
 import { growthChart } from './chart.js';
 import { createPeople } from './people.js';
+import { SPEEDS, SPEED_KEY, parseSpeed } from './speed.js';
 import { rotateCell, rotateLinks, rotatePoint, unrotateCell, unrotateDir, unrotatePoint } from './rotate.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted } from './sound.js';
 
@@ -66,6 +67,7 @@ let barsHtml = '';
 let message = '';
 let paused = false; // The player pressed Pause.
 let held = true; // A new game waits for the first building (or Pause/Resume) before the timer runs.
+let speed = 1; // Game speed (1x, 2x, 3x), kept in localStorage. Both players share the one screen, so nothing is sent anywhere.
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
 let scoreHistory = [];
@@ -563,7 +565,7 @@ function tick() {
   lastTick = now;
   if (!state || state.over || $('game').hidden || $('dialog').open || document.hidden) return;
   if (paused || held) return;
-  monthMs += passed;
+  monthMs += passed * speed;
   if (monthMs >= MONTH_MS) {
     monthMs -= MONTH_MS;
     nextMonth();
@@ -571,6 +573,17 @@ function tick() {
     renderClock();
     renderProgress();
   }
+}
+
+function setSpeed(value, save = true) {
+  speed = parseSpeed(value);
+  if (save) { try { localStorage.setItem(SPEED_KEY, String(speed)); } catch { /* storage may be blocked */ } }
+  document.querySelectorAll('#speed [data-speed]').forEach((button) => {
+    const on = Number(button.dataset.speed) === speed;
+    button.setAttribute('aria-checked', String(on));
+    button.tabIndex = on ? 0 : -1;
+  });
+  if (state) renderClock();
 }
 
 function togglePause() {
@@ -1108,7 +1121,7 @@ function renderClock() {
   $('date').textContent = `${MONTHS[state.month]} ${state.year}`;
   $('year').textContent = `Year ${state.year - START_YEAR + 1} of ${MODES[state.mode].years}`;
 
-  const seconds = Math.ceil((monthsLeft(state) * MONTH_MS - monthMs) / 1000);
+  const seconds = Math.ceil((monthsLeft(state) * MONTH_MS - monthMs) / 1000 / speed);
   const next = state.mode === 'duo' && state.current === 0 ? `${CITY_NAMES[1]}'s turn` : 'New year';
   $('countdown').textContent = state.over ? 'All years are done' : paused ? 'Paused' : `${next} in ${seconds}s`;
   $('clock-hint').hidden = !(held && !paused && !state.over);
@@ -1608,6 +1621,22 @@ $('map').addEventListener('keydown', onMapKey);
 $('cars').addEventListener('animationiteration', onTripEnd);
 $('undo').addEventListener('click', undo);
 $('pause').addEventListener('click', togglePause);
+{
+  let saved = null;
+  try { saved = localStorage.getItem(SPEED_KEY); } catch { /* storage may be blocked */ }
+  setSpeed(saved, false);
+  $('speed').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-speed]');
+    if (button) setSpeed(button.dataset.speed);
+  });
+  $('speed').addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + step + SPEEDS.length) % SPEEDS.length]);
+    $('speed').querySelector(`[data-speed="${speed}"]`).focus();
+  });
+}
 $('end-turn').addEventListener('click', finishTurn);
 $('map-toggle').addEventListener('click', toggleMinimap);
 $('minimap-card').hidden = !minimapOpen;
