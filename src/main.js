@@ -1456,7 +1456,7 @@ function renderProgress() {
 }
 
 const ZOOM_MIN = 8;
-const ZOOM_MAX = 68;
+const ZOOM_MAX = 106; // two extra zoom-in steps (68 * 1.25 * 1.25)
 let tilePx = 52;
 let justDragged = false;
 
