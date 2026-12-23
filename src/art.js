@@ -1,4 +1,5 @@
 import { COLS, ROWS } from './game.js';
+import { roadSide, rotateDir } from './rotate.js';
 
 // Tile pictures, drawn on a 40 by 40 grid. "var(--city)" is the owner's color.
 // Storybook European village/city art: warm sepia ink outlines, half-timbered
@@ -1198,11 +1199,12 @@ export function bridgeIso(links = [false, true, false, true]) {
 }
 
 // The river runs from the upper right to the lower left, so its banks are on the other two sides.
-export function waterIso(index = 0) {
+// `turned` is for the map turned a quarter: the river then runs the other way (upper left to lower right), so the picture is mirrored.
+export function waterIso(index = 0, turned = false) {
   const shift = (index * 7) % 10;
   // Each shape has a stroke in its own color, so the joins between neighbouring tiles leave no hairline.
   const shape = (points, fill, grow = 1.4) => `<polygon points="${points}" fill="${fill}" stroke="${fill}" stroke-width="${grow}" stroke-linejoin="round"/>`;
-  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
+  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true"><g${turned ? ' transform="matrix(-1 0 0 1 100 0)"' : ''}>
     ${shape('50,0 100,25 50,50 0,25', 'var(--river-bank, #87a368)', 0)}
     <g opacity=".28">${shape('55,.8 97.5,22 45,49.2 2.5,28', '#d6c59f', 4.4)}</g>
     ${shape('55,2.7 95.8,23 45,47.3 4.2,27', '#d6c59f', 3.4)}
@@ -1210,7 +1212,7 @@ export function waterIso(index = 0) {
     ${shape('59,5.5 90,21 41,44.5 10,29', 'var(--river-fill, #6fa3c2)', 2.2)}
     <path class="pond-glint" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4 3" fill="none"
       d="M${52 + shift} 16c3-1.2 6-1.2 9 0M${30 + shift} 31c3-1.2 6-1.2 9 0"/>
-  </svg>`;
+  </g></svg>`;
 }
 
 function parkGroundIso() {
@@ -1259,12 +1261,13 @@ const P3 = (x, y, z = 0) => [20 + x - y, ISO_CY + (x + y) / 2 - z];
 const poly3 = (pts, fill, w = 1) => poly(pts.map(([x, y, z]) => P3(x, y, z)), fill, w);
 const tint3 = (pts, fill, op) => tint(pts.map(([x, y, z]) => P3(x, y, z)), fill, op);
 
-// A tile edge counts as 'side' (door on the lower-right wall) when that is the road the house
-// touches, otherwise 'front' (the lower-left wall). A road only behind picks the nearer wall.
-export function isoFacing(near) {
-  if (near[2]) return 'front';
-  if (near[1]) return 'side';
-  return near[0] && !near[3] ? 'side' : 'front';
+// Which way a building faces on screen: 'front' (the road is at the lower-left, door on that wall), 'side' (lower right),
+// or 'up' / 'left' (the road is behind the house, upper right / upper left, so the door wall is hidden and the path,
+// fence and a lamp show it instead). `near` is [up, right, down, left] in the GAME's directions and `turn` is the camera's
+// quarter turns, so the building keeps facing the same road whichever way the map is turned (see roadSide).
+const ISO_FACES = ['up', 'side', 'front', 'left'];
+export function isoFacing(near, turn = 0) {
+  return ISO_FACES[rotateDir(roadSide(near), turn)];
 }
 
 const ISO_SPECS = {
@@ -1284,7 +1287,8 @@ const ISO_SPECS = {
 function isoBuilding(spec, face) {
   const { p, H, R = 0, wall, side, floors, cols, roof = 'gable' } = spec;
   const o = 1.1; // Roof overhang.
-  const doorLeft = face !== 'side';
+  const hidden = face === 'up' || face === 'left'; // The road is behind the house: its door wall is not on screen.
+  const doorLeft = face === 'front' || face === 'up';
   const fh = H / floors;
   // A point on the door wall (u along it) and on the other wall.
   const dw = (u, z) => (doorLeft ? [u, p, z] : [p, u, z]);
@@ -1310,7 +1314,8 @@ function isoBuilding(spec, face) {
   const L = Math.min(H * 0.8 + R, ISO_EDGE + 1 - p);
   const s = L * 0.35;
   let g = tint([[-p, -p], [p, -p], [p + L, -p + s], [p + L, p + s], [-p + L, p + s], [-p, p]].map(([x, y]) => P3(x, y)), '#1e231e', 0.3);
-  const pt = (u, d) => (doorLeft ? [u, d, 0] : [d, u, 0]); // u along the wall, d out from the house.
+  // u along the wall, d out from the house toward the road (negative coordinates when the road is behind).
+  const pt = (u, d) => (face === 'front' ? [u, d, 0] : face === 'side' ? [d, u, 0] : face === 'up' ? [u, -d, 0] : [-d, u, 0]);
   const stone = (d0, d1, hw) => poly3([pt(doorU - hw, d0), pt(doorU + hw, d0), pt(doorU + hw, d1), pt(doorU - hw, d1)], '#e7dcc2', 0.8);
   g += stone(p, p + 1.6, 2) + stone(p + 1.6, ISO_EDGE, 1.15);
   for (let d = p + 3.6; d < ISO_EDGE - 0.4; d += 2) g += `<path fill="none" stroke="#a89c80" stroke-width=".5" d="M${P3(...pt(doorU - 1.15, d)).join(' ')}L${P3(...pt(doorU + 1.15, d)).join(' ')}"/>`;
@@ -1322,6 +1327,14 @@ function isoBuilding(spec, face) {
     for (let u = a; u <= b + 0.1; u += 1.8) fence += `<path stroke="#d9cfb6" stroke-width=".8" stroke-linecap="round" d="M${P3(...pt(u, fd)).join(' ')}l0-1.6"/>`;
   }
   g += fence;
+  if (hidden) {
+    // A lamp and a mailbox at the end of the path, so the way to the back door shows from the front.
+    const [lx, ly] = P3(...pt(doorU + 2.6, ISO_EDGE - 1.4));
+    g += `<path stroke="${INK}" stroke-width="1.5" stroke-linecap="round" d="M${r1(lx)} ${r1(ly)}v-5"/><path stroke="#8a8a7a" stroke-width=".8" stroke-linecap="round" d="M${r1(lx)} ${r1(ly)}v-5"/>`
+      + `<circle cx="${r1(lx)}" cy="${r1(ly - 5.6)}" r="1.5" fill="#ffe6a0" stroke="${INK}" stroke-width=".7"/>`;
+    const [mx, my] = P3(...pt(doorU - 2.6, ISO_EDGE - 1.4));
+    g += `<path stroke="${INK}" stroke-width="1.2" d="M${r1(mx)} ${r1(my)}v-2.6"/><rect x="${r1(mx - 1.3)}" y="${r1(my - 4.6)}" width="2.6" height="2" rx=".6" fill="#c9503f" stroke="${INK}" stroke-width=".6"/>`;
+  }
 
   // Walls.
   let w = poly3([[-p, p, 0], [p, p, 0], [p, p, H], [-p, p, H]], wall, 1.3);
@@ -1340,23 +1353,25 @@ function isoBuilding(spec, face) {
   for (let fl = 0; fl < floors; fl++) {
     const z = fl * fh + fh * 0.36;
     for (let i = 0; i < cols; i++) {
-      if (fl === 0 && i === dc) continue;
+      if (fl === 0 && i === dc && !hidden) continue;
       f += windowAt(dw, colU(i, cols), z, ww, wh, doorLeft ? false : true, (fl + i) % 3 === 1);
     }
     const n2 = Math.max(1, Math.round(cols * 0.6));
     for (let i = 0; i < n2; i++) f += windowAt(ow, colU(i, n2), z, ww, wh, doorLeft, (fl + i) % 2 === 1);
   }
   const dd = ww * 0.95;
-  f += pane(dw, doorU - dd, doorU + dd, 0, dh, spec.doorColor ?? '#6e4a2f', 1, !doorLeft)
-    + pane(dw, doorU - dd - 0.9, doorU + dd + 0.9, 0, 0.5, '#f1ece0', 0.7);
-  if (spec.awning) {
+  if (!hidden) {
+    f += pane(dw, doorU - dd, doorU + dd, 0, dh, spec.doorColor ?? '#6e4a2f', 1, !doorLeft)
+      + pane(dw, doorU - dd - 0.9, doorU + dd + 0.9, 0, 0.5, '#f1ece0', 0.7);
+  }
+  if (spec.awning && !hidden) {
     const aw = dd + 2.2;
     const z0 = dh + 0.8;
     const top = [dw(doorU - aw, z0 + 1.4), dw(doorU + aw, z0 + 1.4)];
     f += poly3([top[0], top[1], [top[1][0] + (doorLeft ? 0 : 2.2), top[1][1] + (doorLeft ? 2.2 : 0), z0], [top[0][0] + (doorLeft ? 0 : 2.2), top[0][1] + (doorLeft ? 2.2 : 0), z0]], '#c9503f', 1)
       + tint3([top[0], top[1], [top[1][0] + (doorLeft ? 0 : 2.2), top[1][1] + (doorLeft ? 2.2 : 0), z0], [top[0][0] + (doorLeft ? 0 : 2.2), top[0][1] + (doorLeft ? 2.2 : 0), z0]], '#fff', 0.2);
   }
-  if (spec.awning) {
+  if (spec.awning && !hidden) {
     // A hanging blade sign on a bracket at the end of the door wall.
     const sg = (u, d, z) => (doorLeft ? [u, p + d, z] : [p + d, u, z]);
     const u0 = -p + 1.1;
@@ -1479,7 +1494,8 @@ export function isoPicture(type, links = [false, true, false, true], people = 4,
   const key = type === 'house' ? `house${houseKind(people)}` : type;
   if (ISO_SPECS[key]) return { ground: '', sprite: `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${isoBuildingArt(key, face)}</svg>` };
   const raw = buildingArt(type);
-  const shapes = turned(type, TALL.has(type) ? tall(raw) : raw, face);
+  // Buildings drawn once and mirrored (farm, mine) only have two looks: a road behind them counts as the nearer wall.
+  const shapes = turned(type, TALL.has(type) ? tall(raw) : raw, face === 'up' ? 'side' : face === 'left' ? 'front' : face);
   return {
     ground: '',
     sprite: `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${shapes}</svg>`,

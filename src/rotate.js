@@ -42,3 +42,10 @@ export function rotateLinks(links, turn) {
   links.forEach((flag, dir) => { out[rotateDir(dir, turn)] = flag; });
   return out;
 }
+
+// The road a building turns to, chosen in the game's own directions so it is the same road at every turn:
+// down first, then right, up and left. `near` is [up, right, down, left] for the roads that touch it.
+// With no road it keeps facing down. The answer is a game direction; rotateDir puts it on the turned map.
+export function roadSide(near) {
+  return [2, 1, 0, 3].find((dir) => near[dir]) ?? 2;
+}
