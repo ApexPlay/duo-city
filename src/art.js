@@ -1198,11 +1198,12 @@ export function bridgeIso(links = [false, true, false, true]) {
 }
 
 // The river runs from the upper right to the lower left, so its banks are on the other two sides.
-export function waterIso(index = 0) {
+// `turned` is for the map turned a quarter: the river then runs the other way (upper left to lower right), so the picture is mirrored.
+export function waterIso(index = 0, turned = false) {
   const shift = (index * 7) % 10;
   // Each shape has a stroke in its own color, so the joins between neighbouring tiles leave no hairline.
   const shape = (points, fill, grow = 1.4) => `<polygon points="${points}" fill="${fill}" stroke="${fill}" stroke-width="${grow}" stroke-linejoin="round"/>`;
-  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
+  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true"><g${turned ? ' transform="matrix(-1 0 0 1 100 0)"' : ''}>
     ${shape('50,0 100,25 50,50 0,25', 'var(--river-bank, #87a368)', 0)}
     <g opacity=".28">${shape('55,.8 97.5,22 45,49.2 2.5,28', '#d6c59f', 4.4)}</g>
     ${shape('55,2.7 95.8,23 45,47.3 4.2,27', '#d6c59f', 3.4)}
@@ -1210,7 +1211,7 @@ export function waterIso(index = 0) {
     ${shape('59,5.5 90,21 41,44.5 10,29', 'var(--river-fill, #6fa3c2)', 2.2)}
     <path class="pond-glint" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4 3" fill="none"
       d="M${52 + shift} 16c3-1.2 6-1.2 9 0M${30 + shift} 31c3-1.2 6-1.2 9 0"/>
-  </svg>`;
+  </g></svg>`;
 }
 
 function parkGroundIso() {
