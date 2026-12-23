@@ -1263,12 +1263,13 @@ function renderTile(element, index) {
   ]);
   // In 2.5D the camera may be turned, so the roads are put in the order they appear on screen.
   const isoLinks = rotateLinks(links, turn);
-  const isoFace = isoFacing(rotateLinks([
+  // The road a building turns to is picked from the game's own directions, so it is the same road at every turn.
+  const isoFace = isoFacing([
     row > 0 && isRoad(index - COLS),
     col < COLS - 1 && isRoad(index + 1),
     row < ROWS - 1 && isRoad(index + COLS),
     col > 0 && isRoad(index - 1),
-  ], turn));
+  ], turn);
   const [showRow, showCol] = view === 'iso' ? rotateCell(row, col, turn, COLS) : [row, col];
   // Tall scenery (mountains, trees) rises over the tiles behind it, so it shrinks when a road
   // (or, for a mountain, a building) is there: nothing decorative covers a road.
