@@ -1,10 +1,10 @@
 // Where people live, work and walk. Pure functions only, like game.js, and just for show:
 // nothing here changes money or points.
 
-import { BUILDINGS, COLS, ROWS, isWater, residents, wither, working } from './game.js';
+import { BUILDINGS, COLS, ROWS, isWater, jobsOf, residents, wither, working } from './game.js';
 
 // Places people like to stop and admire on the way home.
-export const SIGHTS = ['park', 'windmill', 'megaturbine', 'waterwheel', 'hydroplant'];
+export const SIGHTS = ['park', 'windmill', 'megaturbine', 'waterwheel', 'hydroplant', 'grandpark'];
 // A sight is nearby if stopping there makes the walk home at most this many tiles longer.
 export const MAX_DETOUR = 6;
 // The most walks worked out at once.
@@ -238,7 +238,7 @@ export function commutes(state) {
       .sort((a, b) => building(b).pay - building(a).pay);
     for (const work of places) {
       if (!left) break;
-      let jobs = Math.min(building(work).jobs, left);
+      let jobs = Math.min(jobsOf(state, working(state, state.tiles[work]), player), left);
       const near = nearest(state, work, homes.filter(({ free }) => free > 0), jobs);
       for (const { home } of near) {
         const hired = Math.min(jobs, home.free);
@@ -257,7 +257,7 @@ export function commutes(state) {
 let lastKey = '';
 let lastWalks = [];
 export function commutesCached(state) {
-  const key = `${state.money.length}|${state.tiles.map((tile, index) => (tile ? `${tile.owner}${working(state, tile)}${residents(state, index)}${tile.type === 'road' ? 'r' : wither(state, index) === 1 ? 'w' : ''}` : '')).join(',')}`;
+  const key = `${state.money.length}|${state.upgrades}|${state.tiles.map((tile, index) => (tile ? `${tile.owner}${working(state, tile)}${residents(state, index)}${tile.type === 'road' ? 'r' : wither(state, index) === 1 ? 'w' : ''}` : '')).join(',')}`;
   if (key !== lastKey) {
     lastWalks = commutes(state);
     lastKey = key;

@@ -2100,10 +2100,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 [data-view="iso"] .tile b { font-size: .66rem; }
 .tile:hover b, .tile:focus-visible b, .tile:focus-within b, .tile.selected b, .tile[aria-pressed="true"] b { opacity: 1; }
 
-/* Upgrades that are not in the game yet */
-.upgrade-list li.upgrade-soon { opacity: .5; }
-.upgrade-list li.upgrade-soon .upgrade { border-style: dashed; border-color: var(--line-dark); background: #e6e6e2; box-shadow: none; cursor: default; }
-.upgrade-list li.upgrade-soon svg { filter: grayscale(1); opacity: .5; }
 
 /* Nudge the numbers up and in, away from the road corner. */
 .tile b { bottom: 7px; right: 4px; }
@@ -2523,4 +2519,79 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
 /* A tap opens and closes a breakdown; without this the last one touched would stay open. */
 @media (max-width: 859px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
   .game > .players .tip-wrap:not(.open) .tip { display: none; }
+}
+
+.pip.night { border-color: #d99a1c; }
+.pip.night.full { background: #ffd45e; }
+
+/* A fork: one card, two halves side by side, pick one. */
+.fork { padding: .4rem; border: 2px solid var(--city); border-radius: 14px; background: var(--card); box-shadow: 0 3px 0 var(--city); }
+.fork-top { display: flex; justify-content: space-between; align-items: center; margin: 0 .2rem .3rem; font-size: .84rem; font-weight: 800; line-height: 1; }
+.fork-top span:first-child { color: var(--city); }
+.fork-halves { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.fork .upgrade { min-width: 0; min-height: 44px; padding: .35rem; gap: .35rem; box-shadow: none; }
+.fork .upgrade > span { min-width: 0; }
+.fork .upgrade strong { display: block; }
+.fork .upgrade.closed, .fork.locked .upgrade, .fork.too-costly .upgrade { border-style: dashed; border-color: var(--line-dark); background: #e6e6e2; }
+.fork .upgrade.closed svg, .fork.locked .upgrade svg, .fork.too-costly .upgrade svg { filter: grayscale(1); opacity: .45; }
+.fork.locked, .fork.too-costly { border-style: dashed; border-color: var(--line-dark); box-shadow: 0 3px 0 var(--line); }
+.fork.locked .fork-top span, .fork.too-costly .fork-top span { color: var(--soft); }
+
+@media (max-width: 859px), (max-height: 500px) and (pointer: coarse) {
+  .game > .panel .upgrade-list li.fork-item { flex-basis: min(94%, 19rem); }
+  .game > .panel .fork { display: flex; flex-direction: column; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; }
+  .game > .panel .fork-top { flex: none; height: 16px; margin: 0 .3rem 2px; font-size: .74rem; }
+  .game > .panel .fork-halves { flex: 1; min-height: 44px; gap: .3rem; }
+  .game > .panel .fork .upgrade { padding: .1rem .25rem; gap: .25rem; line-height: 1.1; }
+  .game > .panel .fork .upgrade svg { width: 1.6rem; height: 1.6rem; }
+  .game > .panel .fork .upgrade strong { font-size: .74rem; letter-spacing: -.01em; white-space: nowrap; }
+  .game > .panel .fork .upgrade span span { font-size: .7rem; }
+}
+
+/* City level: a line on the city card that opens the explanation. */
+.level-btn {
+  position: relative; display: block; width: 100%; margin-top: .2rem; padding: 0; border: 0; background: none;
+  color: var(--ink); font: inherit; font-size: .8rem; line-height: 1.25; text-align: left; cursor: pointer;
+}
+.level-btn::after { content: ""; position: absolute; inset: -5px -6px; }
+.level-btn:focus-visible { outline: 3px solid var(--city); outline-offset: 3px; border-radius: 4px; }
+.level-line { display: flex; justify-content: space-between; gap: .6rem; }
+.level-line strong { color: var(--city); }
+.level-more { color: var(--soft); font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
+.level-bar { display: block; height: 5px; margin-top: 3px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.level-bar i { display: block; height: 100%; border-radius: 999px; background: var(--city); }
+.phone-only { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The "City levels" dialog */
+#dialog-body h3 { margin: 1rem 0 .3rem; color: var(--ink); font-size: 1.05rem; }
+.level-list, .level-pairs { margin: .7rem 0; padding: 0; list-style: none; text-align: left; font-size: .88rem; line-height: 1.3; }
+.level-list { display: grid; gap: .3rem; }
+.level-list li { padding: .35rem .6rem; border: 2px solid var(--line); border-radius: 10px; }
+.level-list li.here { border-color: var(--city); background: var(--city-soft); }
+.level-list li p { margin: 0; }
+.level-list li p:first-child { display: flex; gap: .4rem; align-items: baseline; color: var(--ink); }
+.level-list em { margin-left: auto; font-size: .8rem; font-style: normal; font-weight: 700; color: var(--city); }
+.level-pairs { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.level-pairs li { display: flex; align-items: center; gap: .35rem; }
+.level-pairs svg { flex: none; width: 2.2rem; height: 2.2rem; }
+.level-pairs strong { display: block; color: var(--ink); }
+
+@media (max-width: 859px), (max-height: 500px) and (pointer: coarse) {
+  .phone-only { display: inline; }
+  .game > .players .player { grid-template-columns: max-content minmax(0, 1fr) auto; }
+  .game > .players .city-title { min-width: max-content; }
+  .game > .players .level-btn { grid-column: 2; justify-self: start; width: auto; max-width: 100%; margin: 0; font-size: .76rem; white-space: nowrap; }
+  .game > .players .level-btn::after { inset: -14px -4px -11px; }
+  /* When stars and dots leave no room, "4 people to go" wraps out of sight and "Level 1" stays. */
+  .level-line { flex-wrap: wrap; justify-content: flex-start; gap: 0 .35rem; height: 1.25em; overflow: hidden; }
+  .level-more { text-decoration: none; }
+  .level-bar { height: 3px; margin-top: 1px; }
+  .game[data-mode="duo"] > .players .player { grid-template-columns: auto 1fr; }
+  .game[data-mode="duo"] > .players .level-btn { grid-column: 1; }
+  .game[data-mode="duo"] > .players .level-more { display: none; }
+}
+@media (min-width: 860px) and (min-height: 501px) {
+  dialog:has(.level-list) { max-width: 36rem; }
+  .level-pairs { grid-template-columns: repeat(3, 1fr); }
 }

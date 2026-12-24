@@ -26,7 +26,8 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - Cities have levels. A city grows from level 1 to 4 as more people live in it (12, 30, and 60 people), and each level unlocks
   buildings: schools, windmills, mines, and water wheels at level 2; factories, apartments, and Level Up at level 3; banks at level 4.
   Locked buttons stay readable and say what they need.
-- Level up your finished windmills, water wheels, mines, and farms for $100 and one build each. The old building keeps
+- Tap the level on your city card to see what each level opens and how to level up a building.
+- Level up your finished windmills, water wheels, mines, farms, shops, and parks for $100 and one build each. The old building keeps
   working until the new one is ready:
 
   | From | To | Months | Jobs | Also |
@@ -35,10 +36,20 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
   | Water Wheel | Hydro Plant | 5 | 4 at $7 a year | +3 people for homes it touches, instead of +2 |
   | Mine | Deep Mine | 5 | 7 at $6 a year | Counts as 2 mines, so it can supply 2 factories |
   | Farm | Greenhouse Farm | 4 | 7 at $7 a year | Counts as 2 farms for grinding wheat |
+  | Shop | Market | 4 | 7 at $7 a year | Still counts as a shop for events and Busy Shops |
+  | Park | Grand Park | 3 | none | +3 people for homes within 2 tiles, instead of +2 |
 
 - A bank costs $250 and has 4 jobs that pay $5 a year each. It changes nothing for homes nearby.
 - The Upgrades tab is a skill tree. Each city buys its own upgrades and keeps them for the whole game, and they don't use up a build.
   Better Paving costs $75 and makes that city's roads and bridges cost $5 instead of $10.
+  The others help only the city that buys them. A city picks one of each pair, and the other closes for that game:
+
+  | Pick one | City level | Cost | Effect |
+  | --- | --- | --- | --- |
+  | Garden Homes or Busy Shops | 2 | $75 | Houses +1 person, or shops and markets +2 jobs |
+  | Clean Factories or Big Shifts | 3 | $100 | Factories take 1 person (not 2) from homes nearby, or +3 jobs |
+  | Rooftop Homes or Night Crew | 4 | $150 | Apartments +2 people, or a 4th build each turn at double price |
+  | Builders' Guild (no last year only) | 4 | $1000, $2000, $4000 | Each step is 1 more build every turn |
 - Build a road across the river to place a bridge. Buildings cannot sit on water.
 - Town News highlights fun milestones as your city grows.
 - Every game has a new map with 3 patches of crops, 2 of coal and 2 of iron, scattered at least 3 tiles from the main road.

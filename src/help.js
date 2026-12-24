@@ -2,7 +2,7 @@
 // Pure functions. Every number comes from the rules in game.js.
 import {
   BUILDINGS, COLS, MOUNTAINS, NEXT_LEVEL, RIVER_COL, ROWS,
-  act, costOf, harmsGreenery, homeSize, incomeBreakdown, isHome, whenFinished,
+  act, harmsGreenery, homeSize, incomeBreakdown, isHome, jobsOf, priceOf, whenFinished,
 } from './game.js';
 import { demandMood } from './hud.js';
 
@@ -39,7 +39,7 @@ export function buildPreview(state, tool, index) {
   const clearing = tool === 'clear';
   const type = tool === 'levelup' ? NEXT_LEVEL[tile.type] : clearing ? tile.type : tool;
   const building = BUILDINGS[type];
-  const price = `$${costOf(tool, state.upgrades[player])}`;
+  const price = `$${priceOf(state, tool)}`;
   const wait = !clearing && building.months ? ` · ready in ${plural(building.months, 'month')}` : '';
   const title = `${clearing ? 'Clear the ' : ''}${building.name} · ${price}${wait}`;
   if (type === 'road') return { title, lines: ['Lets you build beside it. Everyone can use it.', 'Does not use up a build.'] };
@@ -54,9 +54,10 @@ export function buildPreview(state, tool, index) {
     const more = will.jobs - was.jobs;
     if (more) lines.push(`${signed(more)} ${Math.abs(more) === 1 ? 'job' : 'jobs'}`);
   } else if (!clearing && building.jobs) {
+    const jobs = jobsOf(state, type, player);
     const filled = will.workers - was.workers;
-    const note = filled >= building.jobs ? '' : filled > 0 ? `, ${filled} filled for now` : ', empty until more people move in';
-    lines.push(`${plural(building.jobs, 'job')}${note}`);
+    const note = filled >= jobs ? '' : filled > 0 ? `, ${filled} filled for now` : ', empty until more people move in';
+    lines.push(`${plural(jobs, 'job')}${note}`);
   }
 
   // Homes elsewhere that this makes bigger or smaller, per city.
