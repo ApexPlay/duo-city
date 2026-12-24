@@ -11,7 +11,7 @@ test('trees differ from tile to tile but draw the same way twice', () => {
   assert.equal(plants('trees', 10), plants('trees', 10));
   assert.notEqual(plants('trees', 10), plants('trees', 12));
   assert.notEqual(plantsIso('pines', 10), plantsIso('pines', 12));
-  assert.match(plants('trees', 10), /rgba\(30,35,30,\.24\)/);
+  assert.match(plants('trees', 10), /rgba\(30,35,30,\.22\)/);
 });
 
 test('tree size stays between 0.75 and 1.2 times', () => {

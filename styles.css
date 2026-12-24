@@ -1094,7 +1094,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   z-index: 2;
   pointer-events: none;
   overflow: visible;
-  filter: drop-shadow(0 2px 2px rgb(39 48 34 / .16));
+  filter: drop-shadow(0 2px 2px rgb(30 35 30 / .16));
 }
 
 /* Mountains are the biggest thing on the map */
@@ -1764,8 +1764,19 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   gap: .4rem;
   overflow-x: auto;
   padding-bottom: .12rem;
-  scrollbar-width: thin;
 }
+
+/* Thin scrollbars with no track, so they sit quietly over the map and the dock */
+.game .map-frame,
+.game > .panel,
+.game > .panel .tools {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-dark) transparent;
+}
+.game .map-frame { scrollbar-color: rgb(42 43 46 / .45) transparent; }
+/* Same specificity as the rule above, so it must stay below it */
+[data-theme="night"] .map-frame { scrollbar-color: rgb(255 240 200 / .4) transparent; }
+
 .game > .panel .tool {
   flex: 1 1 0;
   min-width: 5rem;
