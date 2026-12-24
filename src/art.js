@@ -1290,13 +1290,14 @@ const line3 = (pts, stroke, w, extra = '') => `<path fill="none" stroke="${strok
 
 // The shadow a box from (x0, y0) to (x1, y1) casts on the grass, `len` long, with a paler rim so its edge is soft
 // (a blur filter on every building would slow the map down). It ends at the tile edge: the next tile is drawn over it.
-function castIso(x0, y0, x1, y1, len) {
+function castIso(x0, y0, x1, y1, len, rim = true) {
   const shape = (m) => {
     const L = Math.min(len, ISO_EDGE + 0.4 - x1) + m;
     const d = Math.min(len * 0.35, ISO_EDGE + 0.4 - y1) + m;
     return `M${[[x0, y0], [x1, y0], [x1 + L, y0 + d], [x1 + L, y1 + d], [x0 + L, y1 + d], [x0, y1]].map(([x, y]) => P3(x, y).map(r1).join(' ')).join('L')}z`;
   };
-  return `<path class="cast-shadow" fill="${SHADOW}" d="${shape(0)}"/><path fill="rgba(30,35,30,.1)" fill-rule="evenodd" d="${shape(0.8)}${shape(0)}"/>`;
+  return `<path class="cast-shadow" fill="${SHADOW}" d="${shape(0)}"/>`
+    + (rim ? `<path fill="rgba(30,35,30,.1)" fill-rule="evenodd" d="${shape(0.8)}${shape(0)}"/>` : '');
 }
 
 // The thin dark line on the grass where the two visible walls stand.
@@ -1390,7 +1391,7 @@ function wallsIso({ at, front, flank }, [x0, y0, x1, y1], z0, z1, wall) {
 }
 
 // A pitched roof whose gable is on the front wall, with a trim board in the owner's colour along the gable and the eaves.
-function pitchIso({ doorLeft, at, front }, [x0, y0, x1, y1], H, R, wall, roof, { o = 1, trim = TEAM, snow = true } = {}) {
+function pitchIso({ doorLeft, at, front }, [x0, y0, x1, y1], H, R, wall, roof, { o = 1, trim = TEAM, snow = true, seams = true } = {}) {
   const mid = (x0 + x1) / 2;
   const drop = (R * o) / (x1 - mid);
   const on = (k, y) => at(mid + (x1 + o - mid) * k, y, H + R - (R + drop) * Math.abs(k)); // k is 0 at the ridge, 1 at the eaves.
@@ -1404,7 +1405,7 @@ function pitchIso({ doorLeft, at, front }, [x0, y0, x1, y1], H, R, wall, roof, {
     d: far + near + gable,
     art: skin(far, dim(roof, doorLeft ? 0.95 : 0.74)) + skin(gable, front(wall))
       + skin(near, doorLeft ? dim(roof, 0.82) : roof, LINE.fine, 'class="roof" ')
-      + lines3([0.34, 0.67].map((k) => [on(k, a), on(k, b)]), 'rgba(40,25,20,.2)', LINE.seam)
+      + (seams ? lines3([0.34, 0.67].map((k) => [on(k, a), on(k, b)]), 'rgba(40,25,20,.2)', LINE.seam) : '')
       + (snow ? flat3(loop3(drift), '#f7fbff', 'class="snow-cap" ') : '')
       + lines3([[on(-1, b), on(0, b), on(1, b), on(1, a)]], trim, 1.5),
   };
@@ -1750,7 +1751,7 @@ function rockIso({ at }, rings, tip, fill) {
     n = n.map((c) => c / size);
     if (n[0] + n[1] + n[2] <= 0.02) return;
     const d = loop3(p);
-    const tone = Math.round((0.86 + 0.17 * (n[1] - n[0]) + 0.1 * n[2]) * 16) / 16;
+    const tone = Math.round((0.86 + 0.17 * (n[1] - n[0]) + 0.1 * n[2]) * 7) / 7;
     outline += d;
     tones.set(tone, (tones.get(tone) ?? '') + d);
     if (high) snow += d;
@@ -1767,7 +1768,7 @@ function rockIso({ at }, rings, tip, fill) {
 function railsIso({ at }, x, a, b) {
   const ties = [];
   for (let y = a + 0.8; y < b; y += 1.7) ties.push([at(x - 2, y), at(x + 2, y)]);
-  return flat3(loop3([at(x - 2.6, a), at(x + 2.6, a), at(x + 2.6, b), at(x - 2.6, b)]), '#a59a86') + lines3(ties, '#7a5536', 1.1) + lines3([-1.2, 1.2].map((d) => [at(x + d, a), at(x + d, b)]), '#4a4743', 0.8);
+  return lines3(ties, '#7a5536', 1.1) + lines3([-1.2, 1.2].map((d) => [at(x + d, a), at(x + d, b)]), '#4a4743', 0.8);
 }
 function cartIso(lay, x, y) {
   const { at } = lay;
@@ -1775,11 +1776,13 @@ function cartIso(lay, x, y) {
   const [x0, y0, x1, y1] = [x - h, y - h, x + h, y + h];
   const box = wallsIso(lay, [x0, y0, x1, y1], 1, 4.6, TEAM);
   const coal = loop3([at(x0, y1, 4.6), at(x1, y1, 4.6), at(x1, y0, 4.6), at(x + 0.4, y0 + 0.6, 6.4), at(x - 0.8, y + 0.4, 6.6)]);
-  return flat3(loop3([at(x0, y1), at(x1, y1), at(x1 + 1.8, y1 + 0.8), at(x1 + 1.8, y0 + 0.8), at(x1, y0)]), SHADOW) + dots3([at(x0 + 1, y1, 0.8), at(x1 - 1, y1, 0.8)], '#3d3a35', 2.2) + hull(box.d + coal, 1.2) + box.art + flat3(coal, '#454049');
+  // Few shapes, as a town can be full of mines: wheels, the two sides in one path, and the coal.
+  return dots3([at(x0 + 1, y1, 0.8), at(x1 - 1, y1, 0.8)], '#3d3a35', 2.2) + `<path fill="${TEAM}" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="${box.d}"/>`
+    + `<path fill="#454049" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="${coal}"/>`;
 }
 
 // The winding wheel at the top of a headframe.
-const sheaveIso = (lay, x, y, z, r, fill) => uprightIso(lay, x, y, z, `<circle r="${r}" fill="${fill}" stroke="${INK}" stroke-width="1"/><path stroke="#8a6a1c" stroke-width=".6" d="M0 ${-r + 0.6}V${r - 0.6}M${-r + 0.6} 0H${r - 0.6}"/><circle r="${r1(r * 0.3)}" fill="#8a6a1c"/>`);
+const sheaveIso = (lay, x, y, z, r, fill) => uprightIso(lay, x, y, z, `<circle r="${r}" fill="${fill}" stroke="${INK}" stroke-width="1"/><path stroke="#8a6a1c" stroke-width=".6" d="M0 ${-r + 0.6}V${r - 0.6}M${-r + 0.6} 0H${r - 0.6}"/>`);
 
 const mineRock = (y) => [
   [[-11.4, -5.4, 0], [-9.8, 3.6, 0], [-3.6, 5.8, 0], [4.8, 5, 0], [11, 2.6, 0], [10.8, -7, 0], [5, -10.6, 0], [-6.8, -10, 0]],
@@ -1796,19 +1799,19 @@ function isoMine(face) {
   const base = [-10.8, -9 + y, 10.8, 5 + y];
   const shed = hidden ? [-4.4, -10.8, 4.4, -4] : [-4.4, -1, 4.4, 7.6];
   const H = 7;
-  let a = castIso(...footprint(at, ...base), 8);
+  let a = castIso(...footprint(at, ...base), 8, false);
   a += hidden ? railsIso(lay, 0, -ISO_EDGE, -9) : railsIso(lay, 0, 6, ISO_EDGE);
   const hill = footIso(...footprint(at, base[0] + 1, base[1] + 1, base[2] - 0.4, base[3] - 0.2)) + rockIso(lay, mineRock(y), [0, -3.4 + y, 16], look.rock);
   const legs = [-3.4, 3.4].map((x) => [at(x, -3.4 + y, 13), at(x * 0.25, -3.4 + y, 24.6)]).concat([[at(-2.3, -3.4 + y, 17), at(2.3, -3.4 + y, 17)]]);
   const frame = lines3(legs, INK, 2.6) + lines3(legs, look.trim, 1.5) + sheaveIso(lay, 0, -3 + y, 23.4, 3, look.wheel) + flagIso(at(0, -3.4 + y, 25.4), 6);
   const way = wallsIso(lay, shed, 0, H, look.wall);
-  const roof = pitchIso(lay, shed, H, 3.8, look.wall, look.roof);
+  const roof = pitchIso(lay, shed, H, 3.8, look.wall, look.roof, { seams: false });
+  roof.art = roof.art.replace('class="roof" ', ''); // No wash on so small a roof.
   const hut = hull(way.d + roof.d) + way.art;
   if (hidden) return a + hut + roof.art + hill + frame + cartIso(lay, -8, 9.4);
-  a += hill + frame + footIso(...footprint(at, ...shed)) + hut;
-  a += lines3([2.3, 4.6].map((z) => [at(4.4, 3.4, z), at(4.4, 7.6, z)]), 'rgba(60,34,16,.4)', LINE.fine);
+  a += hill + frame + hut;
   a += flat3(rectOn(lay, 7.6, -3, 3, 0, 5.8), '#2a201c') + skin(rectOn(lay, 7.6, -4.4, -3, 0, 6) + rectOn(lay, 7.6, 3, 4.4, 0, 6) + rectOn(lay, 7.6, -4.4, 4.4, 5.6, 7), front(look.trim)) + roof.art;
-  return a + dots3([at(0, 7.6, 4.2)], INK, 2.8) + dots3([at(0, 7.6, 4.2)], '#ffe188', 2) + cartIso(lay, 8.6, 9);
+  return a + dots3([at(0, 7.6, 4.2)], '#ffe188', 2) + cartIso(lay, 8.6, 9);
 }
 
 // The mine's upgrade: a tall steel headframe over the way in, with an engine house beside it.
@@ -1822,7 +1825,7 @@ function isoDeepMine(face) {
   const x = 3.8;
   const y = hidden ? -5 : 0.2; // The middle of the headframe.
   const low = mineRock(hidden ? 1 : -1.6).map((ring, k) => ring.map(([px, py, z]) => [px + 0.4 * k, py, z * 0.72]));
-  let a = castIso(...footprint(at, -10.8, -10, 10.8, hidden ? 5 : 3), 7);
+  let a = castIso(...footprint(at, -10.8, -10, 10.8, hidden ? 5 : 3), 7, false);
   a += hidden ? railsIso(lay, x, -ISO_EDGE, -8) : railsIso(lay, x, 4, ISO_EDGE);
   const hill = footIso(...footprint(at, -9.4, -9, 10.4, hidden ? 5.6 : 3)) + rockIso(lay, low, [0.8, hidden ? -2.4 : -5, 11.6], look.rock);
 
@@ -1830,25 +1833,25 @@ function isoDeepMine(face) {
   const top = 26;
   const leg = (sx, sy, z) => { const k = 1 - z / top; return at(x + sx * (1.7 + 3.7 * k), y + sy * (1.6 + 3.2 * k), z); };
   const bars = (list, w) => lines3(list, INK, w + 0.9) + lines3(list, look.steel, w);
-  const back = bars([[leg(-1, -1, 0), leg(-1, -1, top)]], 1.2);
-  let near = lines3([8, 16].flatMap((z) => [[leg(-1, 1, z), leg(1, 1, z), leg(1, -1, z)], [leg(-1, 1, z), leg(1, 1, z + 8)], [leg(1, 1, z), leg(1, -1, z + 8)]]), look.brace, 1);
+    let near = lines3([8, 16].flatMap((z) => [[leg(-1, 1, z), leg(1, 1, z), leg(1, -1, z)], [leg(-1, 1, z), leg(1, 1, z + 8)], [leg(1, 1, z), leg(1, -1, z + 8)]]), look.brace, 1);
   near += bars([[leg(1, -1, 0), leg(1, -1, top)], [leg(-1, 1, 0), leg(-1, 1, top)], [leg(1, 1, 0), leg(1, 1, top)]], 1.2);
   const e = 3.4;
   const tip = at(x, y, top + 5.4);
   const cap = [[-1, 1], [1, 1], [1, -1]].map(([p, q]) => at(x + p * e, y + q * e, top));
   const [capA, capB] = [loop3([cap[0], cap[1], tip]), loop3([cap[1], cap[2], tip])];
   near += sheaveIso(lay, x, y + 2, top - 4.4, 3.8, look.wheel) + hull(capA + capB) + skin(capB, side.front(TEAM)) + skin(capA, front(TEAM));
-  if (hidden) a += back + near + hill;
+  if (hidden) a += near + hill;
   else {
     const way = [x - 3.3, -2, x + 3.3, 5];
     const arch = wallsIso(lay, way, 0, 6.6, look.portal);
     const lid = loop3([at(way[0], way[1], 6.6), at(way[2], way[1], 6.6), at(way[2], way[3], 6.6), at(way[0], way[3], 6.6)]);
-    a += hill + back + hull(arch.d + lid) + arch.art + skin(lid, look.portalTop) + flat3(rectOn(lay, 5, x - 2.3, x + 2.3, 0, 5.2), '#2a201c') + near;
+    a += hill + hull(arch.d + lid) + arch.art + skin(lid, look.portalTop) + flat3(rectOn(lay, 5, x - 2.3, x + 2.3, 0, 5.2), '#2a201c') + near;
   }
 
   const walls = wallsIso(lay, house, 0, H, look.wall);
   const roof = deckIso(lay, house, H, look.roof);
-  a += footIso(...footprint(at, ...house)) + hull(walls.d + roof.d) + walls.art + windowsIso(side, -2.6, [[4.4, 2.8, 2.8, 3.2, false]]);
+  roof.art = roof.art.replace('class="roof" ', '');
+  a += hull(walls.d + roof.d) + walls.art;
   a += windowsIso(lay, 8.6, hidden ? [[-9, 2.8, 2.6, 3.2, true], [-5, 2.8, 2.6, 3.2, false]] : [[-9.2, 2.8, 2.4, 3.2, true]]);
   if (!hidden) a += doorIso(lay, 8.6, -5.4, 1.5, 5.6);
   return a + roof.art + cartIso(lay, hidden ? 5.6 : 9.6, hidden ? 9.6 : 9.4);
