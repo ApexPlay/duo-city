@@ -641,6 +641,10 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   color: var(--ink);
 }
 
+.snow-cap { opacity: var(--snow-opacity); transition: opacity 600ms ease; }
+/* Flowers and ripe corn on the plots: gone when it snows */
+.blooms { opacity: calc(1 - var(--snow-opacity) * 1.07); transition: opacity 600ms ease; }
+
 /* Map overlays */
 .map-wrap { position: relative; border-radius: 13px; overflow: hidden; isolation: isolate; }
 .cars-layer, .cloud-layer, .pops-layer {
@@ -964,6 +968,10 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   overflow: visible;
   filter: drop-shadow(0 2px 2px rgb(30 35 30 / .16));
 }
+/* Buildings draw their own shadow. A filter would be worked out again for every frame of a turning wheel. */
+[data-view="iso"] .tile .iso-building { filter: none; }
+/* Lamplight has to stand out from pale walls under the blue of the night. */
+[data-theme="night"] .tile .iso-building { --win: #ffb020; --lit: #ffc933; }
 
 /* Mountains are the biggest thing on the map */
 [data-view="iso"] .tile .mountain-sprite { width: 100%; bottom: 14%; }
@@ -1142,6 +1150,9 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 }
 /* Mega turbine: each rotor is drawn around its own 0,0 */
 .rotor { transform-origin: 0 0; animation: spin-blades 5s linear infinite; }
+/* The 2.5D sails and water wheels are drawn that way too */
+.rotor-sails { animation-duration: 6s; }
+.rotor-wheel { animation-duration: 9s; }
 @keyframes spin-blades {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }

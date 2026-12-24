@@ -6,7 +6,7 @@ import {
   act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, statusTip, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
-  ISO, bridgeDeck, bridgeIso, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
+  ISO, bridgeDeck, bridgeIso, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
 import { growthChart } from './chart.js';
@@ -113,12 +113,14 @@ function beside(index, dir) {
   const col = (index % COLS) + DIRS[dir][1];
   return row < 0 || row >= ROWS || col < 0 || col >= COLS ? -1 : row * COLS + col;
 }
-function cached(kind, make, type, links, size, face = 'front') {
+// The coat of paint of a house, 0 to 3. It depends on the tile alone, so a house keeps its colours.
+const coatOf = (type, index) => (type === 'house' ? (Math.imul(index + 1, 0x9e3779b1) >>> 13) & 3 : 0);
+function cached(kind, make, type, links, size, face = 'front', river = '', coat = 0) {
   // Only roads draw differently for each set of links; a building depends on its facing alone.
-  const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}`;
+  const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}|${river}|${coat}`;
   let found = pictures.get(key);
   if (found === undefined) {
-    found = make(type, links, size, face);
+    found = make(type, links, size, face, river || undefined, coat);
     pictures.set(key, found);
   }
   return found;
@@ -1355,6 +1357,8 @@ function renderTile(element, index) {
     row < ROWS - 1 && isRoad(index + COLS),
     col > 0 && isRoad(index - 1),
   ], turn);
+  // Water wheels stand on the side where the river is.
+  const isoWater = isoRiver([false, col < COLS - 1 && isWater(index + 1), false, col > 0 && isWater(index - 1)], turn);
   const [showRow, showCol] = view === 'iso' ? rotateCell(row, col, turn, COLS) : [row, col];
   // A mountain rises over the tiles behind it, so it shrinks when a road or building is there.
   // "Behind" is on screen, so these are picked in the turned map and looked up in the game.
@@ -1427,11 +1431,11 @@ function renderTile(element, index) {
   let nextHtml;
   if (view === 'iso') {
     const ground = wet ? waterIso(index, turn % 2 === 1) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index, quiet) : meadowIso(index, quiet);
-    const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace) : { ground: '', sprite: '' };
+    const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace, isoWater, coatOf(shown, index)) : { ground: '', sprite: '' };
     const bridge = wet && tile?.type === 'road' && !waiting ? BRIDGE_ISO[turn % 2] : null;
     const lamp = tile?.type === 'road' && !waiting && !wet && (row + col) % 4 === 0 ? lampIso(isoLinks) : '';
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : (bridge ? bridge.under : '') + art.ground + art.sprite + (bridge ? bridge.over : '') + lamp;
-    const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace) : null;
+    const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace, isoWater, coatOf(offered, index)) : null;
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
@@ -1441,7 +1445,7 @@ function renderTile(element, index) {
     if (wet) classes.push('water');
     sprites[index] = '';
     const ground = wet ? waterPicture(index) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index, quiet) : meadow(index, quiet);
-    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face)) : '';
+    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face, '', coatOf(shown, index))) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = showGhost
       ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : cached('flat', picture, offered, links, 4, face)}</span>`
