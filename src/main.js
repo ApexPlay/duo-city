@@ -1495,9 +1495,9 @@ function updateZoomButtons() {
 
 // The small map uses the same season colors as the big one.
 const MINIMAP = {
-  spring: { grass: '#afd088', trees: '#6cb857', flowers: '#f0a5bb', park: '#c9e8a2', water: '#4f9fc6', road: '#f3efe4' },
+  spring: { grass: '#a8d078', trees: '#6cb857', flowers: '#f0a5bb', park: '#c9e8a2', water: '#4f9fc6', road: '#f3efe4' },
   summer: { grass: '#9dc27a', trees: '#58a64c', flowers: '#f0a5bb', park: '#bce08e', water: '#4f9fc6', road: '#f3efe4' },
-  autumn: { grass: '#cfbb78', trees: '#d97b35', flowers: '#e9a09a', park: '#dcd08a', water: '#4b95b8', road: '#f7f2e6' },
+  autumn: { grass: '#cdb667', trees: '#d97b35', flowers: '#e9a09a', park: '#dcd08a', water: '#4b95b8', road: '#f7f2e6' },
   winter: { grass: '#e6edf0', trees: '#93b0b4', flowers: '#c3d3da', park: '#d3e2e6', water: '#7fb9d6', road: '#a3a8ae' },
 };
 let minimapBase = null;

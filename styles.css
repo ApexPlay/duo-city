@@ -1785,19 +1785,19 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   --spot-fill: rgb(255 255 236 / .34); --spot-ring: rgb(255 255 248 / .95); --stripe: rgb(255 255 245 / .3);
 }
 [data-season="spring"] {
-  --s-grass: #afd088; --s-grass-light: #c5df9c; --s-grass-deep: #9cc176; --s-grass-edge: #83a763; --s-park: #cbe5aa;
+  --s-grass: #a8d078; --s-grass-light: #c0df90; --s-grass-deep: #96c167; --s-grass-edge: #83a763; --s-park: #cbe5aa;
   --s-leaf-dark: #4f9a48; --s-leaf-mid: #6cb857; --s-leaf-light: #a3da78;
   --s-leaf2-dark: #7aa63c; --s-leaf2-mid: #9cc84f; --s-leaf2-light: #cfe883;
   --s-leaf3-dark: #d9809c; --s-leaf3-mid: #f0a5bb; --s-leaf3-light: #ffd3de;
   --s-pine-dark: #3b7d55; --s-pine-mid: #529a68;
 }
 [data-season="autumn"] {
-  --s-grass: #cfbb78; --s-grass-light: #dfcd92; --s-grass-deep: #bda866; --s-grass-edge: #9a8444; --s-park: #d8cb84;
+  --s-grass: #cdb667; --s-grass-light: #ddc981; --s-grass-deep: #bba456; --s-grass-edge: #9a8444; --s-park: #d8cb84;
   --s-leaf-dark: #c8632a; --s-leaf-mid: #e5863a; --s-leaf-light: #f7b25c;
   --s-leaf2-dark: #c99325; --s-leaf2-mid: #e6b53c; --s-leaf2-light: #fadb76;
   --s-leaf3-dark: #a9402f; --s-leaf3-mid: #cc5a3d; --s-leaf3-light: #ea8a5c;
   --s-pine-dark: #3f6f4c; --s-pine-mid: #55875a; --s-tuft: #94803a;
-  --s-river-fill: #4b95b8; --s-sand: #ead6a4;
+  --s-river-fill: #4b95b8; --s-sand: #ead6a4; --crop-soil: #b58a4a; --crop-rows: #92682f;
   --fall-opacity: .95;
 }
 [data-season="winter"] {

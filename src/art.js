@@ -673,8 +673,8 @@ const NATURE = 1.8; // Outline of small natural things. Trees use the same width
 const lumps = (spots, shape) => spots.map(([x, y], n) => shape(x, y, .85 + rand(n, 70) * .4)).join('');
 const PATCHES = {
   crops: {
-    soil: '#dcb95c',
-    rows: '#c39a3f',
+    soil: 'var(--crop-soil, #dcb95c)',
+    rows: 'var(--crop-rows, #c39a3f)',
     draw: (spots) => `<path fill="none" stroke="#8a9a3a" stroke-width="1.8" stroke-linecap="round" d="${lumps(spots, (x, y) => `M${x} ${y + 4}v-9M${x - 4} ${y + 1}l4 3 4-3`)}"/>
       <path stroke="${INK}" stroke-width="7" stroke-linecap="round" d="${lumps(spots, (x, y) => `M${x} ${y - 5}v-5`)}"/>
       <path stroke="#f7cf4a" stroke-width="4.4" stroke-linecap="round" d="${lumps(spots, (x, y) => `M${x} ${y - 5}v-5`)}"/>`,
