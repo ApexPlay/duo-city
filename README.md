@@ -9,7 +9,8 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 
 - The game starts in January 1900. A month takes 5 seconds, so a new year starts every 60 seconds.
 - The clock stops while a pop-up is open or the page is out of sight.
-- Each year you can build up to 3 things, always next to a road.
+- Each year you can build up to 3 things, always next to a road. Roads cost money but don't count, so you can lay them
+  even when no builds are left.
 - Things you don't have enough money for yet are gray, and light up when you can pay for them.
 - Buildings take time: a park 2 months, a home, windmill, or farm 3, a shop or water wheel 4, a school, mine, or bank 5, and a factory or an apartment 6. A bar under
   each one shows how far along it is, and it does nothing until it is ready. Roads and bridges are ready right

@@ -2,7 +2,7 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST, usesBuild,
   act, advanceMonth, buyUpgrade, finishGame, keepPlaying, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, statusTip, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
@@ -24,6 +24,8 @@ const CITY_NAMES = ['Blue City', 'Red City'];
 const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
 const SAVE_KEY = 'metrocity-save';
+// Roads are free of the build limit, so Undo needs a limit of its own to keep a month quick to work out.
+const UNDO_STEPS = 30;
 const LENGTH_KEY = 'metrocity-length';
 // Upgraded buildings have no button of their own: the Level Up tool makes them.
 const TOOLS = [...Object.keys(BUILDINGS).filter((id) => !BUILDINGS[id].from), 'clear', 'levelup'];
@@ -531,7 +533,7 @@ function build(index) {
     if (demolished) {
       history = [];
     } else {
-      history.push(state);
+      history = [...history, state].slice(-UNDO_STEPS);
     }
     state = move.state;
     held = false;
@@ -548,6 +550,7 @@ function build(index) {
         ? `${tile.from ? 'Leveling up to' : 'Building'} ${withArticle(nameOf(tile.type))}. It will be ready in ${readyMonth(tile)}.`
         : `Done${describeChange(before, after)}.`;
     }
+    if (!demolished && usesBuild(tool) && !state.buildsLeft) message += ' No builds left, but you can still lay roads.';
     if (tool === 'factory' && harmsGreenery(earlier, index)) message += ' Parks, trees and flowers next to it will slowly wither.';
     if (tool === 'park' && tile.withers !== undefined) message += ' The factory next to it will make it wither.';
     playBuild(tool);
@@ -1162,7 +1165,7 @@ function render() {
   $('finish-game').hidden = !(state.endless && state.mode === 'duo' && !state.over);
   $('finish-game').disabled = Boolean(state.finishing);
   $('finish-game').textContent = state.finishing ? 'Last turns' : 'Finish game';
-  const canStillBuild = state.buildsLeft > 0 && TOOLS.some((id) => id !== 'clear' && !lockedReason(state, id) && canAfford(state, id));
+  const canStillBuild = state.buildsLeft > 0 && TOOLS.some((id) => id !== 'clear' && usesBuild(id) && !lockedReason(state, id) && canAfford(state, id));
   const doneBuilding = !state.over && !canStillBuild;
   endBtn.classList.toggle('not-ready', !state.over && canStillBuild);
   endBtn.classList.toggle('ready-pulse', doneBuilding);

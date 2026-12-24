@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDS_PER_TURN, COLS, ENDLESS_GOALS, MODES, ROWS, START_YEAR,
-  act, advanceMonth, endTurn, finishGame, isBuilt, keepPlaying, milestones, newGame, result,
+  act, advanceMonth, endTurn, finishGame, isBuilt, keepPlaying, milestones, newGame, problemWith, result,
 } from '../src/game.js';
 import { commutes, MAX_WALKS } from '../src/streets.js';
 import { pack, unpack, SAVE_VERSION } from '../src/save.js';
@@ -120,3 +120,20 @@ test('the chart keeps about 60 evenly spread points, ending at the score now', (
   points.forEach((score, i) => assert.equal(score, i * log.every));
   assert.equal(chartSeries(log, [1001])[0].at(-1), 1001);
 });
+
+for (const endless of [false, true]) {
+  test(`roads cost money but use no build in ${endless ? 'an endless' : 'a timed'} game`, () => {
+    for (const mode of Object.keys(MODES)) {
+      const start = newGame(mode, null, { endless });
+      const road = act(start, 'road', at(ROAD_ROW - 1, 5));
+      assert.equal(road.state.buildsLeft, BUILDS_PER_TURN);
+      assert.ok(road.state.money[0] < start.money[0]);
+      const spent = { ...start, buildsLeft: 0 };
+      const more = act(spent, 'road', at(ROAD_ROW - 1, 5));
+      assert.ok(more.ok, more.reason);
+      assert.equal(more.state.buildsLeft, 0);
+      assert.match(problemWith(spent, 'house', at(ROAD_ROW - 1, 0)), /No builds left/);
+      assert.match(problemWith({ ...spent, money: spent.money.map(() => 0) }, 'road', at(ROAD_ROW - 1, 5)), /need \$/);
+    }
+  });
+}

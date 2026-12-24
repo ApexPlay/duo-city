@@ -5,6 +5,8 @@
 export const COLS = 64;
 export const ROWS = 64;
 export const BUILDS_PER_TURN = 3;
+// Roads cost money but don't count: they can be laid even when no builds are left.
+export const usesBuild = (tool) => tool !== 'road';
 export const EFFECT_RANGE = 2;
 export const START_YEAR = 1900;
 export const MONTHS = [
@@ -28,7 +30,7 @@ export const MODES = {
 // output: how many farms or mines an upgraded one counts as.
 export const LEVEL_UP_COST = 100;
 export const BUILDINGS = {
-  road: { name: 'Road', cost: 10, months: 0, help: 'Connects new land. Shared by everyone.' },
+  road: { name: 'Road', cost: 10, months: 0, help: 'Connects new land. Shared by everyone. Does not use up a build.' },
   house: { name: 'House', cost: 50, months: 3, people: 4, help: 'Home for 4. Likes parks, dislikes factories.' },
   apartment: { name: 'Apartment', cost: 140, months: 6, people: 8, help: 'Big home for 8. Likes parks, dislikes factories.' },
   shop: { name: 'Shop', cost: 80, months: 4, jobs: 3, pay: 7, help: '3 jobs that pay $7 a year each.' },
@@ -569,7 +571,7 @@ export function problemWith(state, tool, index) {
     if (state.money[state.current] < MOUNTAINS.cost) return `Demolishing a mountain costs $${MOUNTAINS.cost}.`;
     return null; // Fine without builds left, because it does not use one.
   }
-  if (state.buildsLeft < 1) return 'No builds left. You get more next year.';
+  if (state.buildsLeft < 1 && usesBuild(tool)) return 'No builds left. You get more next year. Roads are still fine.';
   const tile = state.tiles[index];
 
   if (tool === 'clear') {
@@ -691,7 +693,7 @@ export function act(state, tool, index, monthPart = 0) {
   }
   const money = state.money.slice();
   money[state.current] -= costOf(tool, state.upgrades[state.current]);
-  return { ok: true, state: { ...state, ...spreadWither(state, tiles, index, monthPart), money, buildsLeft: state.buildsLeft - 1 } };
+  return { ok: true, state: { ...state, ...spreadWither(state, tiles, index, monthPart), money, buildsLeft: state.buildsLeft - (usesBuild(tool) ? 1 : 0) } };
 }
 
 // Players share each year equally: a solo turn is 12 months, a 2 player turn is 6.

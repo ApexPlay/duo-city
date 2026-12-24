@@ -42,7 +42,7 @@ export function buildPreview(state, tool, index) {
   const price = `$${costOf(tool, state.upgrades[player])}`;
   const wait = !clearing && building.months ? ` · ready in ${plural(building.months, 'month')}` : '';
   const title = `${clearing ? 'Clear the ' : ''}${building.name} · ${price}${wait}`;
-  if (type === 'road') return { title, lines: ['Lets you build beside it. Everyone can use it.'] };
+  if (type === 'road') return { title, lines: ['Lets you build beside it. Everyone can use it.', 'Does not use up a build.'] };
 
   const before = whenFinished(state);
   const after = whenFinished(move.state);
