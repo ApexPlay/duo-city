@@ -141,3 +141,19 @@ test('sails, blades and wheels spin about their own hub in 2.5D', () => {
   assert.ok(picture('windmill').includes('class="blades"'));
   assert.ok(picture('waterwheel').includes('class="wheel"'));
 });
+
+test('every building shows its owner, but never by the colour of its roof', () => {
+  for (const type of ISO_BUILDINGS) {
+    for (const [name, art] of [['flat', picture(type)], ['2.5D', isoPicture(type).sprite]]) {
+      assert.ok(art.includes('var(--city)'), `${name} ${type} owner`);
+      for (const [roof] of art.matchAll(/<path class="roof"[^>]*>/g)) assert.ok(!roof.includes('var(--city'), `${name} ${type} roof`);
+    }
+  }
+});
+
+test('houses come in four coats of paint, in both views', () => {
+  for (const make of [(coat) => isoPicture('house', undefined, 4, 'front', 'side', coat).sprite, (coat) => tilePicture('house', undefined, 4, 'front', undefined, coat)]) {
+    assert.equal(new Set([0, 1, 2, 3].map(make)).size, 4);
+    assert.equal(make(2), make(2));
+  }
+});

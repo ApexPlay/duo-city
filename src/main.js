@@ -111,12 +111,14 @@ function beside(index, dir) {
   const col = (index % COLS) + DIRS[dir][1];
   return row < 0 || row >= ROWS || col < 0 || col >= COLS ? -1 : row * COLS + col;
 }
-function cached(kind, make, type, links, size, face = 'front', river = '') {
+// The coat of paint of a house, 0 to 3. It depends on the tile alone, so a house keeps its colours.
+const coatOf = (type, index) => (type === 'house' ? (Math.imul(index + 1, 0x9e3779b1) >>> 13) & 3 : 0);
+function cached(kind, make, type, links, size, face = 'front', river = '', coat = 0) {
   // Only roads draw differently for each set of links; a building depends on its facing alone.
-  const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}|${river}`;
+  const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}|${river}|${coat}`;
   let found = pictures.get(key);
   if (found === undefined) {
-    found = make(type, links, size, face, river || undefined);
+    found = make(type, links, size, face, river || undefined, coat);
     pictures.set(key, found);
   }
   return found;
@@ -1388,10 +1390,10 @@ function renderTile(element, index) {
   let nextHtml;
   if (view === 'iso') {
     const ground = wet ? waterIso(index, turn % 2 === 1) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
-    const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace, isoWater) : { ground: '', sprite: '' };
+    const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace, isoWater, coatOf(shown, index)) : { ground: '', sprite: '' };
     const bridge = wet && tile?.type === 'road' && !waiting ? BRIDGE_ISO[turn % 2] : null;
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : (bridge ? bridge.under : '') + art.ground + art.sprite + (bridge ? bridge.over : '');
-    const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace, isoWater) : null;
+    const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace, isoWater, coatOf(offered, index)) : null;
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
@@ -1401,7 +1403,7 @@ function renderTile(element, index) {
     if (wet) classes.push('water');
     sprites[index] = '';
     const ground = wet ? waterPicture(index) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : meadow(index);
-    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face)) : '';
+    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face, '', coatOf(shown, index))) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = showGhost
       ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : cached('flat', picture, offered, links, 4, face)}</span>`
