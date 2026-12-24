@@ -530,7 +530,7 @@ export function createPeople(layer, roadIsClear, { frame, sprites = () => '' } =
       walkers.set(key, {
         home, work, look: personLook(key), at: 'home', wait: between(0.3, 7), needs: [], points: [], step: 0, position: null,
         inside: true, moving: false, admiring: false, face: 1, alpha: 0, painted: null,
-        sidewalk: between(0.3, 0.35), // So people do not all walk in one line.
+        sidewalk: between(0.26, 0.3), // So people do not all walk in one line.
       });
     }
     if (walkers.size && !running) {

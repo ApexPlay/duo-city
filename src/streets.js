@@ -9,7 +9,7 @@ export const SIGHTS = ['park', 'windmill', 'megaturbine', 'waterwheel', 'hydropl
 export const MAX_DETOUR = 6;
 
 const SIDES = [0, 1, 2, 3]; // Up, right, down, left. Corner n is where side n starts, clockwise.
-const SIDEWALK = 0.32; // From the middle of the road to the middle of the sidewalk, in tiles.
+const SIDEWALK = 0.28; // From the middle of the road to the middle of the sidewalk, in tiles.
 const DOOR_DEPTH = 0.12;
 const CROSSING_COST = 1; // People would rather stay on their side of the road.
 

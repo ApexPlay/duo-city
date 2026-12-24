@@ -518,91 +518,96 @@ const PICTURES = {
   clear: clearIcon,
 };
 
-export function waterPicture(index = 0) {
-  const shift = (index * 7) % 10;
-  const bend = (index % 2 === 0) ? 1.8 : -1.8;
-  const edge = (x) => `M${x} 0C${x + bend} 13 ${x - bend} 27 ${x} 40`;
-  const back = (x) => `C${x - bend} 27 ${x + bend} 13 ${x} 0Z`;
-  // Flat terrain has no outline: sandy banks and the river blend into the grass.
-  return `<svg viewBox="0 0 40 40" aria-hidden="true" class="water-svg">
-    <rect width="40" height="40" fill="var(--river-bank, #87a368)"/>
-    <path fill="none" stroke="#d6c59f" stroke-width="10" stroke-linecap="round" d="${edge(5)} ${edge(35)}"/>
-    <path fill="none" stroke="#d6c59f" stroke-width="13" stroke-linecap="round" opacity=".35" d="${edge(5)} ${edge(35)}"/>
-    <path fill="none" stroke="#d6c59f" stroke-width="17" stroke-linecap="round" opacity=".14" d="${edge(5)} ${edge(35)}"/>
-    <path fill="var(--river-edge, #5d90ae)" d="${edge(5)}H35${back(35)}"/>
-    <path fill="var(--river-fill, #6fa3c2)" d="${edge(8)}H32${back(32)}"/>
-    <circle cx="${2.6 + (bend > 0 ? .5 : 0)}" cy="${8 + shift}" r="1.1" fill="#b9ab8a"/>
-    <circle cx="${1.4}" cy="${11 + shift}" r=".7" fill="#e6d9b8"/>
-    <circle cx="${37.4 - (bend > 0 ? .5 : 0)}" cy="${22 - shift / 2}" r="1.2" fill="#b0a283"/>
-    <circle cx="${38.6}" cy="${28 - shift / 2}" r=".7" fill="#e6d9b8"/>
-    <path fill="none" stroke="#fff" stroke-width=".8" stroke-linecap="round" stroke-dasharray="2.4 3.2" opacity=".3" d="M16 0c.6 10-.8 20 .2 40M25 0c-.8 12 .6 24-.2 40"/>
-    <path class="pond-glint" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="3 2.4"
-      d="M12 ${10 + shift}c2-1.2 4-1.2 6 0M22 ${24 - shift / 2}c2-1.2 4-1.2 6 0"/>
-    <path class="pond-glint pond-glint-b" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" stroke-dasharray="2 2"
-      d="M15 ${30 - shift / 2}c1.5-.8 3-.8 4.5 0"/>
-  </svg>`;
+// ===== Ground art. Roads, water and patches are drawn once on a 100 by 100 tile seen from above.
+// `laid` lays the same drawing on the 2.5D diamond, so both views always agree. =====
+const laid = (shapes) => `<g transform="matrix(.5 .25 -.5 .25 50 0)">${shapes}</g>`;
+
+// The river runs up and down. The curve is straight where it leaves the tile, so it always meets the next one.
+function waterShapes(index) {
+  const bend = (rand(index, 60) - .5) * 9;
+  // Each layer runs a little further past the tile than the one below, so no lower color shows through at the join.
+  const line = (x, b, out) => `M${x} ${-out}C${x} 26 ${f(x + b)} 26 ${f(x + b)} 50S${x} 74 ${x} ${100 + out}`;
+  const band = (x, b, fill, out) => `<path fill="${fill}" d="${line(x, b, out)}H${100 - x}C${100 - x} 74 ${f(100 - x + b)} 74 ${f(100 - x + b)} 50S${100 - x} 26 ${100 - x} ${-out}z"/>`;
+  const at = (n, from, span) => f(from + rand(index, 61, n) * span);
+  const flow = (x, y, len) => `M${x} ${y}q3 ${len / 2} 0 ${len}`;
+  return `${band(5, bend * .5, 'var(--sand, #ead9a8)', 1)}${band(14, bend, 'var(--river-edge, #7cc4dc)', 2)}${band(22, bend, 'var(--river-fill, #4f9fc6)', 3)}
+    <path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".28" d="${flow(at(1, 30, 12), at(2, 6, 20), 22)}${flow(at(3, 56, 14), at(4, 40, 24), 26)}"/>
+    <path class="pond-glint" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="${flow(at(5, 40, 16), at(6, 24, 50), 14)}"/>`;
 }
 
-function bridgeDeckShapes(links = [false, true, false, true]) {
-  const arms = ROAD_ARMS.filter((_, side) => links[side]).join('') || 'M20 20h.01';
+// Reeds on the bank of a few river tiles, upright at [x, y].
+const reeds = (x, y) => `<path fill="none" stroke="var(--tuft-color, #6f9a4a)" stroke-width="1.8" stroke-linecap="round" d="M${x - 4} ${y}q-1-6-3-9M${x} ${y}v-12M${x + 4} ${y}q0-6 3-10"/><path stroke="#8a5a34" stroke-width="3" stroke-linecap="round" d="M${x} ${y - 11}v-3.5M${x + 6.6} ${y - 9.6}l.6-2.6"/>`;
+
+export function waterPicture(index = 0) {
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="water-svg">${waterShapes(index)}${rand(index, 62) < .16 ? reeds(11, 60) : ''}</svg>`;
+}
+
+// ----- Roads -----
+const PAVE = 33; // Half the width of the whole road, pavement included, and
+const LANES = 22; // half the width of the part the cars use, in hundredths of a tile. Walkers keep between the two.
+
+// The outline of a road that reaches the sides in `links` (up, right, down, left): one closed shape
+// with round outer corners and small fillets where two arms meet.
+function roadShape(links, half, outer, fillet, out = 1) {
+  const lo = 50 - half;
+  const hi = 50 + half;
+  const ends = [[[lo, -out], [hi, -out]], [[100 + out, lo], [100 + out, hi]], [[hi, 100 + out], [lo, 100 + out]], [[-out, hi], [-out, lo]]];
+  const corners = [[hi, lo], [hi, hi], [lo, hi], [lo, lo]];
+  const points = [];
+  for (let side = 0; side < 4; side++) {
+    const [a, b] = [links[side], links[(side + 1) % 4]];
+    if (a) ends[side].forEach((p) => points.push([p, 0]));
+    if (Boolean(a) === Boolean(b)) points.push([corners[side], a ? fillet : outer]);
+  }
+  const toward = ([x, y], [tx, ty], r) => {
+    const far = Math.hypot(tx - x, ty - y);
+    return `${f(x + ((tx - x) / far) * r)} ${f(y + ((ty - y) / far) * r)}`;
+  };
+  return `${points.map(([p, r], i) => {
+    const start = i ? 'L' : 'M';
+    if (!r) return `${start}${p[0]} ${p[1]}`;
+    const before = points[(i + points.length - 1) % points.length][0];
+    const after = points[(i + 1) % points.length][0];
+    return `${start}${toward(p, before, r)}Q${p[0]} ${p[1]} ${toward(p, after, r)}`;
+  }).join('')}z`;
+}
+
+// Crosswalk stripes across each arm of a junction (up, right, down, left), where walkers cross.
+const ZEBRA = ['M31 22H69', 'M78 31V69', 'M31 78H69', 'M22 31V69'];
+const EDGE = ['M50 0V', 'M100 50H', 'M50 100V', 'M0 50H'];
+
+// links: which sides (up, right, down, left) touch another road.
+function roadShapes(links) {
+  const sides = [0, 1, 2, 3].filter((side) => links[side]);
+  const junction = sides.length >= 3;
+  const middle = junction
+    ? sides.map((side) => EDGE[side] + (side % 3 ? 82 : 18)).join('')
+    : sides.map((side) => `${EDGE[side]}50`).join('');
+  return `<path fill="var(--road-rim, rgb(70 70 50 / .26))" d="${roadShape(links, PAVE + 1.8, 17, 5)}"/>
+    <path fill="var(--pave, #e9e2d3)" d="${roadShape(links, PAVE, 16, 6, 1.5)}"/>
+    <path fill="var(--kerb, #bdb6a8)" d="${roadShape(links, LANES + 2.2, 12, 9, 2)}"/>
+    <path fill="var(--road, #8d9096)" d="${roadShape(links, LANES, 11, 10, 3)}"/>
+    ${junction ? `<path fill="none" stroke="#f6f1e4" stroke-width="8" stroke-dasharray="4.2 4.2" opacity=".8" d="${sides.map((side) => ZEBRA[side]).join('')}"/>` : ''}
+    ${middle ? `<path fill="none" stroke="#f6eed6" stroke-width="2.6" stroke-dasharray="12 13" stroke-dashoffset="-6.5" opacity=".75" d="${middle}"/>` : ''}`;
+}
+
+const road = (links) => `<g transform="scale(.4)">${roadShapes(links)}</g>`;
+
+// A bridge from bank to bank: its stone side stands in the water, and low walls with four posts line the road.
+const WALL = '#efe4cb';
+const POSTS = [5, 95];
+function bridgeShapes(links) {
   const across = links[1] || links[3];
-  return `${across ? '<ellipse cx="20" cy="36.2" rx="13.5" ry="3.2" fill="#1e3c4c" opacity=".32"/>' : ''}
-    <path fill="none" stroke="${INK}" stroke-width="31.6" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#cfc8b8" stroke-width="27.5" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#b9b2a0" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#5f646b" stroke-width="20" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#6a6f76" stroke-width="17" stroke-linecap="butt" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#847a68" stroke-width="16" stroke-linecap="butt" stroke-dasharray="1.4 3.6" opacity=".52" d="${arms}"/>
-    <path fill="none" stroke="#ebe1c6" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="3 4" d="${arms}"/>
-    ${across ? `<path fill="none" stroke="#fff" stroke-width=".7" stroke-linecap="round" opacity=".5" d="M10 2.2q2-1 4 0t4 0M23 1.4q2-1 4 0t4 0M9 38.4q2-1 4 0t4 0M22 37.6q2-1 4 0t4 0"/>
-      <path fill="none" stroke="${INK}" stroke-width="2.7" d="M0 6.9H40M0 33.1H40"/>
-      <path fill="none" stroke="#e5d9be" stroke-width="1.3" d="M0 6.9H40M0 33.1H40"/>
-      <path fill="none" stroke="${INK}" stroke-width="4" stroke-dasharray="1.8 6.2" stroke-dashoffset="-1" d="M0 6.9H40M0 33.1H40"/>
-      <path fill="none" stroke="#cdbf9f" stroke-width="2.4" stroke-dasharray="1.8 6.2" stroke-dashoffset="-1" d="M0 6.9H40M0 33.1H40"/>` : ''}
-    ${across ? `<rect x="17.8" y="4.2" width="4.4" height="3.2" rx=".6" fill="#e5d9be" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-      <rect x="17.8" y="32.6" width="4.4" height="3.2" rx=".6" fill="#e5d9be" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-      <rect x="4" y="4.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-      <rect x="32.6" y="4.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-      <rect x="4" y="32.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>
-      <rect x="32.6" y="32.6" width="3.4" height="2.8" rx=".5" fill="#d8ccb0" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round"/>` : ''}`;
+  const walls = across ? 'M0 13H100M0 87H100' : 'M13 0V100M87 0V100';
+  const posts = POSTS.flatMap((a) => [13, 87].map((b) => (across ? [a, b] : [b, a])));
+  return `<path fill="none" stroke="#1e3c4c" stroke-width="12" opacity=".22" d="${across ? 'M4 95H100' : 'M95 4V100'}"/>
+    ${roadShapes(links)}
+    <path fill="none" stroke="${INK}" stroke-width="9" d="${walls}"/><path fill="none" stroke="${WALL}" stroke-width="5.4" d="${walls}"/>
+    ${posts.map(([x, y]) => `<rect x="${x - 5.5}" y="${y - 5.5}" width="11" height="11" rx="2.5" fill="${WALL}" stroke="${INK}" stroke-width="2.4"/>`).join('')}`;
 }
 
 export function bridgeDeck(links = [false, true, false, true]) {
-  return `<svg viewBox="0 0 40 40" aria-hidden="true" class="bridge-deck">
-    ${bridgeDeckShapes(links)}
-  </svg>`;
-}
-
-export function bridgePicture(links = [false, true, false, true]) {
-  return `<svg viewBox="0 0 40 40" aria-hidden="true">
-    <rect width="40" height="40" fill="var(--river-bank, #87a368)"/>
-    <path fill="none" stroke="#d6c59f" stroke-width="10" d="M5 0v40M35 0v40"/>
-    <rect x="5" width="30" height="40" fill="var(--river-edge, #5d90ae)"/>
-    <rect x="8" width="24" height="40" fill="var(--river-fill, #6fa3c2)"/>
-    ${bridgeDeckShapes(links)}
-  </svg>`;
-}
-
-// Crosswalk lines across each arm (up, right, down, left), a little way out of the junction.
-const ZEBRA = ['M12 7.4H28', 'M32.6 12V28', 'M12 32.6H28', 'M7.4 12V28'];
-const ROAD_ARMS = ['M20 20V0', 'M20 20H40', 'M20 20V40', 'M20 20H0'];
-
-// links: which sides (up, right, down, left) touch another road.
-function road(links) {
-  const arms = ROAD_ARMS.filter((_, side) => links[side]).join('') || 'M20 20h.01';
-  const count = links.filter(Boolean).length;
-  // Crosswalk stripes sit on each arm of a junction.
-  const zebra = count >= 3
-    ? ZEBRA.filter((_, side) => links[side]).map((d) => `<path fill="none" stroke="#f3efe6" stroke-width="2.6" stroke-dasharray="1.5 1.3" opacity=".85" d="${d}"/>`).join('')
-    : '';
-  return `
-    <path fill="none" stroke="#9a937f" stroke-width="30.5" stroke-linecap="round" stroke-linejoin="round" opacity=".3" d="${arms}"/>
-    <path fill="none" stroke="#cfc8b8" stroke-width="29" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#b9b2a0" stroke-width="23.6" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#5f646b" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#6c7178" stroke-width="15" stroke-linecap="butt" stroke-dasharray="1.5 4.2" opacity=".35" d="${arms}"/>
-    ${zebra}
-    <path fill="none" stroke="#e9e1c8" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 4" d="${arms}"/>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="bridge-deck">${bridgeShapes(links)}</svg>`;
 }
 
 // Roofs in a player colour get a soft wash on top (warm light above, cool shade below). The
@@ -660,57 +665,51 @@ export function picture(type, links = [false, true, false, true], people = 4, fa
 }
 
 // Patches in the ground, as [x, y] spots on a 100 by 100 tile seen from above.
-// Crops are rows of plants, coal is round and dark, iron is pointed and rusty with a shine.
-const PATCH_SPOTS = [[22, 30], [50, 22], [76, 32], [34, 56], [64, 54], [22, 78], [50, 80], [79, 76]];
+// Crops are rows of golden wheat, coal is round and dark, iron is pointed and rusty with a shine.
+// Everything in a patch shares a few paths, so a patch is only a handful of nodes.
+const PATCH_SPOTS = [[24, 28], [50, 22], [76, 30], [36, 52], [64, 50], [24, 76], [50, 80], [77, 72]];
+const NATURE = 1.8; // Outline of small natural things. Trees use the same width around their silhouette.
 
+const lumps = (spots, shape) => spots.map(([x, y], n) => shape(x, y, .85 + rand(n, 70) * .4)).join('');
 const PATCHES = {
   crops: {
-    soil: '#d8b562',
-    draw: (x, y) => `
-      <path stroke="#5f8f34" stroke-width="1.6" stroke-linecap="round" d="M${x} ${y + 4}v-8"/>
-      <ellipse cx="${x}" cy="${y - 5}" rx="2.2" ry="3.6" fill="#f2cc4d" stroke="${INK}" stroke-width="1.6"/>
-      <path fill="none" stroke="#6fa53d" stroke-width="1.5" stroke-linecap="round" d="M${x - 3.5} ${y}l3.5 3 3.5-3"/>`,
+    soil: '#dcb95c',
+    rows: '#c39a3f',
+    draw: (spots) => `<path fill="none" stroke="#8a9a3a" stroke-width="1.8" stroke-linecap="round" d="${lumps(spots, (x, y) => `M${x} ${y + 4}v-9M${x - 4} ${y + 1}l4 3 4-3`)}"/>
+      <path stroke="${INK}" stroke-width="7" stroke-linecap="round" d="${lumps(spots, (x, y) => `M${x} ${y - 5}v-5`)}"/>
+      <path stroke="#f7cf4a" stroke-width="4.4" stroke-linecap="round" d="${lumps(spots, (x, y) => `M${x} ${y - 5}v-5`)}"/>`,
   },
   coal: {
-    soil: '#8d8a80',
-    draw: (x, y) => `
-      <circle cx="${x}" cy="${y}" r="4.6" fill="#2f3136" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
-      <circle cx="${x + 4.5}" cy="${y + 1.5}" r="3.2" fill="#43464d" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
-      <circle cx="${x - 1.5}" cy="${y - 1.6}" r="1.2" fill="#8f949e"/>`,
+    soil: '#a39c90',
+    draw: (spots) => `<path fill="#34373f" stroke="${INK}" stroke-width="${NATURE}" stroke-linejoin="round" d="${lumps(spots, (x, y, s) => `M${f(x - 8 * s)} ${y + 3}q-1-7 4-8 2-4 6-2 6 0 6 6 2 4-2 5z`)}"/>
+      <path fill="#737986" d="${lumps(spots, (x, y, s) => `M${f(x - 5 * s)} ${y - 1}q1-4 5-4l1 2q-3 0-4 3z`)}"/>`,
   },
   iron: {
-    soil: '#c9ab8c',
-    draw: (x, y) => `
-      <path fill="#b4592c" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round" d="M${x - 6} ${y + 4}l3-8 4-2 5 10z"/>
-      <path fill="#8a3f1d" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round" d="M${x + 1} ${y - 6}l5 10h-5z"/>
-      <path fill="#fff" d="M${x - 2} ${y - 4}l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/>`,
+    soil: '#d3a783',
+    draw: (spots) => `<path fill="#a64f2a" stroke="${INK}" stroke-width="${NATURE}" stroke-linejoin="round" d="${lumps(spots, (x, y, s) => `M${f(x - 8 * s)} ${y + 4}l3-8 4-${f(4 * s)} 4 4 3-1 3 9z`)}"/>
+      <path fill="#dd8a58" d="${lumps(spots, (x, y, s) => `M${f(x - 6.4 * s)} ${y + 3}l2.4-6.4 3-${f(3 * s)} 1 5-2 5z`)}"/>
+      <path fill="#fff" d="${lumps(spots.filter((_, n) => n % 3 === 1), (x, y) => `M${x + 2} ${y - 6}l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z`)}"/>`,
   },
 };
 
-const FENCE_RAIL = 'fill="none" stroke="#7a5a34" stroke-width="2.4" stroke-linejoin="round"';
-const FENCE_POSTS = (c) => `<${c} fill="none" stroke="${INK}" stroke-width="7.4" stroke-dasharray="4 16"/><${c} fill="none" stroke="#b88c5c" stroke-width="4.4" stroke-dasharray="4 16"/>`;
-const cropFence = () => `<rect x="9" y="9" width="82" height="82" rx="8" ${FENCE_RAIL}/>${FENCE_POSTS('rect x="9" y="9" width="82" height="82" rx="8"')}`;
+// The soil and what lies flat on it. Crops get furrows and a low fence.
+const soilShapes = ({ soil, rows }) => `<rect x="7" y="7" width="86" height="86" rx="17" fill="${soil}" stroke="rgb(70 60 30 / .28)" stroke-width="2"/>${rows
+  ? `<path fill="none" stroke="${rows}" stroke-width="3.4" stroke-linecap="round" d="M18 34H82M18 59H82M18 84H82"/><rect x="9" y="9" width="82" height="82" rx="15" fill="none" stroke="#8f6a3c" stroke-width="2.6"/><rect x="9" y="9" width="82" height="82" rx="15" fill="none" stroke="#6b4c2a" stroke-width="7" stroke-dasharray="4 19.6"/>`
+  : ''}`;
 
 export function land(kind) {
-  const { soil, draw } = PATCHES[kind];
-  const spots = PATCH_SPOTS.map(([x, y]) => draw(x, y)).join('');
-  const fence = kind === 'crops' ? cropFence() : '';
-  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="meadow-deco">
-    <rect x="4" y="4" width="92" height="92" rx="16" fill="${soil}"/>${fence}${spots}</svg>`;
+  const patch = PATCHES[kind];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="meadow-deco">${soilShapes(patch)}${patch.draw(PATCH_SPOTS)}</svg>`;
 }
 
 // The same patch laid on the diamond. The things in it stay upright.
 export function landIso(kind) {
-  const { soil, draw } = PATCHES[kind];
-  const spots = PATCH_SPOTS
-    .map(([x, y]) => [50 + (x - y) / 2, (x + y) / 4])
-    .sort((a, b) => a[1] - b[1])
-    .map(([x, y]) => draw(x, y)).join('');
-  return `<svg viewBox="0 0 100 50" aria-hidden="true" class="meadow-deco">
-    <polygon points="50,3 94,25 50,47 6,25" fill="${soil}" stroke="${soil}" stroke-width="3" stroke-linejoin="round"/>${kind === 'crops' ? `<polygon points="50,8 88,25 50,42 12,25" ${FENCE_RAIL}/><polygon points="50,8 88,25 50,42 12,25" fill="none" stroke="#b88c5c" stroke-width="3" stroke-dasharray="2.5 9"/>` : ''}${spots}</svg>`;
+  const patch = PATCHES[kind];
+  const spots = PATCH_SPOTS.map(([x, y]) => [f(50 + (x - y) / 2), f((x + y) / 4)]).sort((a, b) => a[1] - b[1]);
+  return `<svg viewBox="0 0 100 50" aria-hidden="true" class="meadow-deco">${laid(soilShapes(patch))}${patch.draw(spots)}</svg>`;
 }
 
-// Brown rocky peaks with a lit face, a shaded face and a snow cap, plus a few pines at the foot.
+// Rocky peaks with a lit face, a shaded face and a snow cap that grows in winter, plus a few pines at the foot.
 // There are six arrangements, picked by the tile number, so neighbors differ. The same drawing stands on the flat and the 2.5D map.
 const BASE = 35;
 // [center x, width, height] of each peak, tallest last so it is drawn in front.
@@ -728,20 +727,23 @@ function peak([cx, w, h]) {
   const r = cx + w / 2;
   const top = BASE - h;
   const lean = w * .06;
-  const snowY = top + h * .36;
-  const sx = (t) => w / 2 * t; // how far in from the apex the slope is at fraction t of the height
   // the ridge between the lit and shaded face wanders down the middle
-  const ridge = [[cx + lean, top + h * .3], [cx - lean * .5, top + h * .52], [cx + lean * 1.4, top + h * .74], [cx + lean * .4, BASE]];
-  const edge = `M${l} ${BASE}L${cx - .8} ${top + .6}Q${cx} ${top - .6} ${cx + .8} ${top + .6}L${r} ${BASE}z`;
-  return `<path fill="#9a7a58" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" d="${edge}"/>
-    <path fill="#b8946b" d="M${l + .6} ${BASE - .4}L${cx - .8} ${top + 1}Q${cx} ${top + .1} ${cx + .2} ${top + .9}L${ridge.map((p) => p.join(' ')).join('L')}z"/>
-    <path fill="#80613f" d="M${cx + .2} ${top + .9}Q${cx + .8} ${top + .4} ${cx + .9} ${top + .8}L${r - .6} ${BASE - .4}L${ridge[3].join(' ')}L${ridge.slice(0, 3).reverse().map((p) => p.join(' ')).join('L')}z"/>
-    <path fill="none" stroke="#6b4f33" stroke-width=".7" stroke-linecap="round" stroke-linejoin="round" d="M${cx - w * .28} ${BASE - 1.2}l${w * .08} -${h * .2}l${w * .07} ${h * .08}M${cx + w * .22} ${BASE - 1}l-${w * .06} -${h * .18}l-${w * .07} ${h * .07}M${ridge[1].join(' ')}l${w * .12} ${h * .1}"/>
-    <path fill="#f9fcff" stroke="${INK}" stroke-width=".9" stroke-linejoin="round" d="M${cx - sx(.36)} ${snowY}L${cx - .8} ${top + .6}Q${cx} ${top - .6} ${cx + .8} ${top + .6}L${cx + sx(.36)} ${snowY}l-${w * .06} ${h * .05}l-${w * .07} -${h * .045}l-${w * .06} ${h * .075}l-${w * .07} -${h * .06}l-${w * .06} ${h * .05}z"/>
-    <path fill="#cfdeea" d="M${cx + .1} ${top + .9}Q${cx + .6} ${top + .2} ${cx + .9} ${top + .7}L${cx + sx(.36)} ${snowY}l-${w * .06} ${h * .05}l-${w * .07} -${h * .045}z"/>`;
+  const ridge = [[cx + lean, top + h * .3], [cx - lean * .5, top + h * .52], [cx + lean * 1.4, top + h * .74], [cx + lean * .4, BASE]].map((p) => p.map(f).join(' '));
+  const tip = `L${f(cx - 1.4)} ${f(top + 1.4)}Q${cx} ${f(top - .8)} ${f(cx + 1.4)} ${f(top + 1.4)}`;
+  // Snow down to fraction t of the height, with a zigzag lower edge.
+  const snow = (t) => {
+    const s = (w / 2) * t;
+    const y = top + h * t;
+    return `M${f(cx - s)} ${f(y)}${tip}L${f(cx + s)} ${f(y)}l${f(-s * .34)} ${f(h * .06)}l${f(-s * .36)} ${f(-h * .06)}l${f(-s * .34)} ${f(h * .09)}l${f(-s * .36)} ${f(-h * .08)}l${f(-s * .34)} ${f(h * .06)}z`;
+  };
+  return `<path fill="#cdb497" stroke="${INK}" stroke-width="1" stroke-linejoin="round" d="M${l} ${BASE}${tip}L${r} ${BASE}z"/>
+    <path fill="#927660" d="M${cx} ${f(top + .6)}L${f(cx + 1.2)} ${f(top + 1.6)}L${f(r - .5)} ${BASE - .4}L${[...ridge].reverse().join('L')}z"/>
+    <path fill="none" stroke="#a88b70" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round" d="M${f(cx - w * .27)} ${BASE - 1.6}l${f(w * .08)} ${f(-h * .2)}l${f(w * .07)} ${f(h * .08)}M${ridge[1]}l${f(-w * .1)} ${f(h * .1)}"/>
+    <path class="snow-cap" fill="#f3f8fb" d="${snow(.62)}"/>
+    <path fill="#fcfeff" d="${snow(.3)}"/>`;
 }
 
-const PINE = (x, s, fill) => `<path fill="${fill}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round" d="M${x} ${BASE + 1 - 8 * s}l${3 * s} ${8 * s}h${-6 * s}z"/>`;
+const PINE = (x, s) => `M${x} ${BASE + 1 - 9 * s}l${3.2 * s} ${9 * s}h${-6.4 * s}z`;
 
 const mountainArt = [];
 function mountain(index = 0) {
@@ -750,10 +752,11 @@ function mountain(index = 0) {
     const peaks = [...RANGES[v]].sort((a, b) => a[2] - b[2]).map(peak).join('');
     const left = v % 2 ? 36 : 4;
     mountainArt[v] = `
-    <path fill="rgba(30,35,30,.3)" d="M4 34.8 38.5 34.2 L47 39 L40 41.5 L22 40 L9 38z"/>
+    <path fill="${SHADOW}" d="M4 34.8 38.5 34.2 L47 39 L40 41.5 L22 40 L9 38z"/>
     ${peaks}
-    ${PINE(left, 1, 'var(--pine-dark, #2f7d49)')}${PINE(left + (v % 2 ? -4 : 4.2), .75, 'var(--pine-mid, #459d5c)')}
-    <path fill="#a2a39e" stroke="${INK}" stroke-width="1" stroke-linejoin="round" d="M${v % 3 ? 30 : 9} ${BASE + 3}l1.2-2.6 2.8-.7 1.8 1.6.3 1.7z"/>`;
+    <path fill="var(--grass-deep, #7fb155)" d="M1.5 36.6q3-3.4 6.4-1.6 3.4-2.6 7 0 3.6-2.4 7.2 0 3.6-2.6 7.2.2 3.6-2.2 7.2 1.4-17 4.6-35 0z"/>
+    <path fill="var(--pine-dark, #2f7d49)" stroke="${INK}" stroke-width=".8" stroke-linejoin="round" d="${PINE(left, 1)}${PINE(left + (v % 2 ? -4 : 4.2), .75)}"/>
+    <path fill="#b9b5ab" stroke="${INK}" stroke-width=".7" stroke-linejoin="round" d="M${v % 3 ? 30 : 9} ${BASE + 3}l1.2-2.6 2.8-.7 1.8 1.6.3 1.7z"/>`;
   }
   return mountainArt[v];
 }
@@ -770,141 +773,82 @@ export const parkEdge = () => `<svg viewBox="0 0 40 40" aria-hidden="true" class
 export const parkEdgeIso = () => `<svg viewBox="0 0 100 50" aria-hidden="true" class="park-edge">
     <polygon points="50,4.5 91,25 50,45.5 9,25" fill="none" stroke="var(--city)" stroke-width="2" stroke-dasharray="5 4"/></svg>`;
 
-// Trees and flowers, each drawn upright from the spot [x, y] where it stands on a 100 by 100 tile.
-// r is { a, b, c, d }: seeded random numbers in [0, 1) that make each plant a little different.
+// ===== Scenery. Trees gather in woods with open meadow between them, all seeded from the tile number.
+// Everything is drawn upright from the spot [x, y] where it stands on a 100 by 100 tile.
+// r is { a, b, c, d }: seeded random numbers in [0, 1) that make each plant a little different. =====
 // An angled cast shadow reaching to the bottom right, like the sun is at the top left.
-const cast = (x, y, w, len) => `<polygon fill="${SHADOW}" points="${x - w} ${y + 1} ${x + w * .5} ${y - 2.5} ${x + len} ${y + len * .22 + 3} ${x + len - w * .6} ${y + len * .22 + 8} ${x} ${y + 4}"/>`;
-const PETALS = ['#ff8fab', '#ffd95a', '#fff', '#b79af0', '#ff9a62'];
+const cast = (x, y, w, len) => `<polygon fill="${SHADOW}" points="${f(x - w)} ${y + 1} ${f(x + w * .5)} ${f(y - 2)} ${x + len} ${f(y + len * .22 + 2)} ${f(x + len - w * .6)} ${f(y + len * .22 + 6)} ${x} ${y + 3}"/>`;
 const f = (n) => Math.round(n * 10) / 10;
-// Three families of leaf greens: the season's own, golden olive and cool teal. Each tree picks one.
-const LEAVES = [
-  '',
-  '--lv-d:color-mix(in srgb,var(--leaf-dark,#3a8745) 60%,#a39a2c);--lv-m:color-mix(in srgb,var(--leaf-mid,#52a858) 60%,#c4bd48);--lv-l:color-mix(in srgb,var(--leaf-light,#7bc670) 55%,#e4de6c)',
-  '--lv-d:color-mix(in srgb,var(--leaf-dark,#3a8745) 68%,#1d6a6c);--lv-m:color-mix(in srgb,var(--leaf-mid,#52a858) 70%,#2f9a8c);--lv-l:color-mix(in srgb,var(--leaf-light,#7bc670) 70%,#6fd0b8)',
-];
-const LD = 'var(--lv-d, var(--leaf-dark, #3a8745))';
-const LM = 'var(--lv-m, var(--leaf-mid, #52a858))';
-const LL = 'var(--lv-l, var(--leaf-light, #7bc670))';
+const seeded = (index, n, salt) => ({ a: rand(index, n, salt), b: rand(index, n, salt + 1), c: rand(index, n, salt + 2), d: rand(index, n, salt + 3) });
+// Leaves come in three families that change with the season: the main green, a sunny one, and one that blossoms in spring.
+const LEAVES = ['', 2, 3].map((n) => (n ? `--lv-d:var(--leaf${n}-dark);--lv-m:var(--leaf${n}-mid);--lv-l:var(--leaf${n}-light)` : ''));
+const family = (roll) => (roll < .6 ? '' : ` style="${LEAVES[roll < .82 ? 1 : 2]}"`);
+const LD = 'var(--lv-d, var(--leaf-dark, #3f8a42))';
+const LM = 'var(--lv-m, var(--leaf-mid, #58a64c))';
+const LL = 'var(--lv-l, var(--leaf-light, #8cc962))';
+// One path of overlapping circles. Its outline is painted first, so only the silhouette is inked.
+const puffs = (list) => list.map(([x, y, r]) => `M${f(x - r)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0z`).join('');
+const inked = `stroke="${INK}" stroke-width="${NATURE * 1.5}" stroke-linejoin="round" paint-order="stroke"`;
+const trunk = (x, y, h) => `<path fill="#8a6040" ${inked} d="M${x - 1.8} ${y}l.5 ${-h}h2.600l.5 ${h}z"/>`;
 
-// Painted canopy: three overlapping blobs of different sizes. Inked outline first, then fills over it.
-// Some trees are wide, some tall, and a few carry fruit.
-function canopy(x, y, r) {
-  const blobs = [
-    [x + (r.a - .5) * 3, y - 23 - r.b * 2, 12 + r.c * 3.5],
-    [x - 6 - r.b * 4, y - 20 + r.d * 3, 8 + r.a * 3.5],
-    [x + 5 + r.c * 4, y - 27 + r.a * 3, 7.5 + r.d * 3.5],
-  ];
-  const circles = (extra) => blobs.map(([cx, cy, cr]) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(cr)}" ${extra}/>`).join('');
-  const form = r.d < .22 ? [1.28, .86] : r.d > .78 ? [.82, 1.2] : [1, 1];
-  const fruit = r.b > .82
-    ? [[-6, -26], [4, -21], [8, -30], [-2, -32]].map(([dx, dy], k) => `<circle cx="${f(x + dx)}" cy="${f(y + dy)}" r="1.9" fill="${k % 2 ? '#e8563f' : '#f0b429'}" stroke="${INK}" stroke-width=".9"/>`).join('')
-    : '';
-  return `<g transform="translate(${x} ${y}) scale(${form[0]} ${form[1]}) translate(${-x} ${-y})"><g fill="${LD}">${circles('stroke="#2a2b2e" stroke-width="3.2" stroke-linejoin="round"')}${circles('stroke="none"')}</g>
-      <circle cx="${f(x - 2.5 - r.d * 2)}" cy="${f(y - 26 - r.a * 2)}" r="${f(8.5 + r.b * 2.5)}" fill="${LM}"/>
-      <circle cx="${f(blobs[2][0] - 1)}" cy="${f(blobs[2][1] - 1.5)}" r="${f(blobs[2][2] * .55)}" fill="${LM}"/>
-      <circle cx="${f(x - 5 - r.c * 2)}" cy="${f(y - 29 - r.b * 2)}" r="${f(3.6 + r.d * 1.8)}" fill="${LL}"/>${fruit}
-      <path class="snow-cap" fill="#f7fbff" d="M${f(x - 12)} ${f(y - 28)}a13 11 0 0 1 24 0q-6-4-12-1-6 2-12 1z"/></g>`;
+function leafTree(x, y, r) {
+  // A few trees are tall and slim, the others are round clouds.
+  const crown = r.d > .76
+    ? [[x, y - 27, 7], [x - .6, y - 19, 8.4]]
+    : [[x + (r.a - .5) * 2, y - 23, 9.5 + r.b], [x - 7.5, y - 17, 6.2 + r.c], [x + 7.5, y - 17.5, 6.4 + r.a]];
+  const [cx, cy, cr] = crown[0];
+  return `${cast(x, y, 5, 19)}${trunk(x, y, 11)}<g${family(r.c)}><path fill="${LD}" ${inked} d="${puffs(crown)}"/>
+      <path fill="${LM}" d="${puffs(crown.map(([px, py, pr]) => [px - 1.4, py - 1.6, pr * .76]))}"/>
+      <circle cx="${f(cx - 3)}" cy="${f(cy - 3.4)}" r="${f(cr * .36)}" fill="${LL}"/>
+      <path class="snow-cap" fill="#fbfdfe" d="M${f(cx - cr)} ${f(cy + 1)}a${f(cr)} ${f(cr)} 0 0 1 ${f(2 * cr)} 0q-${f(cr * .4)}-3.5-${f(cr * .8)}-1.2-${f(cr * .5)} 2.4-${f(cr * 1.2)} 1.200z"/></g>`;
 }
 
-// Small things for the gaps. Each is drawn upright at the spot [x, y] on the 100 by 100 tile.
-const blob = (x, y, rx, ry, fill, extra = '') => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" stroke="${INK}" stroke-width="2.4" ${extra}/>`;
+function pineTree(x, y, r) {
+  const slim = 9 + r.b * 2;
+  const tiers = [0, 1, 2].map((k) => [y - 4 - k * 8.5, slim - k * 2.2]);
+  const side = (k, from, to) => { const [base, half] = tiers[k]; return `M${x} ${f(base - 14)}L${f(x + half * to)} ${f(base)}H${f(x + half * from)}z`; };
+  return `${cast(x, y, 4, 17)}${trunk(x, y, 6)}<path fill="var(--pine-dark, #2f7350)" ${inked} d="${tiers.map((_, k) => side(k, -1, 1)).join('')}"/>
+      <path fill="var(--pine-mid, #438f61)" d="${tiers.map((_, k) => side(k, -.92, .1)).join('')}"/>
+      <path class="snow-cap" fill="#fbfdfe" d="${tiers.map(([base, half]) => `M${x} ${f(base - 14)}l${f(half * .56)} 7.800q-${f(half * .28)} 1.6-${f(half * .56)} 0t-${f(half * .56)} 0z`).join('')}"/>`;
+}
+
+// Small things for the gaps.
 const PROP = {
   bush: (x, y, r) => {
-    const s = 1 + r.a * .45;
-    const berries = r.b > .3 ? [[-6, -9], [3, -12], [7, -6], [-1, -5]].map(([dx, dy], k) => `<circle cx="${f(x + dx * s)}" cy="${f(y + dy * s)}" r="1.7" fill="${r.c < .5 ? '#d23c52' : '#6a55c4'}" stroke="${INK}" stroke-width=".8"/>`).join('') : '';
-    return `<ellipse cx="${f(x + 3)}" cy="${f(y + 1)}" rx="${f(11 * s)}" ry="3" fill="${SHADOW}"/>
-      <g style="${LEAVES[r.d < .3 ? 1 : r.d > .75 ? 2 : 0]}"><g fill="${LD}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round">
-        <circle cx="${f(x - 6 * s)}" cy="${f(y - 5 * s)}" r="${f(6.5 * s)}"/><circle cx="${f(x + 6 * s)}" cy="${f(y - 5.5 * s)}" r="${f(7 * s)}"/><circle cx="${f(x)}" cy="${f(y - 9 * s)}" r="${f(7.4 * s)}"/></g>
-      <circle cx="${f(x - 6 * s)}" cy="${f(y - 5 * s)}" r="${f(6.5 * s - 1.3)}" fill="${LD}"/><circle cx="${f(x + 6 * s)}" cy="${f(y - 5.5 * s)}" r="${f(7 * s - 1.3)}" fill="${LD}"/>
-      <circle cx="${f(x - 1)}" cy="${f(y - 10 * s)}" r="${f(5 * s)}" fill="${LM}"/><circle cx="${f(x - 3)}" cy="${f(y - 12 * s)}" r="${f(2.3 * s)}" fill="${LL}"/>${berries}</g>`;
+    const s = .8 + r.a * .3;
+    const round = [[x - 5.5 * s, y - 4 * s, 5 * s], [x + 5.5 * s, y - 4 * s, 5.2 * s], [x, y - 7 * s, 6 * s]];
+    return `<ellipse cx="${f(x + 3)}" cy="${f(y + .6)}" rx="${f(10 * s)}" ry="2.6" fill="${SHADOW}"/><g${family(r.c)}><path fill="${LD}" ${inked} d="${puffs(round)}"/>
+      <path fill="${LM}" d="${puffs([[x - 5.8 * s, y - 5 * s, 3.4 * s], [x - .8, y - 8.2 * s, 4.2 * s]])}"/>
+      <path class="snow-cap" fill="#fbfdfe" d="M${f(x - 6 * s)} ${f(y - 7 * s)}a${f(6 * s)} ${f(6 * s)} 0 0 1 ${f(12 * s)} 0q-3-2.4-6-.4-3 1.6-6 .4z"/></g>`;
   },
   rock: (x, y, r) => {
-    const s = .8 + r.a * .6;
+    const s = .65 + r.a * .4;
     const p = (dx, dy) => `${f(x + dx * s)} ${f(y + dy * s)}`;
-    return `<ellipse cx="${f(x + 3)}" cy="${f(y + 1)}" rx="${f(10 * s)}" ry="2.8" fill="${SHADOW}"/>
-      <path fill="#a2a39e" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" d="M${p(-9, 0)}L${p(-7, -7)}L${p(-1, -11)}L${p(6, -8)}L${p(10, -1)}L${p(5, 1)}z"/>
-      <path fill="#c4c4bd" d="M${p(-7, -6.5)}L${p(-1, -10)}L${p(2, -5)}L${p(-4, -2)}z"/>
-      <path fill="#7f817d" d="M${p(6, -7.6)}L${p(9.4, -1)}L${p(5, .4)}L${p(1, -3)}z"/>`;
+    return `<ellipse cx="${f(x + 3)}" cy="${f(y + .6)}" rx="${f(10 * s)}" ry="2.4" fill="${SHADOW}"/>
+      <path fill="#a9a8a2" ${inked} d="M${p(-9, 0)}L${p(-7, -7)}L${p(-1, -10)}L${p(6, -8)}L${p(10, -1)}L${p(5, 1)}z"/>
+      <path fill="#d2d1c8" d="M${p(-7, -6.6)}L${p(-1, -9.8)}L${p(2, -5)}L${p(-4, -2)}z"/>`;
   },
-  mushroom: (x, y, r) => {
-    const cap = r.a < .5 ? '#d8573f' : '#e0963a';
-    return `<ellipse cx="${f(x + 2)}" cy="${f(y + 1)}" rx="6" ry="1.8" fill="${SHADOW}"/>
-      <path fill="#f3ead2" stroke="${INK}" stroke-width="2" stroke-linejoin="round" d="M${x - 2} ${y}q.6-5 .2-6.5h3.6q-.4 1.5.2 6.5z"/>
-      <path fill="${cap}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round" d="M${x - 6.4} ${y - 6}q.6-6.4 6.4-6.6 5.8.2 6.4 6.6q-6.4 1.6-12.8 0z"/>
-      <circle cx="${x - 2}" cy="${y - 9}" r="1.2" fill="#fff"/><circle cx="${x + 2.4}" cy="${y - 8}" r="1" fill="#fff"/>`;
-  },
-  pumpkin: (x, y, r) => {
-    const s = .85 + r.a * .35;
-    return `<ellipse cx="${f(x + 2)}" cy="${f(y + 1)}" rx="${f(8 * s)}" ry="2.2" fill="${SHADOW}"/>
-      <path fill="none" stroke="#5f8f34" stroke-width="1.6" stroke-linecap="round" d="M${f(x + 4 * s)} ${f(y - 8 * s)}q5-4 9-1"/>
-      ${blob(x, y - 5 * s, 7.6 * s, 5.8 * s, '#ea8a2c')}
-      <path fill="none" stroke="#b9561a" stroke-width="1.3" stroke-linecap="round" d="M${f(x - 2.4 * s)} ${f(y - 10 * s)}q-2.4 5 0 9.6M${f(x + 2.6 * s)} ${f(y - 10 * s)}q2.4 5 0 9.6"/>
-      <path fill="#5f8f34" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round" d="M${f(x - 1)} ${f(y - 10.6 * s)}h2.4l.4-3h-3z"/>`;
-  },
-  rabbit: (x, y, r) => {
-    const fur = r.a < .5 ? '#f4efe2' : '#c9a57d';
-    return `<ellipse cx="${x + 1}" cy="${y + 1}" rx="8" ry="2" fill="${SHADOW}"/>
-      ${blob(x - 1, y - 4, 6.4, 4.4, fur)}
-      <circle cx="${x - 7.4}" cy="${y - 4.6}" r="2.3" fill="#fff" stroke="${INK}" stroke-width="1.4"/>
-      ${blob(x + 4, y - 8.4, 3.6, 3.2, fur)}
-      <ellipse cx="${x + 3.4}" cy="${y - 14}" rx="1.3" ry="3.4" fill="${fur}" stroke="${INK}" stroke-width="1.5"/><ellipse cx="${x + 6.2}" cy="${y - 13.4}" rx="1.3" ry="3.2" fill="${fur}" stroke="${INK}" stroke-width="1.5"/>
-      <circle cx="${x + 5.4}" cy="${y - 8.8}" r=".8" fill="${INK}"/>`;
-  },
-  sheep: (x, y) => `<ellipse cx="${x + 1}" cy="${y + 1}" rx="9" ry="2.2" fill="${SHADOW}"/>
-      <path stroke="${INK}" stroke-width="2.4" stroke-linecap="round" d="M${x - 4} ${y}v-3M${x + 3} ${y}v-3"/>
-      ${blob(x - 1, y - 6, 8.4, 5.8, '#f6f3ea')}${blob(x - 6, y - 7.4, 3.6, 3.4, '#f6f3ea')}
-      <ellipse cx="${x + 7}" cy="${y - 6.6}" rx="3.2" ry="3.4" fill="#4a4540" stroke="${INK}" stroke-width="1.6"/>`,
-  tuft: (x, y) => `<path fill="none" stroke="#5c9a45" stroke-width="2" stroke-linecap="round" d="M${x - 4} ${y}l-2-6M${x - 1} ${y}l-.4-8M${x + 2} ${y}l1.6-7M${x + 5} ${y}l3-5"/>`,
-  flower: (x, y, r) => `
-      <path fill="none" stroke="#5c9a45" stroke-width="2" stroke-linecap="round" d="M${x} ${y}v-9M${x} ${y - 1}l-4-4M${x} ${y - 1}l4-4"/>
-      <path stroke="${PETALS[Math.floor(r.a * PETALS.length)]}" stroke-width="5" stroke-linecap="round" d="M${x - 3} ${y - 14}h6M${x} ${y - 17}v6"/>
-      <circle cx="${x}" cy="${y - 14}" r="2" fill="#e09a2b"/>`,
+  mushroom: (x, y, r) => `<g class="bloom"><path fill="#f6eeda" ${inked} d="M${x - 1.6} ${y}l.4-5h2.400l.4 5z"/>
+      <path fill="${r.a < .5 ? '#d8573f' : '#e39a3f'}" ${inked} d="M${x - 5} ${y - 4.6}q.4-5.4 5-5.400t5 5.400q-5 1.4-10 0z"/><circle cx="${x - 1.2}" cy="${y - 7.2}" r="1.1" fill="#fff"/></g>`,
+  rabbit: (x, y) => `<g><path fill="#f4efe2" ${inked} d="${puffs([[x - 1, y - 3.2, 3.6], [x - 4.6, y - 3, 1.7], [x + 3.2, y - 6.4, 2.6]])}M${x + 2} ${y - 8}l-.6-5h1.600l1 4.6 1.4-4.4 1.4.6-1.4 5z"/><circle cx="${x + 4}" cy="${y - 6.8}" r=".7" fill="${INK}"/></g>`,
+  sheep: (x, y) => `<g class="bloom"><ellipse cx="${x + 2}" cy="${y + .6}" rx="8" ry="2" fill="${SHADOW}"/><path stroke="${INK}" stroke-width="2" stroke-linecap="round" d="M${x - 3} ${y}v-3M${x + 3} ${y}v-3"/>
+      <path fill="#fbf8ef" ${inked} d="${puffs([[x - 3.5, y - 5.5, 3.8], [x + 1.5, y - 6.5, 4.2], [x + 2.5, y - 4.5, 3.5]])}"/><ellipse cx="${x + 6.8}" cy="${y - 6}" rx="2.4" ry="2.8" fill="#4a4540"/></g>`,
+  tuft: (x, y) => `<path fill="none" stroke="var(--tuft-color, #6f9a4a)" stroke-width="1.7" stroke-linecap="round" d="M${x - 3.5} ${y}l-1.5-4.500M${x} ${y}l-.3-6.500M${x + 3} ${y}l2-5"/>`,
 };
 
-const PLANT_ART = {
-  trees: {
-    spots: [[34, 50], [70, 66], [32, 90]],
-    draw: (x, y, i, r) => `${cast(x, y, 6, 26)}
-      <path stroke="${INK}" stroke-width="7.6" stroke-linecap="round" d="M${x} ${y - 1}v-12"/><path stroke="#7a5436" stroke-width="4.4" stroke-linecap="round" d="M${x} ${y - 1}v-12"/>
-      <g style="${LEAVES[r.a < .5 ? 0 : r.c < .5 ? 1 : 2]}">${canopy(x, y, r)}</g>`,
-  },
-  pines: {
-    spots: [[66, 48], [32, 64], [70, 92]],
-    draw: (x, y, i, r) => {
-      const n = r.c < .4 ? 2 : 3; // two or three tiers
-      const tiers = [];
-      for (let k = 0; k < n; k++) {
-        const base = y - 6 - k * (n === 3 ? 12 : 15);
-        const half = (n === 3 ? 13 : 12.5) - k * 3 + r.b * 2 - (k === n - 1 ? 1 : 0);
-        const apex = base - (n === 3 ? 21 : 24) - r.d * 3;
-        tiers.push(`<path fill="${k % 2 ? 'var(--pine-mid, #459d5c)' : 'var(--pine-dark, #2f7d49)'}" stroke="${INK}" stroke-width="3" stroke-linejoin="round" d="M${f(x + (r.a - .5) * 1.5)} ${f(apex)}l${f(half)} ${f(base - apex)}h${f(-2 * half)}z"/>`);
-      }
-      const top = y - 6 - (n - 1) * (n === 3 ? 12 : 15) - (n === 3 ? 21 : 24) - r.d * 3;
-      return `${cast(x, y, 5, 22)}
-      <path stroke="${INK}" stroke-width="7" stroke-linecap="round" d="M${x} ${y - 1}v-7"/><path stroke="#7a5436" stroke-width="3.8" stroke-linecap="round" d="M${x} ${y - 1}v-7"/>
-      ${tiers.join('')}
-      <path class="snow-cap" fill="#f7fbff" d="M${f(x + (r.a - .5) * 1.5)} ${f(top)}l5 10q-2.6 1.6-5 0t-5 0z"/>`;
-    },
-  },
-  flowers: {
-    spots: [[24, 36], [56, 30], [80, 48], [40, 60], [66, 74], [22, 84], [48, 92], [84, 90]],
-  },
-};
+// A drift of flowers in one or two colours. The stalks share one path and each colour one more.
+// In winter the blooms go and only dry stalks poke out of the snow.
+const PETALS = [['#ff8fb0', '#ffc3d3'], ['#ffd34d', '#fff3b8'], ['#ffffff', '#ffe58a'], ['#a98cf0', '#d9cbff'], ['#ff8a5c', '#ffd0a6']];
+function drift(spots, index) {
+  const [bright, pale] = PETALS[Math.floor(rand(index, 44) * PETALS.length)];
+  const heads = (keep) => spots.filter((_, n) => n % 3 !== 2 === keep).map(([x, y]) => `M${x} ${f(y - 7)}h.01`).join('');
+  return `<path fill="none" stroke="var(--tuft-color, #6f9a4a)" stroke-width="1.6" stroke-linecap="round" d="${spots.map(([x, y]) => `M${x} ${y}v-6M${x} ${f(y - .5)}l-3-2.5`).join('')}"/>
+    <g class="bloom" fill="none" stroke-linecap="round"><path stroke="${bright}" stroke-width="5.6" d="${heads(true)}"/><path stroke="${pale}" stroke-width="5" d="${heads(false)}"/>
+    <path stroke="#e0a02f" stroke-width="1.9" d="${heads(true)}"/></g>`;
+}
+const DRIFT_SPOTS = [[24, 34], [40, 24], [58, 34], [74, 44], [36, 50], [54, 58], [76, 66], [26, 70], [46, 78], [64, 84]];
 
-// What a patch of flowers tile holds: seeded from the tile, so it never changes. Each entry is [prop, x, y].
-const PATCHES_OF = [
-  [['flower', 24, 36], ['flower', 56, 30], ['flower', 80, 48], ['flower', 40, 60], ['flower', 66, 74], ['flower', 22, 84], ['flower', 48, 92], ['flower', 84, 90]],
-  [['bush', 30, 52], ['bush', 72, 80], ['flower', 62, 36], ['flower', 20, 84], ['flower', 50, 94]],
-  [['rock', 28, 50], ['rock', 74, 78], ['mushroom', 58, 56], ['mushroom', 66, 62], ['mushroom', 44, 88], ['tuft', 18, 80], ['tuft', 82, 40]],
-  [['pumpkin', 26, 42], ['pumpkin', 62, 44], ['pumpkin', 42, 70], ['pumpkin', 76, 76], ['pumpkin', 24, 92], ['tuft', 84, 52]],
-  [['rabbit', 52, 52], ['flower', 22, 40], ['flower', 78, 38], ['flower', 30, 80], ['flower', 74, 90], ['tuft', 64, 74]],
-  [['sheep', 44, 56], ['sheep', 74, 84], ['tuft', 20, 40], ['tuft', 82, 46], ['flower', 24, 84], ['flower', 60, 34]],
-];
-
-// Props for tiles with nothing on them. A smooth seeded field makes loose clumps with open meadow between them,
-// and a second field decides what each clump is made of (flowers, rocks, mushrooms or bushes).
-const EMPTY_SPOTS = [[24, 38], [52, 34], [78, 42], [34, 62], [62, 58], [22, 84], [50, 80], [80, 86], [40, 92], [70, 70]];
-const CLUMPS = [['flower', 'flower', 'tuft', 'flower', 'tuft'], ['rock', 'rock', 'tuft', 'bush', 'rock'], ['mushroom', 'mushroom', 'tuft', 'flower', 'mushroom'], ['bush', 'bush', 'flower', 'tuft', 'bush']];
+// A smooth seeded field over the map: neighbouring tiles get similar values.
 function field(col, row, seed, size) {
   const x = col / size, y = row / size, ix = Math.floor(x), iy = Math.floor(y);
   const sx = (x - ix) ** 2 * (3 - 2 * (x - ix)), sy = (y - iy) ** 2 * (3 - 2 * (y - iy));
@@ -912,51 +856,64 @@ function field(col, row, seed, size) {
   const bottom = rand(ix, iy + 1, seed) * (1 - sx) + rand(ix + 1, iy + 1, seed) * sx;
   return top * (1 - sy) + bottom * sy;
 }
-function emptyProps(index) {
-  const col = index % COLS, row = Math.floor(index / COLS);
-  const dense = (field(col, row, 91, 5) - .5) * 2 + (rand(index, 40, 1) - .5) * .5;
-  if (dense < .16 || rand(index, 40, 2) > .35 + dense) return [];
-  const count = dense > .6 && rand(index, 40, 3) > .5 ? 2 : 1;
-  const kinds = CLUMPS[Math.min(3, Math.floor(field(col, row, 92, 7) * 4))];
-  const out = [];
-  for (let k = 0; k < count; k++) {
-    const [x, y] = EMPTY_SPOTS[Math.floor(rand(index, 41, k) * EMPTY_SPOTS.length)];
-    out.push([kinds[Math.floor(rand(index, 42, k) * kinds.length)], x + (rand(index, 43, k) - .5) * 8, y]);
-  }
-  return out;
-}
+// How deep in the woods a tile is: 0 or less is open meadow, 1 the thick of it.
+const woodsAt = (index) => (field(index % COLS, Math.floor(index / COLS), 93, 6) - .66) * 4;
+const pinesAt = (index) => field(index % COLS, Math.floor(index / COLS), 94, 11) > .5;
 
-// Draws a list of [prop, x, y] things, the farthest first. Every other tile is mirrored.
+// Draws a list of [prop, x, y] things, the farthest first. Every other tile is mirrored, and each thing
+// gets its own seeded nudge, shape and size (0.75 to 1.2 times).
+const TREES = { trees: leafTree, pines: pineTree };
 function propShapes(list, index, place) {
   return list.map(([kind, x, y], n) => {
     const [px, py] = place(index % 2 ? 100 - x : x, y);
-    return [kind, f(px + (rand(index, n, 11) - .5) * 5), f(py), n];
+    return [kind, f(px + (rand(index, n, 11) - .5) * 6), f(py + (rand(index, n, 10) - .5) * 4), n];
   }).sort((a, b) => a[2] - b[2]).map(([kind, x, y, n]) => {
-    const r = { a: rand(index, n, 12), b: rand(index, n, 13), c: rand(index, n, 14), d: rand(index, n, 15) };
-    return PROP[kind](x, y, r);
+    if (!TREES[kind]) return PROP[kind](x, y, seeded(index, n, 12));
+    const scale = f(.8 + rand(index, n, 7) * .4);
+    return `<g transform="translate(${x} ${y}) scale(${scale}) translate(${-x} ${-y})">${TREES[kind](x, y, seeded(index, n, 3))}</g>`;
   }).join('');
 }
 
-// Every other tile is mirrored, so the plants look less alike. The farthest ones are drawn first.
-// Each tree also gets its own seeded nudge, size (0.75 to 1.2 times) and canopy shape, from the tile and spot number.
-function plantShapes(kind, index, place) {
-  if (kind === 'flowers') return propShapes(PATCHES_OF[Math.floor(rand(index, 9, 9) * PATCHES_OF.length)], index, place);
-  const { spots, draw } = PLANT_ART[kind];
-  return spots.map(([x, y], n) => {
-    const [px, py] = place(index % 2 ? 100 - x : x, y);
-    return [f(px + (rand(index, n, 1) - .5) * 9), f(py + (rand(index, n, 2) - .5) * 5), n];
-  })
-    .sort((a, b) => a[1] - b[1])
-    .map(([x, y, n], i) => {
-      const r = { a: rand(index, n, 3), b: rand(index, n, 4), c: rand(index, n, 5), d: rand(index, n, 6) };
-      const scale = f(.78 + rand(index, n, 7) * .42);
-      return `<g transform="translate(${x} ${y}) scale(${scale}) translate(${-x} ${-y})">${draw(x, y, i + index, r)}</g>`;
-    }).join('');
+const GROVES = [[[34, 34], [70, 62], [30, 80]], [[62, 28], [30, 56], [72, 80]], [[48, 26], [76, 52], [26, 68], [58, 86]]];
+const grove = (index) => GROVES[Math.floor(rand(index, 8, 8) * GROVES.length)];
+
+// `quiet` is for a tile beside a road or a building: one small thing at most, so the town stands out.
+function plantShapes(kind, index, place, quiet) {
+  if (kind === 'flowers') {
+    const spots = (quiet ? DRIFT_SPOTS.slice(3, 8) : DRIFT_SPOTS).map(([x, y], n) => {
+      const [px, py] = place(index % 2 ? 100 - x : x, y);
+      return [f(px + (rand(index, n, 1) - .5) * 8), f(py + (rand(index, n, 2) - .5) * 5)];
+    }).sort((a, b) => a[1] - b[1]);
+    const guest = quiet ? 1 : rand(index, 9, 9);
+    return drift(spots, index) + (guest < .07 ? propShapes([['rabbit', 50, 66]], index, place) : guest < .13 ? propShapes([['sheep', 40, 52], ['sheep', 72, 70]], index, place) : '');
+  }
+  if (quiet) return `<g transform="translate(50 ${place(50, 62)[1]}) scale(.75) translate(-50 ${-place(50, 62)[1]})">${propShapes([[kind, 50, 60]], index, place)}</g>`;
+  const spots = woodsAt(index) > 0 ? grove(index) : grove(index).slice(0, 2);
+  return propShapes(spots.map((spot) => [kind, ...spot]), index, place);
+}
+
+// Bare land: trees fill the gaps inside the woods, bushes line their edge, and the open meadow stays nearly empty.
+function emptyProps(index) {
+  const woods = woodsAt(index);
+  const roll = rand(index, 40, 2);
+  const kind = pinesAt(index) ? 'pines' : 'trees';
+  // Trees stand in uneven clumps with clearings between them, and thin out toward the edge of the woods.
+  const clump = (field(index % COLS, Math.floor(index / COLS), 95, 3.1) - .5) * 2 + Math.min(woods, .5) * .5;
+  if (woods > 0 && clump > .2) {
+    const [x, y] = [28 + rand(index, 41, 1) * 44, 34 + rand(index, 41, 2) * 32];
+    const around = [[x, y], [x + 17, y + 13], [x - 19, y + 17]];
+    return around.slice(0, clump > .62 ? 3 : clump > .4 ? 2 : 1).map((spot) => [kind, ...spot.map(f)]);
+  }
+  if (woods > 0 && roll > .9) return [['bush', 48, 54]];
+  if (woods > -.3 && roll < .1) return [[roll < .05 ? 'mushroom' : 'bush', 40, 52], ['tuft', 70, 70]];
+  if (roll > .988) return [['rock', 46, 50], ['rock', 66, 66], ['tuft', 34, 72]];
+  if (roll > .965) return [['tuft', 40, 44], ['tuft', 62, 62]];
+  return [];
 }
 
 const SWAY = new Set(['trees', 'pines']);
 
-// The art depends only on the kind and the tile, so each picture is built once.
+// The art depends only on what it is given, so each picture is built once.
 const built = new Map();
 function once(key, make) {
   let found = built.get(key);
@@ -972,39 +929,35 @@ const isoPlace = (x, y) => [50 + (x - y) / 2, (x + y) / 4];
 // Props on bare land never wither, so they skip the wither filter that plants carry.
 const plantsSvg = (box, kind, body) => `<svg viewBox="${box}" aria-hidden="true" class="${kind === 'meadow' ? 'props' : `plants${SWAY.has(kind) ? ' sway' : ''}`}">${body}</svg>`;
 
-export function plants(kind, index) {
-  return once(`p|${kind}|${index}`, () => plantsSvg('0 0 100 100', kind, plantShapes(kind, index, flatPlace)));
+export function plants(kind, index, quiet = false) {
+  return once(`p|${kind}|${index}|${quiet}`, () => plantsSvg('0 0 100 100', kind, plantShapes(kind, index, flatPlace, quiet)));
 }
 
 // The same plants standing on the diamond, which is the lower half of this picture.
-export function plantsIso(kind, index) {
-  return once(`pi|${kind}|${index}`, () => plantsSvg('0 -50 100 100', kind, plantShapes(kind, index, isoPlace)));
+export function plantsIso(kind, index, quiet = false) {
+  return once(`pi|${kind}|${index}|${quiet}`, () => plantsSvg('0 -50 100 100', kind, plantShapes(kind, index, isoPlace, quiet)));
 }
 
-// Winter snow patches and autumn leaf piles lie flat on the ground. Their opacity comes from season variables
-// (--snow-opacity, --fall-opacity), so a season change is only a style change.
-function groundPatches(index, place) {
-  const roll = rand(index, 50, 1);
-  if (roll > .16) return '';
-  const [x, y] = place(26 + rand(index, 51, 1) * 48, 30 + rand(index, 51, 2) * 56);
-  if (roll < .09) return `<ellipse class="snowpatch" cx="${f(x)}" cy="${f(y)}" rx="${f(9 + rand(index, 52, 1) * 6)}" ry="${f(4 + rand(index, 52, 2) * 3)}" fill="#f4f9fc" stroke="#cfe0e8" stroke-width="1"/>`;
-  const dot = (dx, dy, c) => `<ellipse cx="${f(x + dx)}" cy="${f(y + dy)}" rx="2.4" ry="1.4" fill="${c}"/>`;
-  return `<g class="fallen">${dot(-4, 0, '#cf7230')}${dot(1, -1.4, '#a64a26')}${dot(5, 1, '#e8a743')}${dot(-1, 2, '#e8a743')}</g>`;
+// Fallen leaves lie flat on the ground under the trees in autumn (--fall-opacity is a season variable).
+function fallenLeaves(index, place) {
+  if (woodsAt(index) < 0 || rand(index, 50, 1) > .3) return '';
+  const [x, y] = place(26 + rand(index, 51, 1) * 48, 40 + rand(index, 51, 2) * 46).map(f);
+  return `<g class="fallen" fill="none" stroke-width="2.6" stroke-linecap="round"><path stroke="#cf6a2c" d="M${x - 6} ${y}h1M${x + 5} ${y + 1}h1"/><path stroke="#f0ac3c" d="M${x} ${y - 2}h1M${x + 1} ${y + 3}h1"/></g>`;
 }
 
-// Small bushes, rocks, flowers and mushrooms on empty land, the same every time.
+// The same scenery on bare land every time. Beside a road or a building it is left out.
 function meadowSvg(box, index, place) {
   const list = emptyProps(index);
-  const body = groundPatches(index, place) + (list.length ? propShapes(list, index, place) : '');
+  const body = list.length ? fallenLeaves(index, place) + propShapes(list, index, place) : '';
   return body ? plantsSvg(box, 'meadow', body) : '';
 }
 
-export function meadow(index) {
-  return once(`m|${index}`, () => meadowSvg('0 0 100 100', index, flatPlace));
+export function meadow(index, quiet = false) {
+  return quiet ? '' : once(`m|${index}`, () => meadowSvg('0 0 100 100', index, flatPlace));
 }
 
-export function meadowIso(index) {
-  return once(`mi|${index}`, () => meadowSvg('0 -50 100 100', index, isoPlace));
+export function meadowIso(index, quiet = false) {
+  return quiet ? '' : once(`mi|${index}`, () => meadowSvg('0 -50 100 100', index, isoPlace));
 }
 
 // Illustrated miniature scene for the menu screen using our own building art.
@@ -1067,19 +1020,13 @@ export function rand(a, b = 0, c = 0) {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
 
-// Grass blotches scattered over the top diamond of the slab.
-function grassBlotches(n, e, s, w) {
-  const fills = ['olive', 'sage', 'ochre'];
-  const spans = [];
-  for (let i = 0; i < 240; i++) {
-    const u = rand(i, 1);
-    const v = rand(i, 2);
-    const x = n.x + (e.x - n.x) * u + (w.x - n.x) * v;
-    const y = n.y + (e.y - n.y) * u + (w.y - n.y) * v;
-    const rx = 160 + rand(i, 3) * 360;
-    spans.push(`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${(rx * (.35 + rand(i, 4) * .25)).toFixed(1)}" fill="url(#blot-${fills[i % 3]})"/>`);
-  }
-  return spans.join('');
+// Broad patches of lighter and deeper grass, a few across the whole top of the slab, so the meadow is never one flat colour.
+function grassPatches(n, e, w) {
+  return Array.from({ length: 36 }, (_, i) => {
+    const [u, v] = [rand(i, 1), rand(i, 2)];
+    const rx = 420 + rand(i, 3) * 620;
+    return `<ellipse cx="${f(n.x + (e.x - n.x) * u + (w.x - n.x) * v)}" cy="${f(n.y + (e.y - n.y) * u + (w.y - n.y) * v)}" rx="${f(rx)}" ry="${f(rx * (.32 + rand(i, 4) * .16))}" fill="url(#grass-${i % 2 ? 'light' : 'deep'})"/>`;
+  }).join('');
 }
 
 // Thick beveled earthy/stone diorama island base drawn beneath the isometric tiles.
@@ -1092,25 +1039,17 @@ export function isoSlab(cols, rows) {
   const lip = 9;
   const mid = 22;
 
-  const strataTicks = [];
-  for (let i = 1; i < rows; i++) {
-    const t = i / rows;
-    const x = w.x + (s.x - w.x) * t;
-    const y = w.y + (s.y - w.y) * t;
-    strataTicks.push(`<line x1="${x}" y1="${y + lip}" x2="${x}" y2="${y + d - 2}" stroke="#4e3b2d" stroke-opacity=".16" stroke-width="1"/>`);
-  }
-  for (let i = 1; i < cols; i++) {
-    const t = i / cols;
-    const x = s.x + (e.x - s.x) * t;
-    const y = s.y + (e.y - s.y) * t;
-    strataTicks.push(`<line x1="${x}" y1="${y + lip}" x2="${x}" y2="${y + d - 2}" stroke="#352a20" stroke-opacity=".18" stroke-width="1"/>`);
-  }
+  // Faint upright joints in the rock, one path for each side.
+  const joints = (a, b, count) => Array.from({ length: count - 1 }, (_, i) => {
+    const t = (i + 1) / count;
+    return `M${f(a.x + (b.x - a.x) * t)} ${f(a.y + (b.y - a.y) * t + lip)}v${d - 2 - lip}`;
+  }).join('');
 
   return `<svg class="iso-slab-svg" viewBox="0 0 ${ISO.viewW} ${ISO.viewH}" aria-hidden="true">
     <defs>
-      <radialGradient id="blot-olive"><stop offset="0" stop-color="rgb(196,206,118)" stop-opacity=".4"/><stop offset="1" stop-color="rgb(196,206,118)" stop-opacity="0"/></radialGradient>
-      <radialGradient id="blot-sage"><stop offset="0" stop-color="rgb(132,168,132)" stop-opacity=".38"/><stop offset="1" stop-color="rgb(132,168,132)" stop-opacity="0"/></radialGradient>
-      <radialGradient id="blot-ochre"><stop offset="0" stop-color="rgb(214,172,92)" stop-opacity=".3"/><stop offset="1" stop-color="rgb(214,172,92)" stop-opacity="0"/></radialGradient>
+      <radialGradient id="grass-light"><stop offset="0" style="stop-color:var(--grass-light)" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--grass-light)" stop-opacity="0"/></radialGradient>
+      <radialGradient id="grass-deep"><stop offset="0" style="stop-color:var(--grass-deep)" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--grass-deep)" stop-opacity="0"/></radialGradient>
+      <radialGradient id="lamp-light"><stop offset="0" stop-color="#ffd98a" stop-opacity=".85"/><stop offset=".45" stop-color="#ffc766" stop-opacity=".34"/><stop offset="1" stop-color="#ffc766" stop-opacity="0"/></radialGradient>
       <clipPath id="slab-top"><polygon points="${n.x},${n.y} ${e.x},${e.y} ${s.x},${s.y} ${w.x},${w.y}"/></clipPath>
       <filter id="diorama-shadow" x="-10%" y="-10%" width="120%" height="130%">
         <feGaussianBlur stdDeviation="8"/>
@@ -1137,13 +1076,14 @@ export function isoSlab(cols, rows) {
     <line x1="${s.x}" y1="${s.y + lip}" x2="${e.x}" y2="${e.y + lip}" stroke="#3e2a1b" stroke-opacity=".3" stroke-width="1.2"/>
     <line x1="${w.x}" y1="${w.y + mid}" x2="${s.x}" y2="${s.y + mid}" stroke="#4e4942" stroke-opacity=".35" stroke-width="1.1"/>
     <line x1="${s.x}" y1="${s.y + mid}" x2="${e.x}" y2="${e.y + mid}" stroke="#33302b" stroke-opacity=".4" stroke-width="1.1"/>
-    ${strataTicks.join('')}
+    <path fill="none" stroke="#4e3b2d" stroke-opacity=".16" d="${joints(w, s, rows)}"/>
+    <path fill="none" stroke="#352a20" stroke-opacity=".18" d="${joints(s, e, cols)}"/>
     <line x1="${s.x}" y1="${s.y}" x2="${s.x}" y2="${s.y + d}" stroke="#fff" stroke-opacity=".18" stroke-width="1.2"/>
 
     <!-- Base grass surface fill (prevents hairline gaps between diamonds) -->
     <polygon points="${n.x},${n.y} ${e.x},${e.y} ${s.x},${s.y} ${w.x},${w.y}" fill="var(--grass)"/>
-    <!-- Soft overlapping blotches, one continuous canvas with no tile seams -->
-    <g clip-path="url(#slab-top)">${grassBlotches(n, e, s, w)}</g>
+    <!-- Broad soft patches, one continuous canvas with no tile seams -->
+    <g clip-path="url(#slab-top)">${grassPatches(n, e, w)}</g>
     <!-- Crisp sunlit edge bevel around top rim -->
     <polyline points="${w.x},${w.y} ${n.x},${n.y} ${e.x},${e.y}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.6"/>
     <polyline points="${w.x},${w.y} ${s.x},${s.y} ${e.x},${e.y}" fill="none" stroke="#2c3327" stroke-opacity=".14" stroke-width="1.2"/>
@@ -1155,64 +1095,52 @@ export function isoSlab(cols, rows) {
   </svg>`;
 }
 
-// 2:1 isometric road arms: up (NE), right (SE), down (SW), left (NW).
-const ISO_ROAD_ARMS = [
-  'M50 25L75 12.5',
-  'M50 25L75 37.5',
-  'M50 25L25 37.5',
-  'M50 25L25 12.5',
-];
-
+// A road tile, laid on the diamond.
 function roadIso(links) {
-  const arms = ISO_ROAD_ARMS.filter((_, side) => links[side]).join('') || 'M50 25h.01';
-  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
-    <path fill="none" stroke="#cfc8b8" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#b9b2a0" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#5f646b" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="${arms}"/>
-    <path fill="none" stroke="#e9e1c8" stroke-width="2" stroke-linecap="round" stroke-dasharray="5.5 6.5" d="${arms}"/>
-  </svg>`;
+  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">${laid(roadShapes(links))}</svg>`;
 }
 
-// A bridge in the isometric view: stone sides with arch shadows under the road, and low railings with posts on top.
-// The deck runs left-right (NW-SE) across the river, so the railings follow that diagonal.
+// A street lamp on the far pavement of a straight road. At night its light falls on the ground (.lamp-glow).
+export function lampIso(links) {
+  const along = links[1] && links[3] && !links[0] && !links[2];
+  if (!along && !(links[0] && links[2] && !links[1] && !links[3])) return '';
+  const [x, y] = along ? isoPlace(50, 21) : isoPlace(21, 50);
+  return `<svg class="iso-ground-svg lamp" viewBox="0 0 100 50" aria-hidden="true"><ellipse class="lamp-glow" cx="${x}" cy="${y}" rx="34" ry="17" fill="url(#lamp-light)"/>
+    <path stroke="${INK}" stroke-width="2.4" stroke-linecap="round" d="M${x} ${y}v-17"/><circle cx="${x}" cy="${y - 19}" r="3.2" fill="var(--lamp, #fff3cf)" stroke="${INK}" stroke-width="1.6"/></svg>`;
+}
+
+// A bridge in the 2.5D view: a stone side with two arches under the road, and low walls with posts on top.
+// The deck runs left-right (NW-SE) across the river, so the walls follow that diagonal.
 // With the links up and down instead (the map turned a quarter), the deck runs the other way, NE-SW.
 export function bridgeIso(links = [false, true, false, true]) {
   const turned = (links[0] || links[2]) && !links[1] && !links[3];
-  const flip = (svg) => (turned ? svg.replace(/(<svg[^>]*>)([\s\S]*)<\/svg>/, '$1<g transform="matrix(-1 0 0 1 100 0)">$2</g></svg>') : svg);
-  const rail = 'M25 12.5L75 37.5';
-  const sides = [-12.5, 12.5].map((dy) => `M25 ${12.5 + dy}L75 ${37.5 + dy}`).join('');
+  const svg = (shapes) => `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">${turned ? `<g transform="matrix(-1 0 0 1 100 0)">${shapes}</g>` : shapes}</svg>`;
+  const at = (x, y) => isoPlace(x, y).map(f);
+  // A strip of wall along the deck at `y`, from `low` to `high` above the ground.
+  const strip = (y, low, high, from = 0, to = 100) => {
+    const [[ax, ay], [bx, by]] = [at(from, y), at(to, y)];
+    return `M${ax} ${ay - low}L${bx} ${by - low}V${by - high}L${ax} ${ay - high}z`;
+  };
+  const arch = (x) => {
+    const [[ax, ay], [bx, by]] = [at(x - 14, 86), at(x + 14, 86)];
+    return `M${ax} ${ay + 9}V${ay + 6}Q${ax} ${ay + 1.5} ${(ax + bx) / 2} ${(ay + by) / 2 + 1.5}T${bx} ${by + 6}V${by + 9}z`;
+  };
+  const parapet = (y) => `<path fill="#d9cba9" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" d="${strip(y, 0, 7.5)}"/>
+      <path fill="none" stroke="#fbf3dd" stroke-width="2.8" stroke-linecap="round" d="M${at(0, y)[0]} ${at(0, y)[1] - 7.5}L${at(100, y)[0]} ${at(100, y)[1] - 7.5}"/>
+      ${[4, 96].map((x) => { const [px, py] = at(x, y); return `<path fill="${WALL}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" d="M${px - 3.5} ${py + 1}v-14h7v14z"/><circle cx="${px}" cy="${py - 15.5}" r="3.2" fill="var(--lamp, #fff3cf)" stroke="${INK}" stroke-width="1.4"/>`; }).join('')}`;
   return {
-    under: flip(`<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
-      <path fill="none" stroke="#1e3c4c" stroke-width="26" stroke-linecap="butt" opacity=".22" transform="translate(-3 12)" d="${rail}"/>
-      <path fill="none" stroke="${INK}" stroke-width="27" stroke-linecap="butt" transform="translate(0 4)" d="${rail}"/>
-      <path fill="none" stroke="#9c9480" stroke-width="24.4" stroke-linecap="butt" transform="translate(0 3.4)" d="${rail}"/>
-      <path fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".45" d="M30 44q3-1.5 6 0t6 0M52 46q3-1.5 6 0t6 0M20 36q3-1.5 6 0t6 0M60 30q3-1.5 5 0t5 0"/>
-      <path fill="none" stroke="#5f6b72" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 14" transform="translate(-4 14.2)" opacity=".7" d="${rail}"/>
-    </svg>`),
-    over: flip(`<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">
-      <path fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round" d="${sides}"/>
-      <path fill="none" stroke="#e5d9be" stroke-width="1.7" stroke-linecap="round" d="${sides}"/>
-      <path fill="none" stroke="${INK}" stroke-width="5" stroke-dasharray="3 10.6" d="${sides}"/>
-      <path fill="none" stroke="#cdbf9f" stroke-width="3.2" stroke-dasharray="3 10.6" d="${sides}"/>
-    </svg>`),
+    under: svg(`<path fill="#1e3c4c" opacity=".22" d="${strip(94, -12, 0)}"/>
+      <path fill="#b9ab8d" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" d="${strip(86, -8, 0)}"/><path fill="#2f6f8f" d="${arch(34)}${arch(68)}"/>${parapet(14)}`),
+    over: svg(parapet(86)),
   };
 }
 
 // The river runs from the upper right to the lower left, so its banks are on the other two sides.
 // `turned` is for the map turned a quarter: the river then runs the other way (upper left to lower right), so the picture is mirrored.
 export function waterIso(index = 0, turned = false) {
-  const shift = (index * 7) % 10;
-  // Each shape has a stroke in its own color, so the joins between neighbouring tiles leave no hairline.
-  const shape = (points, fill, grow = 1.4) => `<polygon points="${points}" fill="${fill}" stroke="${fill}" stroke-width="${grow}" stroke-linejoin="round"/>`;
-  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true"><g${turned ? ' transform="matrix(-1 0 0 1 100 0)"' : ''}>
-    ${shape('50,0 100,25 50,50 0,25', 'var(--river-bank, #87a368)', 0)}
-    <g opacity=".28">${shape('55,.8 97.5,22 45,49.2 2.5,28', '#d6c59f', 4.4)}</g>
-    ${shape('55,2.7 95.8,23 45,47.3 4.2,27', '#d6c59f', 3.4)}
-    ${shape('55,3.7 93.8,23 45,46.3 6.2,27', 'var(--river-edge, #5d90ae)', 3)}
-    ${shape('59,5.5 90,21 41,44.5 10,29', 'var(--river-fill, #6fa3c2)', 2.2)}
-    <path class="pond-glint" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4 3" fill="none"
-      d="M${52 + shift} 16c3-1.2 6-1.2 9 0M${30 + shift} 31c3-1.2 6-1.2 9 0"/>
-  </g></svg>`;
+  const [x, y] = isoPlace(9, 60);
+  const shapes = laid(waterShapes(index)) + (rand(index, 62) < .16 ? reeds(x, y) : '');
+  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">${turned ? `<g transform="matrix(-1 0 0 1 100 0)">${shapes}</g>` : shapes}</svg>`;
 }
 
 function parkGroundIso() {

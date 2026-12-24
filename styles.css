@@ -7,22 +7,10 @@
   --card-warm: #f2ecdc;
   --line: #cfc4a8;
   --line-dark: #a69a7c;
-  --grass: #96b96e;
-  --grass-alt: #8daf65;
-  --grass-edge: #6f8a4c;
   --grass-line: #7e9d59;
-  --leaf-dark: #3b763b;
-  --leaf-mid: #539547;
-  --leaf-light: #7fb85c;
-  --pine-dark: #2c613d;
-  --pine-mid: #427d52;
-  --park-grass: #b3cf7f;
   --pond-edge: #569ab8;
   --pond-fill: #70b2ce;
   --win: #94c9d9;
-  --snow-opacity: 0;
-  --tuft-color: #6f944d;
-  --petal-color: #f4a4b4;
   --blue: #3b638f;
   --blue-dark: #284566;
   --blue-soft: #e6eef5;
@@ -358,7 +346,6 @@ button:disabled { cursor: default; opacity: .5; }
   overflow: hidden;
   transition: background-color 120ms ease;
 }
-.tile.alt { background: var(--grass-alt); }
 .tile svg { display: block; width: 100%; height: 100%; position: relative; z-index: 1; }
 /* Buildings are taller than their cell: roofs poke up over the row behind. Rows later in the
    page draw in front, so lower buildings cover higher ones. Clicks go to the tile, not the roof. */
@@ -368,44 +355,26 @@ button:disabled { cursor: default; opacity: .5; }
 
 /* Trees and flowers. --wither goes from 0 to 1 over a year: they droop, turn brown and then black
    in the first ten months, and fade away in the last two. */
-.tile .plants {
+.tile .plants, .tile .props { pointer-events: none; }
+.tile[data-withering] .plants {
   --burnt: min(1, var(--wither, 0) * 1.2);
-  pointer-events: none;
   transform: scaleY(calc(1 - .3 * var(--burnt)));
   transform-origin: 50% 100%;
   filter: sepia(var(--burnt)) brightness(calc(1 - var(--burnt)));
   opacity: calc((1 - var(--wither, 0)) * 6);
 }
-.tile .props { pointer-events: none; }
 .tile.allowed:hover .plants,
 .tile.allowed:focus-visible .plants,
 .tile.allowed:hover .props,
 .tile.allowed:focus-visible .props { opacity: 0; }
 
 /* A park next to a factory turns dark the same way, but it stays. */
-.tile.park-tile > svg:not(.park-edge) {
+.tile[data-withering].park-tile > svg:not(.park-edge) {
   --burnt: min(1, var(--wither, 0) * 1.2);
   filter: sepia(var(--burnt)) brightness(calc(1 - .8 * var(--burnt)));
 }
 .tile .park-edge { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 
-/* Red City also has striped ground, so color is not the only clue to who owns what. */
-.tile[data-player="1"] {
-  background: repeating-linear-gradient(45deg, var(--grass) 0 4px, #c0de9f 4px 8px);
-}
-.tile[data-player="1"].alt {
-  background: repeating-linear-gradient(45deg, var(--grass-alt) 0 4px, #b8d895 4px 8px);
-}
-.tile.allowed {
-  background: #d2ecb4;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .45);
-}
-.tile.allowed.alt { background: #cbe8aa; }
-.tile.allowed:hover,
-.tile.allowed:focus-visible {
-  background: #eef8d4;
-  box-shadow: inset 0 0 0 2px var(--city);
-}
 .tile:focus-visible { outline-offset: -3px; }
 .tile:not(.water):focus-visible { z-index: 3; }
 
@@ -661,69 +630,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .tool svg { width: 2.25rem; height: 2.25rem; }
 }
 
-/* Seasonal themes tied to the monthly clock */
-[data-season="spring"] {
-  --grass: #9ac06f;
-  --grass-alt: #91b766;
-  --grass-edge: #6f8f4b;
-  --park-grass: #b6d380;
-  --leaf-dark: #3b763b;
-  --leaf-mid: #539547;
-  --leaf-light: #82ba5f;
-  --petal-color: #f4a4b4;
-  --snow-opacity: 0;
-}
-[data-season="summer"] {
-  --grass: #8eb361;
-  --grass-alt: #85aa58;
-  --grass-edge: #668543;
-  --park-grass: #abc774;
-  --leaf-dark: #2f6934;
-  --leaf-mid: #468642;
-  --leaf-light: #71b052;
-  --petal-color: #f2cf5c;
-  --snow-opacity: 0;
-}
-[data-season="autumn"] {
-  --grass: #b1b56b;
-  --grass-alt: #a7ab62;
-  --grass-edge: #838547;
-  --park-grass: #c5c47c;
-  --leaf-dark: #a64a26;
-  --leaf-mid: #cf7230;
-  --leaf-light: #e8a743;
-  --pine-dark: #365e3e;
-  --pine-mid: #49784f;
-  --tuft-color: #8f8446;
-  --petal-color: #dd7e46;
-  --snow-opacity: 0;
-}
-[data-season="winter"] {
-  --grass: #dde6e1;
-  --grass-alt: #d2ddd7;
-  --grass-edge: #93a69e;
-  --park-grass: #e8efeb;
-  --leaf-dark: #355f55;
-  --leaf-mid: #4b786d;
-  --leaf-light: #79a197;
-  --pine-dark: #2b544b;
-  --pine-mid: #3c6e62;
-  --pond-edge: #6fa9c4;
-  --pond-fill: #b4dceb;
-  --win: #ffdf82;
-  --tuft-color: #7c968d;
-  --petal-color: #eef4f7;
-  --snow-opacity: .94;
-}
-[data-view="flat"][data-season="winter"] .tile[data-player="1"] {
-  background: repeating-linear-gradient(45deg, var(--grass) 0 4px, #c4dad4 4px 8px);
-}
-[data-view="flat"][data-season="winter"] .tile[data-player="1"].alt {
-  background: repeating-linear-gradient(45deg, var(--grass-alt) 0 4px, #b8d1ca 4px 8px);
-}
-[data-view="flat"][data-season="winter"] .tile.allowed { background: #eef7f4; }
-[data-view="flat"][data-season="winter"] .tile.allowed.alt { background: #e5f1ed; }
-
 .season-pill {
   padding: .18rem .58rem;
   border-radius: 999px;
@@ -735,10 +641,8 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   color: var(--ink);
 }
 
-.snow-cap { opacity: var(--snow-opacity); transition: opacity 600ms ease; }
-
 /* Map overlays */
-.map-wrap { position: relative; border-radius: 13px; overflow: hidden; }
+.map-wrap { position: relative; border-radius: 13px; overflow: hidden; isolation: isolate; }
 .cars-layer, .cloud-layer, .pops-layer {
   position: absolute;
   inset: 0;
@@ -988,42 +892,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   inset: 0;
   clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
   pointer-events: auto;
-  background: var(--grass);
-  box-shadow: inset 0 0 0 1px rgb(127 167 98 / .35);
-  transition: background-color 120ms ease, filter 120ms ease;
-}
-[data-view="iso"] .tile.alt .hit { background: var(--grass-alt); }
-
-/* Red City keeps unmistakable diagonal stripes on the isometric diamond */
-[data-view="iso"] .tile[data-player="1"] .hit {
-  background: repeating-linear-gradient(45deg, var(--grass) 0 4px, #c0de9f 4px 8px);
-}
-[data-view="iso"] .tile[data-player="1"].alt .hit {
-  background: repeating-linear-gradient(45deg, var(--grass-alt) 0 4px, #b8d895 4px 8px);
-}
-[data-view="iso"][data-season="winter"] .tile[data-player="1"] .hit {
-  background: repeating-linear-gradient(45deg, var(--grass) 0 4px, #c2d7d2 4px 8px);
-}
-[data-view="iso"][data-season="winter"] .tile[data-player="1"].alt .hit {
-  background: repeating-linear-gradient(45deg, var(--grass-alt) 0 4px, #b8cfca 4px 8px);
-}
-
-[data-view="iso"] .tile.allowed .hit {
-  background: #d2ecb4;
-}
-[data-view="iso"] .tile.allowed.alt .hit {
-  background: #cbe8aa;
-}
-[data-view="iso"][data-season="winter"] .tile.allowed .hit {
-  background: #e3f0e8;
-}
-[data-view="iso"][data-season="winter"] .tile.allowed.alt .hit {
-  background: #daebe1;
-}
-[data-view="iso"] .tile.allowed:hover .hit,
-[data-view="iso"] .tile.allowed:focus-visible .hit {
-  background: #eef8d4;
-  filter: drop-shadow(0 0 2px var(--city));
 }
 
 /* Crisp diamond focus indicator without rectangular clipping */
@@ -1061,7 +929,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   height: 100%;
   z-index: 1;
   pointer-events: none;
-  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  overflow: visible; /* ground art runs a hair past its diamond, so no seam shows */
 }
 [data-view="iso"] .tile .meadow-deco {
   position: absolute;
@@ -1178,8 +1046,8 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   box-shadow: none;
 }
 .game[data-view="iso"] .map { width: 100%; height: 100%; }
-.game[data-view="iso"] .car.car-iso { width: calc(var(--tile-px) * .42); height: calc(var(--tile-px) * .3); }
-.game[data-view="iso"] .car.car-iso.semi { width: calc(var(--tile-px) * .8); height: calc(var(--tile-px) * .27); } /* stays inside its half of the road, clear of the centre dashes */
+.game[data-view="iso"] .car.car-iso { width: calc(var(--tile-px) * .36); height: calc(var(--tile-px) * .22); }
+.game[data-view="iso"] .car.car-iso.semi { width: calc(var(--tile-px) * .68); height: calc(var(--tile-px) * .21); } /* stays inside its half of the road, clear of the centre dashes */
 .game[data-view="iso"] .progress { width: calc(var(--tile-px) * .9); }
 .game[data-view="iso"] .person { --person: max(4px, calc(var(--tile-px) * .22)); }
 
@@ -1253,18 +1121,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   border-radius: 12px;
 }
 .growth-chart svg { display: block; width: 100%; height: auto; }
-
-/* River colors adapt to the season */
-[data-season="winter"] {
-  --river-bank: #c2d7d2;
-  --river-edge: #7fc1dd;
-  --river-fill: #a7d9ee;
-}
-[data-season="autumn"] {
-  --river-bank: #96a464;
-  --river-edge: #56a5c4;
-  --river-fill: #6dbbd9;
-}
 
 /* Water wheel: turns with the river, and faces it on both banks */
 .wheel {
@@ -1497,7 +1353,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .bar .night-toggle { padding: .24rem .6rem; font-size: .82rem; border-radius: 999px; }
 .bar .night-toggle[aria-pressed="true"] { background: #24304d; border-color: #24304d; color: #ffe388; }
 [data-theme="night"] { --win: #ffe17d; }
-[data-theme="night"] .map-wrap::after { content: ""; position: absolute; inset: 0; z-index: 5; background: rgb(18 28 58 / .34); pointer-events: none; border-radius: 13px; }
 [data-theme="night"] .car { box-shadow: 0 0 6px 2px rgb(255 230 130 / .75); }
 
 /* Boats and weather overlays */
@@ -1517,18 +1372,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .boat-b { transform: translate(-50%, -50%) scaleX(-1); }
 @keyframes boat-drift { from { top: -6%; } to { top: 106%; } }
 @keyframes boat-drift-up { from { top: 106%; } to { top: -6%; } }
-
-/* Subtle watercolor paper grain and warm afternoon sun wash */
-.paper-grain {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
-  opacity: .065;
-  mix-blend-mode: multiply;
-}
-.paper-grain svg { display: block; width: 100%; height: 100%; }
-[data-theme="night"] .paper-grain { opacity: .04; mix-blend-mode: overlay; }
 
 /* Consistent warm angled sun shadow for buildings on the flat board */
 :not([data-view="iso"]) .tile:not(.road):not(.water):not(.empty) > svg:last-of-type {
@@ -1926,43 +1769,131 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 }
 @keyframes badge-float { 50% { transform: translateY(-2px); } }
 
-/* ===== Ink and wash look =====
-   Flat terrain has no outline and is blended; objects carry a crisp charcoal outline in their art.
-   Everything here is plain CSS: one grain overlay, no filters per tile. */
-:root {
-  --grass: #87a368;
-  --grass-alt: #82a064;
-  --grass-edge: #6c8854;
-  --win: #6f9aa8;
-  --river-bank: #87a368;
-  --river-edge: #5d90ae;
-  --river-fill: #6fa3c2;
+/* ===== Map look: a sunny storybook toy town =====
+   Each season sets its own colors as --s-*. The map reads --grass, --road and so on, which are the
+   season's colors by day and the same colors mixed with deep blue at night, so lit windows stay warm.
+   Natural things have thin ink outlines, buildings thicker ones. Everything is plain CSS: no filters per tile. */
+:root, [data-season="summer"] {
+  --s-grass: #9dc27a; --s-grass-light: #b3d28d; --s-grass-deep: #8bb26a; --s-grass-edge: #72965a; --s-park: #bddb98;
+  --s-leaf-dark: #3f8a42; --s-leaf-mid: #58a64c; --s-leaf-light: #8cc962;
+  --s-leaf2-dark: #6f9a35; --s-leaf2-mid: #8fba45; --s-leaf2-light: #c2dc6c;
+  --s-leaf3-dark: #2f8068; --s-leaf3-mid: #459d7e; --s-leaf3-light: #82c9a0;
+  --s-pine-dark: #2f7350; --s-pine-mid: #438f61; --s-tuft: #5f9440;
+  --s-river-edge: #7cc4dc; --s-river-fill: #4f9fc6; --s-sand: #ead9a8;
+  --s-road: #8d9096; --s-pave: #e9e2d3; --s-kerb: #bdb6a8;
+  --snow-opacity: 0; --fall-opacity: 0;
+  --spot-fill: rgb(255 255 236 / .34); --spot-ring: rgb(255 255 248 / .95); --stripe: rgb(255 255 245 / .3);
 }
-[data-season="spring"] { --grass: #8aa86a; --grass-alt: #85a467; }
-[data-season="summer"] { --grass: #7f9d62; --grass-alt: #7b9a5f; }
-[data-theme="night"] { --win: #ffe17d; }
+[data-season="spring"] {
+  --s-grass: #afd088; --s-grass-light: #c5df9c; --s-grass-deep: #9cc176; --s-grass-edge: #83a763; --s-park: #cbe5aa;
+  --s-leaf-dark: #4f9a48; --s-leaf-mid: #6cb857; --s-leaf-light: #a3da78;
+  --s-leaf2-dark: #7aa63c; --s-leaf2-mid: #9cc84f; --s-leaf2-light: #cfe883;
+  --s-leaf3-dark: #d9809c; --s-leaf3-mid: #f0a5bb; --s-leaf3-light: #ffd3de;
+  --s-pine-dark: #3b7d55; --s-pine-mid: #529a68;
+}
+[data-season="autumn"] {
+  --s-grass: #cfbb78; --s-grass-light: #dfcd92; --s-grass-deep: #bda866; --s-grass-edge: #9a8444; --s-park: #d8cb84;
+  --s-leaf-dark: #c8632a; --s-leaf-mid: #e5863a; --s-leaf-light: #f7b25c;
+  --s-leaf2-dark: #c99325; --s-leaf2-mid: #e6b53c; --s-leaf2-light: #fadb76;
+  --s-leaf3-dark: #a9402f; --s-leaf3-mid: #cc5a3d; --s-leaf3-light: #ea8a5c;
+  --s-pine-dark: #3f6f4c; --s-pine-mid: #55875a; --s-tuft: #94803a;
+  --s-river-fill: #4b95b8; --s-sand: #ead6a4;
+  --fall-opacity: .95;
+}
+[data-season="winter"] {
+  --s-grass: #eef3f5; --s-grass-light: #fbfdfe; --s-grass-deep: #cfdde6; --s-grass-edge: #b4c5cf; --s-park: #e2ecf0;
+  --s-leaf-dark: #8fa9b3; --s-leaf-mid: #b3c8d0; --s-leaf-light: #dbe7ec;
+  --s-leaf2-dark: #8fa9b3; --s-leaf2-mid: #b3c8d0; --s-leaf2-light: #dbe7ec;
+  --s-leaf3-dark: #8fa9b3; --s-leaf3-mid: #b3c8d0; --s-leaf3-light: #dbe7ec;
+  --s-pine-dark: #3a6b62; --s-pine-mid: #4f8577; --s-tuft: #a8977a;
+  --s-river-edge: #c4e1ec; --s-river-fill: #7fb9d6; --s-sand: #dfe5e6;
+  --pond-edge: #6fa9c4; --pond-fill: #b4dceb;
+  --snow-opacity: 1;
+  --spot-fill: rgb(120 200 130 / .34); --spot-ring: #3f9a5c; --stripe: rgb(150 175 192 / .34);
+}
+:root, [data-season] {
+  --grass: var(--s-grass); --grass-light: var(--s-grass-light); --grass-deep: var(--s-grass-deep); --grass-edge: var(--s-grass-edge); --park-grass: var(--s-park);
+  --leaf-dark: var(--s-leaf-dark); --leaf-mid: var(--s-leaf-mid); --leaf-light: var(--s-leaf-light);
+  --leaf2-dark: var(--s-leaf2-dark); --leaf2-mid: var(--s-leaf2-mid); --leaf2-light: var(--s-leaf2-light);
+  --leaf3-dark: var(--s-leaf3-dark); --leaf3-mid: var(--s-leaf3-mid); --leaf3-light: var(--s-leaf3-light);
+  --pine-dark: var(--s-pine-dark); --pine-mid: var(--s-pine-mid); --tuft-color: var(--s-tuft);
+  --river-edge: var(--s-river-edge); --river-fill: var(--s-river-fill); --sand: var(--s-sand);
+  --road: var(--s-road); --pave: var(--s-pave); --kerb: var(--s-kerb);
+}
 [data-season="winter"] { --win: #ffdf82; }
+[data-theme="night"] {
+  --lamp: #ffe9a0; --spot-fill: rgb(255 226 140 / .3); --spot-ring: #ffe9a0; --stripe: rgb(255 255 255 / .1);
+}
+[data-theme="night"] .map-wrap {
+  --dusk: #1b2c6b; --win: #ffcb45;
+  --grass: color-mix(in srgb, var(--s-grass) 47%, var(--dusk)); --grass-light: color-mix(in srgb, var(--s-grass-light) 50%, var(--dusk));
+  --grass-deep: color-mix(in srgb, var(--s-grass-deep) 42%, var(--dusk)); --grass-edge: color-mix(in srgb, var(--s-grass-edge) 42%, var(--dusk));
+  --park-grass: color-mix(in srgb, var(--s-park) 50%, var(--dusk));
+  --leaf-dark: color-mix(in srgb, var(--s-leaf-dark) 44%, var(--dusk)); --leaf-mid: color-mix(in srgb, var(--s-leaf-mid) 48%, var(--dusk)); --leaf-light: color-mix(in srgb, var(--s-leaf-light) 52%, var(--dusk));
+  --leaf2-dark: color-mix(in srgb, var(--s-leaf2-dark) 44%, var(--dusk)); --leaf2-mid: color-mix(in srgb, var(--s-leaf2-mid) 48%, var(--dusk)); --leaf2-light: color-mix(in srgb, var(--s-leaf2-light) 52%, var(--dusk));
+  --leaf3-dark: color-mix(in srgb, var(--s-leaf3-dark) 44%, var(--dusk)); --leaf3-mid: color-mix(in srgb, var(--s-leaf3-mid) 48%, var(--dusk)); --leaf3-light: color-mix(in srgb, var(--s-leaf3-light) 52%, var(--dusk));
+  --pine-dark: color-mix(in srgb, var(--s-pine-dark) 44%, var(--dusk)); --pine-mid: color-mix(in srgb, var(--s-pine-mid) 48%, var(--dusk));
+  --river-edge: color-mix(in srgb, var(--s-river-edge) 50%, var(--dusk)); --river-fill: color-mix(in srgb, var(--s-river-fill) 47%, var(--dusk)); --sand: color-mix(in srgb, var(--s-sand) 50%, var(--dusk));
+  --road: color-mix(in srgb, var(--s-road) 62%, var(--dusk)); --pave: color-mix(in srgb, var(--s-pave) 66%, var(--dusk)); --kerb: color-mix(in srgb, var(--s-kerb) 58%, var(--dusk));
+}
+/* A light blue veil over everything on the map, thin enough for windows and lamps to glow through. */
+[data-theme="night"] .map-wrap::after { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: rgb(22 32 90 / .22); }
 
-/* Painted-looking blotches instead of a checkerboard: two soft patches per tile, placed differently on alternate tiles. */
-.tile {
-  box-shadow: none;
+/* Things that only belong to one season. */
+.snow-cap { display: none; opacity: var(--snow-opacity); }
+[data-season="winter"] .snow-cap { display: inline; }
+[data-season="winter"] .bloom { display: none; }
+.fallen { display: none; opacity: var(--fall-opacity); }
+[data-season="autumn"] .fallen { display: inline; }
+/* Street lamps throw warm light on the ground at night. */
+.lamp-glow { display: none; }
+[data-theme="night"] .lamp-glow { display: inline; }
+
+/* The sea of soft blue around the 2.5D island. */
+[data-view="iso"] .map-frame { background: radial-gradient(ellipse at 50% 40%, #d6edf0 0, #b5dce4 45%, #8fc5d6 100%); }
+[data-view="iso"][data-theme="night"] .map-frame { background: radial-gradient(ellipse at 50% 40%, #2f4272 0, #1f2d57 50%, #141e3e 100%); }
+
+/* The meadow is one canvas: broad soft patches of lighter and deeper grass under see-through tiles.
+   (In 2.5D the slab draws them, see grassPatches in art.js.) */
+.map {
   background:
-    radial-gradient(ellipse 62% 48% at 28% 30%, rgb(255 250 210 / .13), transparent 72%),
-    radial-gradient(ellipse 55% 42% at 76% 78%, rgb(45 75 40 / .11), transparent 72%),
+    radial-gradient(ellipse 26% 20% at 14% 16%, var(--grass-light), transparent 75%),
+    radial-gradient(ellipse 24% 26% at 44% 8%, var(--grass-deep), transparent 75%),
+    radial-gradient(ellipse 28% 20% at 76% 20%, var(--grass-light), transparent 75%),
+    radial-gradient(ellipse 22% 24% at 96% 44%, var(--grass-deep), transparent 75%),
+    radial-gradient(ellipse 26% 22% at 22% 50%, var(--grass-deep), transparent 75%),
+    radial-gradient(ellipse 24% 22% at 58% 52%, var(--grass-light), transparent 75%),
+    radial-gradient(ellipse 26% 22% at 10% 84%, var(--grass-light), transparent 75%),
+    radial-gradient(ellipse 28% 20% at 46% 88%, var(--grass-deep), transparent 75%),
+    radial-gradient(ellipse 24% 24% at 84% 82%, var(--grass-light), transparent 75%),
     var(--grass);
 }
-.tile.alt {
-  background:
-    radial-gradient(ellipse 58% 44% at 72% 26%, rgb(255 250 210 / .1), transparent 72%),
-    radial-gradient(ellipse 60% 46% at 24% 74%, rgb(45 75 40 / .12), transparent 72%),
-    var(--grass-alt);
-}
+.tile { background: none; box-shadow: none; }
 .game .tile { transition: box-shadow 180ms ease; }
-/* Grid lines are hidden, and fade in on the tiles you can build on while a tool is picked. */
-.tile.allowed { box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .38); }
-.tile.allowed:hover,
-.tile.allowed:focus-visible { box-shadow: inset 0 0 0 2px var(--city); }
-.tile.pair-right, .tile.pair-left { box-shadow: none; }
+
+/* Whose land it is: a light wash of the city's color, and Red City also has diagonal stripes, so color is not the only clue. */
+[data-view="flat"] .tile[data-player],
+[data-view="iso"] .tile[data-player] .hit { background-color: color-mix(in srgb, var(--city) 16%, transparent); }
+[data-view="flat"] .tile[data-player="1"],
+[data-view="iso"] .tile[data-player="1"] .hit { background-image: repeating-linear-gradient(45deg, transparent 0 4px, var(--stripe) 4px 8px); }
+/* At night a pool of window light lies around each building. */
+[data-theme="night"][data-view="iso"] .tile[data-player]:not(.park-tile) .hit { background-image: radial-gradient(ellipse at 50% 50%, rgb(255 206 112 / .5), transparent 72%); }
+[data-theme="night"][data-view="iso"] .tile[data-player="1"]:not(.park-tile) .hit { background-image: radial-gradient(ellipse at 50% 50%, rgb(255 206 112 / .5), transparent 72%), repeating-linear-gradient(45deg, transparent 0 4px, var(--stripe) 4px 8px); }
+
+/* Where you can build: a bright pad with a clear edge, in a color that stands out in every season and at night. */
+[data-view="flat"] .tile.allowed { background-color: var(--spot-fill); box-shadow: inset 0 0 0 1.5px var(--spot-ring); }
+[data-view="flat"] .tile.allowed:hover,
+[data-view="flat"] .tile.allowed:focus-visible { background-color: var(--spot-ring); box-shadow: inset 0 0 0 2.5px var(--city); }
+/* The two slanted gradients draw the four sides of the diamond, a little inside its edge. */
+[data-view="iso"] .tile.allowed .hit {
+  --ring: transparent 0 26.6%, var(--spot-ring) 26.9% 28.7%, transparent 29% 71%, var(--spot-ring) 71.3% 73.1%, transparent 73.4%;
+  background: linear-gradient(to top right, var(--ring)), linear-gradient(to top left, var(--ring)), var(--spot-fill);
+}
+[data-view="iso"] .tile.allowed:hover .hit,
+[data-view="iso"] .tile.allowed:focus-visible .hit {
+  --ring: transparent 0 25.6%, var(--city) 26% 29.6%, transparent 30% 70%, var(--city) 70.4% 74%, transparent 74.4%;
+  background: linear-gradient(to top right, var(--ring)), linear-gradient(to top left, var(--ring)), color-mix(in srgb, var(--spot-ring) 70%, transparent);
+}
 
 /* Soft rounded shadows and crisp outlines on drawn objects */
 .tile svg [stroke="#2a2b2e"] { stroke-linecap: round; }
@@ -2004,68 +1935,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   45% { transform: scale(1.1, .93) translateY(0); opacity: 1; }
   72% { transform: scale(.97, 1.04); }
   100% { transform: scale(1) translateY(0); opacity: 1; }
-}
-
-.paper-grain { opacity: .04; }
-
-/* One continuous grass canvas. Soft overlapping blotches (light olive, muted sage, warm ochre) sit on the
-   whole map instead of on each tile, so there is no checkerboard. Tiles are see-through. */
-.map {
-  --olive: rgb(196 206 118 / .34);
-  --sage: rgb(132 168 132 / .32);
-  --ochre: rgb(214 172 92 / .24);
-  --moss: rgb(60 100 58 / .13);
-  background:
-    radial-gradient(ellipse 22% 15% at 12% 14%, var(--olive), transparent 70%),
-    radial-gradient(ellipse 18% 24% at 38% 8%, var(--sage), transparent 70%),
-    radial-gradient(ellipse 26% 14% at 70% 18%, var(--ochre), transparent 70%),
-    radial-gradient(ellipse 16% 22% at 92% 30%, var(--olive), transparent 70%),
-    radial-gradient(ellipse 24% 18% at 24% 40%, var(--ochre), transparent 70%),
-    radial-gradient(ellipse 20% 16% at 56% 44%, var(--sage), transparent 70%),
-    radial-gradient(ellipse 14% 20% at 80% 56%, var(--moss), transparent 70%),
-    radial-gradient(ellipse 26% 16% at 8% 66%, var(--sage), transparent 70%),
-    radial-gradient(ellipse 18% 22% at 40% 72%, var(--olive), transparent 70%),
-    radial-gradient(ellipse 24% 14% at 72% 80%, var(--ochre), transparent 70%),
-    radial-gradient(ellipse 20% 24% at 94% 90%, var(--sage), transparent 70%),
-    radial-gradient(ellipse 22% 14% at 30% 94%, var(--moss), transparent 70%),
-    radial-gradient(ellipse 12% 10% at 62% 62%, var(--olive), transparent 70%),
-    radial-gradient(ellipse 10% 12% at 48% 26%, var(--ochre), transparent 70%),
-    var(--grass);
-}
-[data-view="flat"] .map .tile,
-[data-view="flat"] .map .tile.alt { background: none; box-shadow: none; }
-/* Red City ground keeps its diagonal stripes, as a light wash over the canvas. */
-[data-view="flat"] .map .tile[data-player="1"],
-[data-view="flat"] .map .tile[data-player="1"].alt {
-  background: repeating-linear-gradient(45deg, transparent 0 4px, rgb(255 255 245 / .2) 4px 8px);
-}
-/* The tile grid only shows while a build tool is picked, on tiles you can build on. */
-[data-view="flat"] .map .tile.allowed,
-[data-view="flat"] .map .tile.allowed.alt {
-  background: rgb(255 255 238 / .26);
-  box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .45);
-}
-[data-view="flat"] .map .tile.allowed:hover,
-[data-view="flat"] .map .tile.allowed:focus-visible {
-  background: rgb(255 255 238 / .55);
-  box-shadow: inset 0 0 0 2px var(--city);
-}
-/* On the 2.5D map the grass is drawn once on the slab, so the diamonds are see-through too. */
-[data-view="iso"] .map .tile .hit,
-[data-view="iso"] .map .tile.alt .hit { background: none; box-shadow: none; }
-[data-view="iso"] .map .tile[data-player="1"] .hit,
-[data-view="iso"] .map .tile[data-player="1"].alt .hit {
-  background: repeating-linear-gradient(45deg, transparent 0 4px, rgb(255 255 245 / .2) 4px 8px);
-}
-[data-view="iso"] .map .tile.allowed .hit,
-[data-view="iso"] .map .tile.allowed.alt .hit {
-  background: rgb(255 255 238 / .3);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .4);
-}
-[data-view="iso"] .map .tile.allowed:hover .hit,
-[data-view="iso"] .map .tile.allowed:focus-visible .hit {
-  background: rgb(255 255 238 / .6);
-  filter: drop-shadow(0 0 2px var(--city));
 }
 
 /* ===== Storybook cars: boxy 1905-1920s silhouettes, drawn with gradients and two pseudo-elements ===== */
@@ -2143,10 +2012,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .game > .news { right: 11.6rem; max-width: min(22rem, calc(100vw - 25rem)); }
 }
 
-/* Soft painted backdrop around the 2.5D island instead of a flat grey-green void. */
-[data-view="iso"] .map-frame {
-  background: radial-gradient(ellipse at 50% 42%, #c6dfcb 0, #9cc4b4 38%, #6f9fa6 72%, #5a8895 100%);
-}
 [data-view="iso"] .tile .mountain-sprite { width: 100%; bottom: 14%; }
 [data-view="iso"] .tile .mountain-sprite.mountain-low { width: 62%; }
 
@@ -2159,7 +2024,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 [data-view="iso"] .tile b { font-size: .74rem; padding: 0 .3em; }
 
 /* Night: a clearly dusky blue-grey over the map, windows kept warm, cars with headlights. */
-[data-theme="night"] .map-wrap::after { background: linear-gradient(180deg, rgb(24 34 78 / .5), rgb(14 24 60 / .58)); }
 [data-theme="night"] { --win: #fff0a8; }
 [data-theme="night"] .car { box-shadow: 0 0 3px 1px rgb(255 214 120 / .35); filter: brightness(.8) saturate(.9); }
 [data-theme="night"] .game[data-view="iso"] .car { box-shadow: 0 1px 2px rgb(0 0 0 / .4); }
@@ -2189,9 +2053,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   .minimap-card canvas { width: 80px; height: 80px; }
 }
 .game[data-view="iso"] { max-width: none; }
-
-/* Scenery beside a road stays small, so no tree or rock canopy covers the road behind it. */
-.tile.shy .plants, .tile.shy .props { transform: scale(.6); transform-origin: 50% 100%; }
 
 /* Lighter HUD chrome: see-through cards and a slimmer dock so more map shows */
 .game > .bar,
@@ -2229,17 +2090,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .tile .scaffold { opacity: .92; }
 [data-theme="night"] .tile .scaffold svg { filter: brightness(.8); }
 
-/* Season tint over the whole map layer: one soft wash, never a filter, so it stays cheap. */
-.map-wrap::before { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 800ms ease; }
-[data-season="winter"] .map-wrap::before { opacity: 1; background: linear-gradient(180deg, rgb(205 225 245 / .30), rgb(170 200 232 / .22)); }
-[data-season="autumn"] .map-wrap::before { opacity: 1; background: linear-gradient(180deg, rgb(235 150 60 / .16), rgb(214 120 40 / .12)); }
-[data-view="iso"] .map-wrap::before { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); inset: 0; }
-/* Ground-level decorations inside the meadow pictures: snow patches in winter, fallen leaves in autumn. */
-:root { --fall-opacity: 0; }
-[data-season="autumn"] { --fall-opacity: .95; }
-.props .snowpatch { opacity: calc(var(--snow-opacity) * .9); transition: opacity 600ms ease; }
-.props .fallen { opacity: var(--fall-opacity); transition: opacity 600ms ease; }
-[data-season="winter"] { --grass: #cfdcdc; --grass-alt: #c6d5d6; }
 
 /* Quieter map numbers: small and soft until the tile is hovered, focused or selected. */
 .tile b, [data-view="iso"] .tile b {
