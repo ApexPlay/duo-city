@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COLS, RIVER_COL, ROWS, act, incomeBreakdown, newGame, whenFinished } from '../src/game.js';
-import { buildPreview, demandAdvice, homeSpot } from '../src/help.js';
+import { buildPreview, demandAdvice, homeSpot, spotFade } from '../src/help.js';
 import { createHold } from '../src/hold.js';
 
 const road = ROWS / 2; // The main road's row in a game without a seed.
@@ -21,6 +21,18 @@ test('homeSpot starts beside the bridge on the city\'s side, then follows its bu
   next = build(next, 'house', at(9, road + 1));
   assert.deepEqual(homeSpot(next, 0), { col: 7, row: road });
   assert.ok(homeSpot(next, 1).col > RIVER_COL);
+});
+
+test('spotFade fades build spots with distance from the city\'s own buildings', () => {
+  const state = newGame('duo');
+  const home = homeSpot(state, 0);
+  const before = spotFade(state, 0);
+  assert.equal(before(at(home.col, home.row)), 0);
+  assert.equal(before(at(home.col - 6, home.row)), 2);
+  const next = build({ ...state, money: [1000, 1000] }, 'house', at(5, road - 1));
+  const fade = spotFade(next, 0);
+  assert.deepEqual([7, 8, 10, 11].map((col) => fade(at(col, road - 1))), [0, 1, 1, 2]);
+  assert.equal(spotFade(next, 1)(at(5, road - 1)), 2); // The other city's house does not count.
 });
 
 test('buildPreview takes its numbers from the rules', () => {

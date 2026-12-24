@@ -538,16 +538,21 @@ function waterShapes(index) {
   const band = (x, b, fill, out) => `<path fill="${fill}" d="${line(x, b, out)}H${100 - x}C${100 - x} 74 ${f(100 - x + b)} 74 ${f(100 - x + b)} 50S${100 - x} 26 ${100 - x} ${-out}z"/>`;
   const at = (n, from, span) => f(from + rand(index, 61, n) * span);
   const flow = (x, y, len) => `M${x} ${y}q3 ${len / 2} 0 ${len}`;
+  const ice = (side, a, b) => { const X = (x, k) => f((side > 0 ? x : 100 - x) + bend * k); return `M${X(13, 0)} -1H${X(17, 0)}C${X(17, 0)} 14 ${X(+a, .8)} 18 ${X(+a, .9)} 34S${X(+b, 1)} 52 ${X(+b, .9)} 68S${X(17, 0)} 88 ${X(17, 0)} 101H${X(13, 0)}C${X(13, 0)} 74 ${X(13, 1)} 74 ${X(13, 1)} 50S${X(13, 0)} 26 ${X(13, 0)} -1z`; };
   return `${band(5, bend * .5, 'var(--sand, #ead9a8)', 1)}${band(14, bend, 'var(--river-edge, #7cc4dc)', 2)}${band(22, bend, 'var(--river-fill, #4f9fc6)', 3)}
     <path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".28" d="${flow(at(1, 30, 12), at(2, 6, 20), 22)}${flow(at(3, 56, 14), at(4, 40, 24), 26)}"/>
-    <path class="pond-glint" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="${flow(at(5, 40, 16), at(6, 24, 50), 14)}"/>`;
+    <path class="pond-glint" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="${flow(at(5, 40, 16), at(6, 24, 50), 14)}"/>
+    <path class="snow-cap" fill="var(--grass-light, #fbfdfe)" d="${ice(1, at(7, 14, 9), at(8, 14, 9))}${ice(-1, at(9, 14, 9), at(10, 14, 9))}"/>`;
 }
+
+// The soft shadow of a bridge on the water just in front of it.
+const BRIDGE_SHADE = '<path fill="#1e3c4c" opacity=".16" d="M14 0H86V20H14z"/><path fill="#1e3c4c" opacity=".2" d="M14 0H86V11H14z"/>';
 
 // Reeds on the bank of a few river tiles, upright at [x, y].
 const reeds = (x, y) => `<path fill="none" stroke="var(--tuft-color, #6f9a4a)" stroke-width="1.8" stroke-linecap="round" d="M${x - 4} ${y}q-1-6-3-9M${x} ${y}v-12M${x + 4} ${y}q0-6 3-10"/><path stroke="#8a5a34" stroke-width="3" stroke-linecap="round" d="M${x} ${y - 11}v-3.5M${x + 6.6} ${y - 9.6}l.6-2.6"/>`;
 
-export function waterPicture(index = 0) {
-  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="water-svg">${waterShapes(index)}${rand(index, 62) < .16 ? reeds(11, 60) : ''}</svg>`;
+export function waterPicture(index = 0, shaded = false) {
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="water-svg">${waterShapes(index)}${shaded ? BRIDGE_SHADE : ''}${rand(index, 62) < .16 ? reeds(11, 60) : ''}</svg>`;
 }
 
 // ----- Roads -----
@@ -608,10 +613,13 @@ function bridgeShapes(links) {
   const across = links[1] || links[3];
   const walls = across ? 'M0 13H100M0 87H100' : 'M13 0V100M87 0V100';
   const posts = POSTS.flatMap((a) => [13, 87].map((b) => (across ? [a, b] : [b, a])));
-  return `<path fill="none" stroke="#1e3c4c" stroke-width="12" opacity=".22" d="${across ? 'M4 95H100' : 'M95 4V100'}"/>
+  const kerb = across ? 'M6 5.5H94M6 94.5H94' : 'M5.5 6V94M94.5 6V94';
+  return `<path fill="none" stroke="#1e3c4c" stroke-width="9" opacity=".26" d="${across ? 'M8 101H94' : 'M101 8V94'}"/>
+    <path fill="none" stroke="#a89a7c" stroke-width="6" d="${kerb}"/><path fill="none" stroke="#cfc3a6" stroke-width="3.4" d="${kerb}"/>
     ${roadShapes(links)}
     <path fill="none" stroke="${INK}" stroke-width="9" d="${walls}"/><path fill="none" stroke="${WALL}" stroke-width="5.4" d="${walls}"/>
-    ${posts.map(([x, y]) => `<rect x="${x - 5.5}" y="${y - 5.5}" width="11" height="11" rx="2.5" fill="${WALL}" stroke="${INK}" stroke-width="2.4"/>`).join('')}`;
+    ${posts.map(([x, y]) => `<rect x="${x - 5.5}" y="${y - 5.5}" width="11" height="11" rx="2.5" fill="${WALL}" stroke="${INK}" stroke-width="2.4"/>`).join('')}
+    <g class="snow-cap"><path fill="none" stroke="#f7fbff" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="30 5 22 4" d="${across ? 'M13 12H87M13 86H87' : 'M12 13V87M86 13V87'}"/>${posts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.8" fill="#f7fbff"/>`).join('')}</g>`;
 }
 
 export function bridgeDeck(links = [false, true, false, true]) {
@@ -1135,19 +1143,19 @@ export function bridgeIso(links = [false, true, false, true]) {
   };
   const parapet = (y) => `<path fill="#d9cba9" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" d="${strip(y, 0, 7.5)}"/>
       <path fill="none" stroke="#fbf3dd" stroke-width="2.8" stroke-linecap="round" d="M${at(0, y)[0]} ${at(0, y)[1] - 7.5}L${at(100, y)[0]} ${at(100, y)[1] - 7.5}"/>
-      ${[4, 96].map((x) => { const [px, py] = at(x, y); return `<path fill="${WALL}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" d="M${px - 3.5} ${py + 1}v-14h7v14z"/><circle cx="${px}" cy="${py - 15.5}" r="3.2" fill="var(--lamp, #fff3cf)" stroke="${INK}" stroke-width="1.4"/>`; }).join('')}`;
+      ${[4, 96].map((x) => { const [px, py] = at(x, y); return `<path fill="${WALL}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" d="M${px - 3.5} ${py + 1}v-14h7v14z"/><circle cx="${px}" cy="${py - 15.5}" r="3.2" fill="var(--lamp, #fff3cf)" stroke="${INK}" stroke-width="1.4"/><path class="snow-cap" fill="#f7fbff" d="M${px - 3.4} ${py - 16}a3.4 3.4 0 0 1 6.8 0q-1.7 1.3-3.4.3t-3.4-.3z"/>`; }).join('')}
+      <path class="snow-cap" fill="none" stroke="#f7fbff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="17 3 12 2.5" d="M${at(11, y)[0]} ${at(11, y)[1] - 8.3}L${at(89, y)[0]} ${at(89, y)[1] - 8.3}"/>`;
   return {
-    under: svg(`<path fill="#1e3c4c" opacity=".22" d="${strip(94, -12, 0)}"/>
-      <path fill="#b9ab8d" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" d="${strip(86, -8, 0)}"/><path fill="#2f6f8f" d="${arch(34)}${arch(68)}"/>${parapet(14)}`),
+    under: svg(`<path fill="#b9ab8d" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" d="${strip(86, -5, 0)}"/><path fill="none" stroke="#e3d8bc" stroke-width="1.6" d="M${at(4, 86)[0]} ${at(4, 86)[1] + 4.2}L${at(96, 86)[0]} ${at(96, 86)[1] + 4.2}"/>${parapet(14)}`),
     over: svg(parapet(86)),
   };
 }
 
 // The river runs from the upper right to the lower left, so its banks are on the other two sides.
 // `turned` is for the map turned a quarter: the river then runs the other way (upper left to lower right), so the picture is mirrored.
-export function waterIso(index = 0, turned = false) {
+export function waterIso(index = 0, turned = false, shaded = false) {
   const [x, y] = isoPlace(9, 60);
-  const shapes = laid(waterShapes(index)) + (rand(index, 62) < .16 ? reeds(x, y) : '');
+  const shapes = laid(waterShapes(index) + (shaded ? BRIDGE_SHADE : '')) + (rand(index, 62) < .16 ? reeds(x, y) : '');
   return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">${turned ? `<g transform="matrix(-1 0 0 1 100 0)">${shapes}</g>` : shapes}</svg>`;
 }
 
@@ -1535,6 +1543,7 @@ function isoBuilding(spec, look, face) {
     a += dots3(pots, 'var(--leaf-dark, #3b763b)', 3.4) + dots3(pots.map(([x, y, z]) => [x, y, z + 0.5]), 'var(--leaf-light, #82ba5f)', 2) + tankIso(at(1, -3.6, H + 0.7));
   }
   if (spec.awning) {
+    a += chimneyIso(lay, p * 0.6, -p * 0.55, H + 0.7, H + 5.2);
     // A giant shopping bag on the roof.
     a += signIso(lay, 0, 0, H + 0.9, `<path fill="none" stroke="${INK}" stroke-width="2.3" d="M-1.9-7V-8.6a1.9 1.9 0 0 1 3.8 0V-7"/><path fill="none" stroke="#fff6e2" stroke-width=".9" d="M-1.9-6.6V-8.6a1.9 1.9 0 0 1 3.8 0V-6.6"/><path fill="#f59ab5" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round" d="M-3.8-7H3.8L4.5 0H-4.5z"/><path fill="#fff6e2" d="M-4-4.7H4L4.2-2.6H-4.2z"/>`);
   }
