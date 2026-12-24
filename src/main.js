@@ -8,6 +8,7 @@ import {
 import {
   ISO, bridgeDeck, bridgeIso, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
+import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
 import { growthChart } from './chart.js';
 import { createPeople } from './people.js';
 import { SPEEDS, SPEED_KEY, parseSpeed } from './speed.js';
@@ -180,6 +181,8 @@ const tabButtons = TOOL_TABS.map((tab) => {
   button.addEventListener('click', () => {
     activeTab = tab.id;
     renderTabs();
+    $('tools').scrollLeft = 0;
+    $('upgrades').scrollLeft = 0;
   });
   $('tool-tabs').append(button);
   return button;
@@ -307,6 +310,11 @@ function pickTool(id) {
   activeTab = TAB_OF[id] ?? activeTab;
   message = helpFor(id);
   render();
+  // On a phone the cards scroll sideways: bring one picked with a key into view.
+  const row = $('tools').getBoundingClientRect();
+  const card = toolButtons[TOOLS.indexOf(id)].getBoundingClientRect();
+  if (card.left < row.left) $('tools').scrollLeft += card.left - row.left;
+  else if (card.right > row.right) $('tools').scrollLeft += card.right - row.right;
 }
 
 function renderTabs() {
@@ -940,6 +948,7 @@ function roadIsClear(a, b, seconds) {
 
 function render() {
   $('game').dataset.player = state.current;
+  $('game').dataset.mode = state.mode;
   $('game').dataset.view = view;
   $('game').dataset.theme = night ? 'night' : 'day';
   renderClock();
@@ -984,7 +993,7 @@ function render() {
       }
       note.hidden = false;
       note.className = `state-note ${locked ? 'lock-note' : 'need-note'}`;
-      note.textContent = locked ? `\u{1F512} Level ${unlockLevel(TOOLS[i])}` : `need $${short} more`;
+      note.innerHTML = locked ? `\u{1F512} Level ${unlockLevel(TOOLS[i])}` : `need $${short}<i class="wide-only"> more</i>`;
     }
     button.title = `${helpFor(TOOLS[i])}${locked ? ` (needs city level ${unlockLevel(TOOLS[i])})` : ''}${tooCostly ? ` (need $${short} more)` : ''} (key ${toolNumber(TOOLS[i])})`;
   });
@@ -1152,7 +1161,7 @@ function renderDemand() {
   ];
   const refocus = $('demand').contains(document.activeElement) && document.activeElement.classList.contains('demand-help');
   $('demand').innerHTML = bars.map(({ label, value, cls }) => `
-    <div class="demand-item" title="${label} demand: ${value}%. ${value >= 85 ? 'High: build some soon.' : value >= 50 ? 'About right.' : 'Low: enough for now.'}">
+    <div class="demand-item" title="${label} demand: ${value}%. ${DEMAND_NOTES[demandMood(value)]}">
       <span class="demand-label">${label}</span>
       <span class="demand-track" aria-hidden="true"><i class="demand-mark" style="left:50%"></i><i class="demand-mark" style="left:85%"></i><i class="demand-fill ${cls}" style="width:${value}%"></i></span>
     </div>`).join('') + `
@@ -1160,6 +1169,32 @@ function renderDemand() {
     <p id="demand-legend" class="demand-legend" ${demandHelpOpen ? '' : 'hidden'}>${DEMAND_HELP}</p>`;
   $('demand').setAttribute('aria-label', `City demand: Homes ${homes}%, Shops ${shops}%, Factories ${factories}%`);
   if (refocus) $('demand').querySelector('.demand-help').focus();
+  // The folded phone panel keeps three tiny bars, so demand is never out of sight.
+  $('mini-demand').innerHTML = bars.map(({ label, value, cls }) => `<span><i><i class="${cls}" style="height:${value}%"></i></i>${label[0]}</span>`).join('');
+  $('hud-toggle').setAttribute('aria-label', `Demand and timer. ${demandHint({ homes, shops, factories })}`);
+}
+
+// Phones only: unfolds the demand bars and the timer above the build cards. The panel hangs from the
+// bottom edge, so it grows upward and the buttons below stay where they are.
+function toggleHud() {
+  const open = $('game').classList.toggle('hud-open');
+  $('hud-toggle').setAttribute('aria-expanded', String(open));
+}
+$('hud-toggle').addEventListener('click', toggleHud);
+$('message').addEventListener('click', toggleHud);
+
+// Tells the cards below the top bar, and the news above the panel, how much room those take on a phone.
+// Set on the few elements that use it, because a change on #game would restyle every tile.
+if ('ResizeObserver' in window) {
+  const bar = document.querySelector('.game > .bar');
+  const panel = document.querySelector('.game > .panel');
+  const measure = new ResizeObserver(() => {
+    const top = bar.offsetHeight;
+    $('players').style.setProperty('--hud-top', `${top}px`);
+    $('minimap-card').style.setProperty('--hud-top', `${top + $('players').offsetHeight + 6}px`);
+    $('news').style.setProperty('--hud-bottom', `${panel.offsetHeight}px`);
+  });
+  [bar, panel, $('players')].forEach((element) => measure.observe(element, { box: 'border-box' }));
 }
 
 function renderClock() {
@@ -1173,6 +1208,7 @@ function renderClock() {
   const seconds = Math.ceil((monthsLeft(state) * MONTH_MS - monthMs) / 1000 / speed);
   const next = state.mode === 'duo' && state.current === 0 ? `${CITY_NAMES[1]}'s turn` : 'New year';
   $('countdown').textContent = state.over ? 'All years are done' : paused ? 'Paused' : `${next} in ${seconds}s`;
+  $('short-clock').textContent = shortClock({ over: state.over, paused, held, seconds });
   $('clock-hint').hidden = !(held && !paused && !state.over);
   $('clock-hint').textContent = 'Timer starts when you build your first building.';
   $('pause').disabled = state.over;
@@ -1185,6 +1221,7 @@ function renderClock() {
   });
 }
 
+let cardsOpen = false; // On a phone, both city cards of a 2 player game also show jobs and points.
 let openTip = null; // Which income tooltip a tap or key press opened, e.g. "money-0"; kept across re-renders.
 
 const tipLines = (parts, empty) => parts.length
@@ -1223,17 +1260,20 @@ function renderPlayers() {
         ).join('')}</span>`
       : '';
     const builds = active
-      ? `${state.buildsLeft} of ${BUILDS_PER_TURN} builds left`
+      ? `${state.buildsLeft}<i class="wide-only"> of ${BUILDS_PER_TURN} builds</i> left`
       : state.over ? 'All done' : 'Next up';
+    const more = state.mode === 'duo'
+      ? `<button type="button" class="card-more" data-tip="more-${player}" aria-expanded="${cardsOpen}" aria-label="Jobs and points of ${name}"><span class="chevron" aria-hidden="true"></span></button>`
+      : '';
     return `
-      <section class="player" data-player="${player}" ${active ? 'data-active' : ''} title="${[mines, wheat].map((h) => h.replace(/<[^>]+>/g, '')).filter(Boolean).join(' | ')}">
+      <section class="player${cardsOpen ? ' more-open' : ''}" data-player="${player}" ${active ? 'data-active' : ''} title="${[mines, wheat].map((h) => h.replace(/<[^>]+>/g, '')).filter(Boolean).join(' | ')}">
         <div class="player-head">
           <div class="city-title">
             <h2><span class="city-swatch" aria-hidden="true"></span>${name}${crown}</h2>
             <small class="city-level" role="img" aria-label="City level ${cityLevel(state, player)}">Level ${cityLevel(state, player)}</small>
           </div>
           <span class="status-tag">${tag}</span>
-        </div>
+        </div>${more}
         <p class="builds-row">${pips}<span>${builds}</span></p>
         <dl>
           <div><dt>Money</dt><dd>${tipFor(`money-${player}`, `$${money} <small>+$${income}/year</small>`, `<strong>Each year you earn</strong>${tipLines(parts.money, 'No income yet. Build homes and jobs.').replaceAll('<b>+', '<b>+$')}`)}</dd></div>
@@ -1249,6 +1289,7 @@ function renderPlayers() {
 $('players').addEventListener('click', (event) => {
   const button = event.target.closest('.tip-btn');
   openTip = button && openTip !== button.dataset.tip ? button.dataset.tip : null;
+  if (!button && state.mode === 'duo' && event.target.closest('.player') && !event.target.closest('.tip')) cardsOpen = !cardsOpen;
   renderPlayers();
 });
 document.addEventListener('keydown', (event) => {
