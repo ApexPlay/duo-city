@@ -132,6 +132,8 @@ const TAX_PER_PERSON = 2;
 
 // Solo star goals, in points.
 export const STAR_GOALS = [300, 600, 900];
+// People to reach in a game with no last year.
+export const ENDLESS_GOALS = [100, 200, 400, 800];
 
 const mainRoad = Math.floor(ROWS / 2);
 
@@ -209,7 +211,8 @@ export function makePlants(seed, land, mountains) {
 }
 
 // Without a seed the land is all empty grass.
-export function newGame(mode, seed = null) {
+// endless: the game has no last year.
+export function newGame(mode, seed = null, { endless = false } = {}) {
   const { players } = MODES[mode];
   const land = seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed);
   const mountains = seed === null ? Array(COLS * ROWS).fill(null) : makeMountains(seed, land);
@@ -219,6 +222,7 @@ export function newGame(mode, seed = null) {
   }
   return {
     mode,
+    endless,
     // Like the bare land, a game without a seed has every building unlocked, which keeps tests simple.
     allUnlocked: seed === null,
     // The best level each city has reached. A city keeps it, even if its people later move away. See refreshLevels.
@@ -421,8 +425,18 @@ export function grinding(state, player) {
 // Better paid jobs fill up first.
 const WORKPLACES = Object.values(BUILDINGS).filter(({ jobs }) => jobs).sort((a, b) => b.pay - a.pay);
 
+// The last tally of each map. Paying a month, checking levels and drawing the cards all ask about the same city.
+const tallies = new WeakMap();
+
 // Everything income and score are made of, as labelled parts. Yearly income is the sum of the money parts, points the sum of the score parts.
 export function incomeBreakdown(state, player) {
+  const when = `${state.year}:${state.month}:${state.over}`;
+  let last = tallies.get(state.tiles);
+  if (last?.when !== when || last.land !== state.land) tallies.set(state.tiles, last = { when, land: state.land, players: [] });
+  return (last.players[player] ??= tally(state, player));
+}
+
+function tally(state, player) {
   let people = 0;
   const ev = currentEvent(state);
   const open = new Map(WORKPLACES.map((building) => [building, 0]));
@@ -627,6 +641,12 @@ export function milestones(state, player) {
   const found = [];
   if (people >= 10) found.push({ id: 'pop10', text: 'Town News: 10 people live in the city!' });
   if (people >= 25) found.push({ id: 'pop25', text: 'Town News: 25 residents! The town is buzzing.' });
+  // With no last year, a lone city has bigger goals to grow towards after the stars.
+  if (state.endless && state.mode === 'solo') {
+    for (const goal of ENDLESS_GOALS) {
+      if (people >= goal) found.push({ id: `pop${goal}`, text: `Town News: ${goal} people now call your city home!` });
+    }
+  }
   if (has('shop')) found.push({ id: 'shop', text: 'Town News: First shop opened for business!' });
   if (has('school')) found.push({ id: 'school', text: 'Town News: First school welcomed students!' });
   if (has('library')) found.push({ id: 'library', text: 'Town News: The new library lends its first book!' });
@@ -704,9 +724,35 @@ export function endTurn(state) {
   const { players, years } = MODES[state.mode];
   const current = (state.current + 1) % players;
   const year = current === 0 ? state.year + 1 : state.year;
-  if (year >= START_YEAR + years) return { ...state, buildsLeft: 0, over: true };
+  // A game only ends when a year does, so both players have had the same number of turns.
+  if (current === 0 && (state.finishing || (!state.endless && year >= START_YEAR + years))) {
+    return { ...state, buildsLeft: 0, over: true };
+  }
   const month = current * turnLength(state.mode);
   return { ...state, current, year, month, buildsLeft: BUILDS_PER_TURN };
+}
+
+// Asks an endless 2 player game to end after Red's turn.
+export function finishGame(state) {
+  if (state.over || !state.endless || state.mode !== 'duo') return state;
+  return { ...state, finishing: true };
+}
+
+// Carries on with a finished game, with no last year. The stars or the winner stay in `record`,
+// the next year starts in January, and what was still being built when the game ended stays finished.
+export function keepPlaying(state) {
+  if (!state.over) return state;
+  const tiles = state.tiles.map((tile) => {
+    if (tile?.ready === undefined) return tile;
+    const { start, ready, from, ...done } = tile;
+    return done;
+  });
+  const { stars, winner } = result(state);
+  return refreshLevels({
+    ...state, tiles, over: false, endless: true, finishing: false,
+    record: state.record ?? (state.mode === 'solo' ? { stars } : { winner }),
+    year: state.year + 1, month: 0, current: 0, buildsLeft: BUILDS_PER_TURN,
+  });
 }
 
 export function result(state) {
