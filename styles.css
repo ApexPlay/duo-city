@@ -1411,7 +1411,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 .tile.park-link-left { border-left-color: transparent; }
 
 .drop { position: absolute; top: -5%; pointer-events: none; animation: fall linear infinite; }
-.flake { width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: .82; }
 .petal { width: 6px; height: 4px; border-radius: 60% 0 60% 0; background: #ffabc0; opacity: .75; }
 .leaf { width: 7px; height: 4px; border-radius: 50% 0 50% 0; background: #e68a30; opacity: .75; }
 @keyframes fall {
@@ -2284,9 +2283,9 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
 /* ===== Mild breeze =====
    One overlay element with a few drifting leaves, petals or flecks, blowing the same way as the
    cloud shadow (left to right, a little downhill). Transform-only animation, no per-tile elements.
-   It rests when the tab is hidden, on the menu, when zoomed far out, at night and for reduced motion. */
+   It rests when the tab is hidden, on the menu, when zoomed far out, at night (except falling snow) and for reduced motion. */
 .breeze-layer { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; contain: strict; }
-.breeze-layer[data-on="false"], [data-theme="night"] .breeze-layer, .game[data-far="true"] .breeze-layer { display: none; }
+.breeze-layer[data-on="false"], [data-theme="night"]:not([data-season="winter"]) .breeze-layer, .game[data-far="true"] .breeze-layer { display: none; }
 .bz {
   position: absolute; left: 0; width: var(--bz-s, 6px); height: calc(var(--bz-s, 6px) * .6);
   opacity: .8; will-change: transform;
@@ -2295,7 +2294,14 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
 .bz.leaf { background: #e0852e; border-radius: 50% 0 50% 0; }
 .bz.leaf-green { background: #9ccb6a; border-radius: 50% 0 50% 0; opacity: .5; }
 .bz.petal { background: #ffb7c8; border-radius: 60% 0 60% 0; }
-.bz.fleck { background: #f4f8fb; border-radius: 50%; height: calc(var(--bz-s, 6px) * .7); opacity: .6; }
+.bz.fleck { top: 0; height: var(--bz-s); border-radius: 50%; background: #fff; opacity: .85; box-shadow: 0 0 0 .75px rgb(110 145 172 / .4); animation-name: bz-snow; }
+[data-theme="night"] .bz.fleck { opacity: .55; box-shadow: none; }
+@keyframes bz-snow {
+  0% { transform: translate3d(0, -3vh, 0); }
+  33% { transform: translate3d(var(--bz-b), 33vh, 0); }
+  66% { transform: translate3d(calc(var(--bz-b) * .2), 67vh, 0); }
+  100% { transform: translate3d(calc(var(--bz-b) * 1.6), 103vh, 0); }
+}
 @keyframes bz-blow {
   0%   { transform: translate3d(-6vw, 0, 0) rotate(0deg); }
   25%  { transform: translate3d(24vw, var(--bz-b, 10px), 0) rotate(120deg); }
@@ -2523,4 +2529,14 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
 /* A tap opens and closes a breakdown; without this the last one touched would stay open. */
 @media (max-width: 859px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
   .game > .players .tip-wrap:not(.open) .tip { display: none; }
+}
+
+.game[data-season="winter"] .map .chimney-puff circle { fill: #b4c1cd; stroke: #8496a6; stroke-width: .4; animation: puff-winter 5.5s ease-out infinite; }
+.game[data-season="winter"] .map .chimney-puff circle:nth-child(2) { animation-delay: -2.75s; }
+.game[data-season="winter"] .map .tile:not(:nth-child(3n)) .chimney-puff { display: none; }
+@keyframes puff-winter {
+  0% { transform: translate(0, 0) scale(.6); opacity: 0; }
+  15% { opacity: .95; }
+  50% { transform: translate(1.2px, -5px) scale(1.5); opacity: .7; }
+  100% { transform: translate(4.5px, -11px) scale(2.4); opacity: 0; }
 }

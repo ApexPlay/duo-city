@@ -23,6 +23,17 @@ export function homeSpot(state, player) {
   return { col: RIVER_COL + (player === 1 ? START_GAP : -START_GAP), row: ROWS / 2 };
 }
 
+// How far each spot is from this city, in steps of fade: 0 near its buildings, 1 a little out, 2 far away.
+export function spotFade(state, player) {
+  const own = state.tiles.flatMap((tile, i) => (tile?.owner === player ? [[i % COLS, Math.floor(i / COLS)]] : []));
+  if (!own.length) { const { col, row } = homeSpot(state, player); own.push([col, row]); }
+  return (index) => {
+    const [c, r] = [index % COLS, Math.floor(index / COLS)];
+    const d = Math.min(...own.map(([x, y]) => Math.max(Math.abs(x - c), Math.abs(y - r))));
+    return d <= 2 ? 0 : d <= 5 ? 1 : 2;
+  };
+}
+
 const plural = (n, one, many = `${one}s`) => `${Math.abs(n)} ${Math.abs(n) === 1 ? one : many}`;
 const signed = (n) => (n > 0 ? `+${n}` : `−${-n}`);
 

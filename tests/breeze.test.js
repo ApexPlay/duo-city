@@ -24,3 +24,10 @@ test('breeze and wind sound only run in a visible, started game', () => {
   assert.equal(windGain({ muted: false, inGame: true, hidden: true }), 0);
   assert.match(breezeHtml('winter'), /class="bz fleck"/);
 });
+
+test('winter is snowfall: 16 flakes spread across the screen and no wind streaks', () => {
+  const html = breezeHtml('winter');
+  assert.equal(html.match(/class="bz fleck"/g).length, 16);
+  assert.equal(new Set(html.match(/left:\d+%/g)).size, 16);
+  assert.doesNotMatch(html, /bz-streak/);
+});
