@@ -29,6 +29,12 @@ export function windGain({ muted, inGame, hidden }) {
 }
 
 export function breezeHtml(season) {
+  if (season === 'winter') {
+    return Array.from({ length: 16 }, (_, i) => {
+      const dur = 15 + ((i * 7) % 10);
+      return `<i class="bz fleck" style="left:${(i * 37 + 5) % 100}%;--bz-s:${3 + (i % 3)}px;--bz-b:${14 + ((i * 5) % 4) * 6}px;animation-duration:${dur}s;animation-delay:-${((i * 11) % 16) * dur / 16}s"></i>`;
+    }).join('');
+  }
   return breezeParticles(season).map((p) => (
     `<i class="bz ${p.kind}" style="top:${p.top}%;--bz-s:${p.size}px;--bz-b:${p.bob}px;animation-duration:${p.dur}s;animation-delay:${p.delay}s"></i>`
   )).join('') + '<u class="bz-streak" style="top:30%"></u><u class="bz-streak" style="top:68%"></u>';

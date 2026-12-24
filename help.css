@@ -7,12 +7,12 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: rgb(60 90 40 / .13);
+  background: var(--spot);
   clip-path: polygon(50% 12%, 88% 50%, 50% 88%, 12% 50%);
 }
 .game[data-view="flat"] .map .tile.allowed,
 .game[data-view="flat"] .map .tile.allowed.alt {
-  background: rgb(60 90 40 / .13);
+  background: var(--spot);
   background-clip: content-box;
   box-shadow: none;
 }
@@ -60,3 +60,9 @@
   }
   .game:not(.hud-open) > .news { margin-bottom: 1.9rem; }
 }
+
+.game { --spot: rgb(60 90 40 / .16); --spot1: rgb(60 90 40 / .09); --spot2: rgb(60 90 40 / .045); }
+.game[data-season="winter"] { --spot: rgb(62 104 132 / .15); --spot1: rgb(62 104 132 / .085); --spot2: rgb(62 104 132 / .045); }
+.game[data-theme="night"] { --spot: rgb(255 226 150 / .2); --spot1: rgb(255 226 150 / .11); --spot2: rgb(255 226 150 / .055); }
+.game .map .tile.spot-far1 { --spot: var(--spot1); }
+.game .map .tile.spot-far2 { --spot: var(--spot2); }

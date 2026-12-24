@@ -10,7 +10,7 @@ import {
   ISO, bridgeDeck, bridgeIso, extraOf, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
-import { buildPreview, demandAdvice, homeSpot } from './help.js';
+import { buildPreview, demandAdvice, homeSpot, spotFade } from './help.js';
 import { createHold } from './hold.js';
 import { addScore, chartSeries, growthChart, newScoreLog } from './chart.js';
 import { pack, unpack } from './save.js';
@@ -1309,11 +1309,11 @@ function renderWeather() {
   const season = SEASONS[state.month].id;
   if (season === weatherSeason) return;
   weatherSeason = season;
-  if (season === 'summer') {
+  if (season === 'summer' || season === 'winter') { // Winter's snow is in the breeze layer.
     $('weather').innerHTML = '';
     return;
   }
-  const cls = season === 'winter' ? 'flake' : season === 'spring' ? 'petal' : 'leaf';
+  const cls = season === 'spring' ? 'petal' : 'leaf';
   $('weather').innerHTML = Array.from({ length: 14 }, (_, i) => {
     const left = (i * 7.3 + 3) % 100;
     const dur = 6 + (i % 5) * 1.4;
@@ -1628,6 +1628,8 @@ function isRoad(index) {
 // Draws every tile. Tiles far off screen (marked data-off) that are already drawn in the right place are left alone,
 // since nobody sees them: they are drawn when they come into view, see the observer above. Only 4096 tiles
 // at a few microseconds each, but this runs after every move.
+let fadeOf = null;
+let fadeKey = [];
 function renderTiles() {
   const placement = view === 'iso' ? `iso${turn}` : view;
   tiles.forEach((element, index) => {
@@ -1698,7 +1700,12 @@ function renderTile(element, index) {
   if (alt) classes.push('alt');
   const leftOf = beside(index, view === 'iso' ? unrotateDir(3, turn) : 3);
   if (leftOf >= 0 && isWater(leftOf)) classes.push('river-left'); // Turns water wheels to the river.
-  if (allowed) classes.push('allowed');
+  if (allowed) {
+    classes.push('allowed');
+    if (fadeKey[0] !== state.tiles || fadeKey[1] !== state.current) { fadeKey = [state.tiles, state.current]; fadeOf = spotFade(state, state.current); }
+    const fade = fadeOf(index);
+    if (fade) classes.push(`spot-far${fade}`);
+  }
   if (!tile && BUILDINGS[tool]?.on?.includes(kind)) classes.push('patch-hint');
   if (isHome(tile) && col > 0 && isHome(state.tiles[index - 1])) classes.push('pair-left');
   if (isHome(tile) && col < COLS - 1 && isHome(state.tiles[index + 1])) classes.push('pair-right');
@@ -1738,6 +1745,8 @@ function renderTile(element, index) {
 
   const mountain = Boolean(state.mountains[index]);
   const wet = isWater(index);
+  const upstream = wet && !tile ? beside(index, view === 'iso' ? unrotateDir(turn % 2 ? 3 : 0, turn) : 0) : -1;
+  const shaded = upstream >= 0 && isWater(upstream) && isRoad(upstream);
   const shown = atWork ?? tile?.type; // While it levels up, the old building is still there.
   const offered = tool === 'levelup' ? NEXT_LEVEL[tile?.type] : tool;
   // Under construction: a faint plan of the building, with the finished part drawn over it.
@@ -1748,7 +1757,7 @@ function renderTile(element, index) {
   const edged = isPark(tile) && !waiting && tile.withers !== undefined;
   let nextHtml;
   if (view === 'iso') {
-    const ground = wet ? waterIso(index, turn % 2 === 1) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index, quiet) : meadowIso(index, quiet);
+    const ground = wet ? waterIso(index, turn % 2 === 1, shaded) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index, quiet) : meadowIso(index, quiet);
     const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace, isoWater, coatOf(shown, index), extraOf(shown, state.upgrades[tile.owner])) : { ground: '', sprite: '' };
     const bridge = wet && tile?.type === 'road' && !waiting ? BRIDGE_ISO[turn % 2] : null;
     const lamp = tile?.type === 'road' && !waiting && !wet && (row + col) % 4 === 0 ? lampIso(isoLinks) : '';
@@ -1762,7 +1771,7 @@ function renderTile(element, index) {
   } else {
     if (wet) classes.push('water');
     sprites[index] = '';
-    const ground = wet ? waterPicture(index) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index, quiet) : meadow(index, quiet);
+    const ground = wet ? waterPicture(index, shaded) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index, quiet) : meadow(index, quiet);
     const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face, '', coatOf(shown, index), extraOf(shown, state.upgrades[tile.owner]))) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = showGhost
@@ -1861,7 +1870,7 @@ const MINIMAP = {
   spring: { grass: '#a8d078', trees: '#6cb857', flowers: '#f0a5bb', park: '#c9e8a2', water: '#4f9fc6', road: '#f3efe4' },
   summer: { grass: '#9dc27a', trees: '#58a64c', flowers: '#f0a5bb', park: '#bce08e', water: '#4f9fc6', road: '#f3efe4' },
   autumn: { grass: '#cdb667', trees: '#d97b35', flowers: '#e9a09a', park: '#dcd08a', water: '#4b95b8', road: '#f7f2e6' },
-  winter: { grass: '#e6edf0', trees: '#93b0b4', flowers: '#c3d3da', park: '#d3e2e6', water: '#7fb9d6', road: '#a3a8ae' },
+  winter: { grass: '#e6edf0', trees: '#c3d2d6', flowers: '#d6e1e6', park: '#d3e2e6', water: '#4ba0cf', road: '#747a83' },
 };
 let minimapBase = null;
 let minimapKey = [];
@@ -1920,14 +1929,11 @@ function renderMinimap() {
     const vy = ((frame.scrollTop - wrap.offsetTop) / wrap.offsetHeight) * canvas.height;
     const vw = (frame.clientWidth / wrap.offsetWidth) * canvas.width;
     const vh = (frame.clientHeight / wrap.offsetHeight) * canvas.height;
-    ctx.strokeStyle = '#fffdf6';
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(
-      Math.max(1, vx),
-      Math.max(1, vy),
-      Math.min(canvas.width - 2, vw),
-      Math.min(canvas.height - 2, vh),
-    );
+    for (const [color, width] of [['rgb(53 42 30 / .7)', 3], ['#fffdf6', 1.4]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.strokeRect(Math.max(1, vx), Math.max(1, vy), Math.min(canvas.width - 2, vw), Math.min(canvas.height - 2, vh));
+    }
   }
 }
 
