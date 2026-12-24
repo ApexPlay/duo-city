@@ -48,6 +48,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
   demolishes them for $40. That works without a road, doesn't use up a build, and can't be undone. About 1 in 4 has
   copper ($10), silver ($20), or gold ($30) inside. Every patch can be reached without demolishing.
 - A demand meter shows whether your town wants more homes, shops, or factories. It counts what is still being built.
+- The view starts close up on your town. With a building picked, the spots it fits are bright. Point at one (on a phone, press and hold it) to see what it costs and gives. The demand meter also says in words what your town wants.
 - Points are 10 for each person and 5 for each person with a job.
 - Trees and flowers grow around the map. They are just for show, and you can build right over them. A factory makes
   the ones touching it (corners too) wither from the day it is placed: over a year they turn black and fade away.
