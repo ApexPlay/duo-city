@@ -9,6 +9,8 @@ import {
   ISO, bridgeDeck, bridgeIso, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
+import { buildPreview, demandAdvice, homeSpot } from './help.js';
+import { createHold } from './hold.js';
 import { growthChart } from './chart.js';
 import { createPeople } from './people.js';
 import { SPEEDS, SPEED_KEY, parseSpeed } from './speed.js';
@@ -64,6 +66,7 @@ let view = 'iso';
 let turn = 0; // Quarter turns the 2.5D camera has moved. Only the drawing turns, never the game (see rotate.js).
 let focused = 0;
 let hovered = null;
+let peeked = null; // The spot a press and hold is previewing on a touch screen.
 let fresh = []; // Tiles that just changed, which pop into view.
 let bounced = [];
 let carsKey = '';
@@ -135,7 +138,7 @@ const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   const tile = document.createElement('button');
   tile.type = 'button';
   tile.addEventListener('click', () => {
-    if (justDragged) return;
+    if (hold.swallowClick() || justDragged) return;
     build(index);
   });
   tile.addEventListener('focus', () => {
@@ -144,7 +147,10 @@ const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   });
   tile.addEventListener('pointerenter', () => setHovered(index));
   tile.addEventListener('pointerleave', () => {
-    if (hovered === index) setHovered(null);
+    if (hovered === index && peeked !== index) setHovered(null);
+  });
+  tile.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch') hold.down(index, event.clientX, event.clientY);
   });
   $('map').append(tile);
   return tile;
@@ -164,7 +170,35 @@ tiles.forEach((tile, index) => {
   tile.tileIndex = index;
   seen.observe(tile);
 });
-$('map').addEventListener('pointerleave', () => setHovered(null));
+$('map').addEventListener('pointerleave', () => {
+  if (peeked === null) setHovered(null);
+});
+
+// Touch screens: press and hold a bright spot to see what it would give. A tap still builds at once.
+const hold = createHold({
+  onHold(index) {
+    if (!state || !buildPreview(state, tool, index)) return false;
+    peeked = index;
+    setHovered(index);
+    renderTile(tiles[index], index);
+    updateRangeHighlight();
+    updateMapTip();
+    return true;
+  },
+});
+function clearPeek() {
+  if (peeked === null) return;
+  const index = peeked;
+  peeked = null;
+  if (hovered === index) setHovered(null);
+}
+$('map-frame').addEventListener('pointerdown', clearPeek, true);
+$('map-frame').addEventListener('pointermove', (event) => hold.move(event.clientX, event.clientY));
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, hold.cancel);
+$('map-frame').addEventListener('scroll', hold.cancel, { passive: true });
+$('map').addEventListener('contextmenu', (event) => {
+  if (hold.active() || peeked !== null) event.preventDefault();
+});
 // Inside the map, so that buildings in front can cover people in 2.5D.
 const peopleLayer = document.createElement('div');
 peopleLayer.className = 'people-layer';
@@ -258,6 +292,7 @@ function start(mode) {
   tool = 'house';
   activeTab = 'town';
   hovered = null;
+  peeked = null;
   selectedHouse = null;
   fresh = [];
   bounced = [];
@@ -276,13 +311,14 @@ function start(mode) {
   $('upgrade-btn').hidden = true;
   $('pops').innerHTML = '';
   message = 'Pick a building, then tap a bright spot beside the road.';
+  if (window.matchMedia('(pointer: coarse)').matches) message = 'Tap a bright spot to build. Hold it to see what it gives.';
   $('menu').hidden = true;
   $('game').hidden = false;
   syncBreeze();
   moveFocus((ROWS / 2 - 1) * COLS + Math.max(0, RIVER_COL - 1));
   render();
-  setTilePx(window.innerWidth < 720 ? 40 : 52, false);
-  requestAnimationFrame(centerOnBridge);
+  setTilePx(window.innerWidth < 720 ? 52 : 68, false);
+  requestAnimationFrame(centerOnHome);
 }
 
 function showMenu() {
@@ -309,6 +345,7 @@ function helpFor(id) {
 }
 
 function pickTool(id) {
+  clearPeek();
   tool = id;
   activeTab = TAB_OF[id] ?? activeTab;
   message = helpFor(id);
@@ -342,22 +379,28 @@ function setHovered(index) {
   updateMapTip();
 }
 
-// One small tooltip, shared by all tiles, that names a resource patch and what fits on it.
+// One small tooltip, shared by all tiles: what building here would give, or what a resource patch is for.
 function updateMapTip() {
   const tip = $('map-tip');
+  const preview = state && hovered != null && !state.over ? buildPreview(state, tool, hovered) : null;
   const kind = state && hovered != null && !state.tiles[hovered] && !state.mountains[hovered] ? state.land[hovered] : null;
-  if (!kind) {
+  if (!preview && !kind) {
     tip.hidden = true;
     return;
   }
-  tip.textContent = landTip(kind);
+  const text = preview ? [preview.title, ...preview.lines].join('\n') : landTip(kind);
+  if (tip.textContent !== text) tip.textContent = text;
+  tip.classList.toggle('preview', Boolean(preview));
   tip.hidden = false;
+  // Placed by what is on screen: under the spot, so the building preview stays clear, unless the panel is there.
   const wrap = tip.parentElement.getBoundingClientRect();
   const box = tiles[hovered].getBoundingClientRect();
-  const x = Math.min(Math.max(box.left + box.width / 2 - wrap.left, tip.offsetWidth / 2 + 4), wrap.width - tip.offsetWidth / 2 - 4);
-  const above = box.top - wrap.top > tip.offsetHeight + 12;
-  tip.style.left = `${x}px`;
-  tip.style.top = `${above ? box.top - wrap.top - tip.offsetHeight - 6 : box.bottom - wrap.top + 6}px`;
+  const half = tip.offsetWidth / 2 + 4;
+  const x = Math.min(Math.max(box.left + box.width / 2, half), window.innerWidth - half);
+  const floor = document.querySelector('.game > .panel').getBoundingClientRect().top;
+  const below = box.bottom + 6 + tip.offsetHeight < floor;
+  tip.style.left = `${x - wrap.left}px`;
+  tip.style.top = `${(below ? box.bottom + 6 : box.top - box.height - tip.offsetHeight - 6) - wrap.top}px`;
 }
 
 // The tiles that show a range highlight or a badge now, so clearing them does not touch all 4096 tiles.
@@ -678,7 +721,10 @@ function nextMonth() {
     if (state.mode === 'solo' || state.current === 0) {
       scoreHistory.forEach((arr, i) => arr.push(stats(state, i).score));
     }
-    if (state.mode === 'duo') showTurnBanner(state.current);
+    if (state.mode === 'duo') {
+      showTurnBanner(state.current);
+      requestAnimationFrame(centerOnHome);
+    }
     playTurn();
   }
   render();
@@ -967,6 +1013,7 @@ function render() {
   renderBoats();
   renderWeather();
   updateRangeHighlight();
+  updateMapTip();
   updateUpgradeBtn();
   renderMinimap();
   checkNews();
@@ -1163,14 +1210,17 @@ function renderDemand() {
     { label: 'Factories', value: factories, cls: 'd-factories' },
   ];
   const refocus = $('demand').contains(document.activeElement) && document.activeElement.classList.contains('demand-help');
-  $('demand').innerHTML = bars.map(({ label, value, cls }) => `
+  const locked = ['shops', 'factories'].filter((kind) => lockedReason(state, kind === 'shops' ? 'shop' : 'factory'));
+  const advice = state.over ? '' : demandAdvice({ homes, shops, factories }, locked);
+  if ($('demand-pill').textContent !== advice) $('demand-pill').textContent = advice;
+  $('demand').innerHTML = `<p class="demand-advice">${advice}</p>` + bars.map(({ label, value, cls }) => `
     <div class="demand-item" title="${label} demand: ${value}%. ${DEMAND_NOTES[demandMood(value)]}">
       <span class="demand-label">${label}</span>
       <span class="demand-track" aria-hidden="true"><i class="demand-mark" style="left:50%"></i><i class="demand-mark" style="left:85%"></i><i class="demand-fill ${cls}" style="width:${value}%"></i></span>
     </div>`).join('') + `
     <button type="button" class="demand-help" title="What do the bars mean?" aria-label="What do the bars mean?" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">?</button>
     <p id="demand-legend" class="demand-legend" ${demandHelpOpen ? '' : 'hidden'}>${DEMAND_HELP}</p>`;
-  $('demand').setAttribute('aria-label', `City demand: Homes ${homes}%, Shops ${shops}%, Factories ${factories}%`);
+  $('demand').setAttribute('aria-label', `City demand: ${advice}. Homes ${homes}%, Shops ${shops}%, Factories ${factories}%`);
   if (refocus) $('demand').querySelector('.demand-help').focus();
   // The folded phone panel keeps three tiny bars, so demand is never out of sight.
   $('mini-demand').innerHTML = bars.map(({ label, value, cls }) => `<span><i><i class="${cls}" style="height:${value}%"></i></i>${label[0]}</span>`).join('');
@@ -1196,6 +1246,7 @@ if ('ResizeObserver' in window) {
     $('players').style.setProperty('--hud-top', `${top}px`);
     $('minimap-card').style.setProperty('--hud-top', `${top + $('players').offsetHeight + 6}px`);
     $('news').style.setProperty('--hud-bottom', `${panel.offsetHeight}px`);
+    $('demand-pill').style.setProperty('--hud-bottom', `${panel.offsetHeight}px`);
   });
   [bar, panel, $('players')].forEach((element) => measure.observe(element, { box: 'border-box' }));
 }
@@ -1393,6 +1444,7 @@ function renderTile(element, index) {
     if (col > 0 && state.tiles[index - 1]?.type === 'park') classes.push('park-link-left');
   }
   if (index === selectedHouse) classes.push('selected');
+  if (index === peeked) classes.push('peek');
   if (fresh.includes(index)) classes.push('just-built');
   if (bounced.includes(index)) classes.push('neighbor-bounce');
 
@@ -1661,18 +1713,30 @@ function fitMap() {
   centerOnBridge();
 }
 
-function centerOnBridge() {
+// Scrolls so the point (x along the columns, y along the rows, in tiles) is at (dx, dy) on the frame.
+function centerOn(x, y, dx = $('map-frame').clientWidth / 2, dy = $('map-frame').clientHeight / 2) {
   const frame = $('map-frame');
   const wrap = frame.querySelector('.map-wrap');
-  const bridge = project(RIVER_COL + 0.5, Math.floor(ROWS / 2) + 0.5);
+  const point = project(x, y);
   const [fx, fy] = view === 'iso'
-    ? [bridge.x / ISO.viewW, bridge.y / ISO.viewH]
-    : [(RIVER_COL + 0.5) / COLS, (Math.floor(ROWS / 2) + 0.5) / ROWS];
-  const bx = wrap.offsetLeft + fx * wrap.offsetWidth;
-  const by = wrap.offsetTop + fy * wrap.offsetHeight;
-  frame.scrollLeft = Math.max(0, bx - frame.clientWidth / 2);
-  frame.scrollTop = Math.max(0, by - frame.clientHeight / 2);
+    ? [point.x / ISO.viewW, point.y / ISO.viewH]
+    : [x / COLS, y / ROWS];
+  frame.scrollLeft = Math.max(0, wrap.offsetLeft + fx * wrap.offsetWidth - dx);
+  frame.scrollTop = Math.max(0, wrap.offsetTop + fy * wrap.offsetHeight - dy);
   renderMinimap();
+}
+
+function centerOnBridge() {
+  centerOn(RIVER_COL + 0.5, Math.floor(ROWS / 2) + 0.5);
+}
+
+// The current city in the middle of the part of the map the cards and the panel leave free.
+function centerOnHome() {
+  const frame = $('map-frame').getBoundingClientRect();
+  const top = Math.max(frame.top, document.querySelector('.game > .bar').getBoundingClientRect().bottom);
+  const bottom = Math.min(frame.bottom, window.innerHeight, document.querySelector('.game > .panel').getBoundingClientRect().top);
+  const { col, row } = homeSpot(state, state.current);
+  centerOn(col + 0.5, row + 0.5, frame.width / 2, (top + bottom) / 2 - frame.top);
 }
 
 (() => {

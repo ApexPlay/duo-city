@@ -73,6 +73,7 @@ There is nothing to install. Node 22 or newer is enough.
 - `src/game.js` holds all rules and numbers, as pure functions. No DOM, timers, or randomness.
 - `src/main.js` draws the state and turns input into moves. It holds no rules.
 - `src/hud.js` holds the short texts of the phone HUD (demand hint, small clock), as pure functions. The phone layout itself is the last section of `styles.css`.
+- `src/help.js` holds the starting view spot, the build preview and the demand sentence, as pure functions; `src/hold.js` is press and hold on touch screens. Their styles are in `help.css`.
 - `src/streets.js` works out who works where and how they walk there, as pure functions.
 - `src/people.js` moves and draws the people on the sidewalks. They never change the rules.
 - `src/art.js` holds the tile pictures, as inline SVG: buildings, terrain, trees, mountains and small props.
