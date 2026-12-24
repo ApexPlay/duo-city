@@ -2,8 +2,8 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST,
-  act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, statusTip, unlockLevel, landTip, nextFactorySupplied,
+  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST, usesBuild,
+  act, advanceMonth, buyUpgrade, finishGame, keepPlaying, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, statusTip, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
   ISO, bridgeDeck, bridgeIso, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
@@ -11,7 +11,8 @@ import {
 import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
 import { buildPreview, demandAdvice, homeSpot } from './help.js';
 import { createHold } from './hold.js';
-import { growthChart } from './chart.js';
+import { addScore, chartSeries, growthChart, newScoreLog } from './chart.js';
+import { pack, unpack } from './save.js';
 import { createPeople } from './people.js';
 import { SPEEDS, SPEED_KEY, parseSpeed } from './speed.js';
 import { rotateCell, rotateLinks, rotatePoint, unrotateCell, unrotateDir, unrotatePoint } from './rotate.js';
@@ -22,6 +23,10 @@ const $ = (id) => document.getElementById(id);
 const CITY_NAMES = ['Blue City', 'Red City'];
 const TICK_MS = 250;
 const MONTH_MS = SECONDS_PER_MONTH * 1000;
+const SAVE_KEY = 'metrocity-save';
+// Roads are free of the build limit, so Undo needs a limit of its own to keep a month quick to work out.
+const UNDO_STEPS = 30;
+const LENGTH_KEY = 'metrocity-length';
 // Upgraded buildings have no button of their own: the Level Up tool makes them.
 const TOOLS = [...Object.keys(BUILDINGS).filter((id) => !BUILDINGS[id].from), 'clear', 'levelup'];
 const EXTRA_KEYS = { u: 'levelup', Backspace: 'clear' }; // Level Up and Clear also keep their own keys.
@@ -59,7 +64,7 @@ const SEASONS = [
 
 let state = null;
 let history = [];
-let dug = false; // A mountain was demolished in this game.
+let endless = false; // The start screen choice: a game with no last year.
 let tool = 'house';
 let activeTab = 'town';
 let view = 'iso';
@@ -80,7 +85,7 @@ let held = true; // A new game waits for the first building (or Pause/Resume) be
 let speed = 1; // Game speed (1x, 2x, 3x), kept in localStorage. Both players share the one screen, so nothing is sent anywhere.
 let monthMs = 0; // How much of the current month has gone by.
 let lastTick = 0;
-let scoreHistory = [];
+let scoreLog = null;
 let seenMilestones = new Set();
 let newsTimer = null;
 let turnTimer = null;
@@ -281,14 +286,20 @@ const mapButtons = MAP_SEEDS.map((m) => {
   return button;
 });
 
-function start(mode) {
+function start(mode, noEnd = endless) {
   const seed = selectedSeed ?? Math.floor(Math.random() * 2 ** 32);
-  state = newGame(mode, seed);
-  monthMs = 0;
-  paused = false;
-  held = true;
+  const game = newGame(mode, seed, { endless: noEnd });
+  open({ state: game, monthMs: 0, scores: newScoreLog(game.money.length), seen: [], eventYear: null });
+}
+
+// Puts a new or a saved game on the screen.
+function open(game, saved = false) {
+  state = game.state;
+  monthMs = Math.min(game.monthMs, MONTH_MS - 1);
+  // A saved city waits for Resume, so nothing happens before the player has had a look.
+  paused = saved && !state.over;
+  held = !saved;
   history = [];
-  dug = false;
   tool = 'house';
   activeTab = 'town';
   hovered = null;
@@ -301,9 +312,9 @@ function start(mode) {
   people.clear();
   boatsKey = '';
   weatherSeason = '';
-  lastEventYear = null;
-  scoreHistory = state.money.map(() => [0]);
-  seenMilestones = new Set();
+  lastEventYear = game.eventYear;
+  scoreLog = game.scores;
+  seenMilestones = new Set(game.seen);
   clearTimeout(newsTimer);
   clearTimeout(turnTimer);
   $('news').hidden = true;
@@ -312,6 +323,7 @@ function start(mode) {
   $('pops').innerHTML = '';
   message = 'Pick a building, then tap a bright spot beside the road.';
   if (window.matchMedia('(pointer: coarse)').matches) message = 'Tap a bright spot to build. Hold it to see what it gives.';
+  if (saved) message = state.over ? 'Here is your finished city.' : 'Welcome back! Press Resume when you are ready.';
   $('menu').hidden = true;
   $('game').hidden = false;
   syncBreeze();
@@ -321,11 +333,75 @@ function start(mode) {
   requestAnimationFrame(centerOnHome);
 }
 
+function readSave() {
+  try { return localStorage.getItem(SAVE_KEY); } catch { return null; }
+}
+
+// Keeps this city on the device. A city nothing has happened to yet is not worth replacing an older one for.
+function save() {
+  if (!state || $('game').hidden) return;
+  if (held && !history.length && state.year === START_YEAR && state.month === 0 && state.current === 0) return;
+  try {
+    localStorage.setItem(SAVE_KEY, pack({ state, monthMs, scores: scoreLog, seen: [...seenMilestones], eventYear: lastEventYear }));
+  } catch { /* storage may be blocked or full */ }
+}
+
+function continueGame() {
+  const game = unpack(readSave());
+  if (!game) {
+    showMenu();
+    return;
+  }
+  open(game, true);
+  if (state.over) showResult();
+}
+
+// Play from the start screen: asks first if a saved city would be replaced.
+function newFromMenu(mode) {
+  if (!unpack(readSave())) {
+    start(mode);
+    return;
+  }
+  ask({
+    title: 'Start a new game?',
+    body: '<p>Your saved city will be replaced.</p>',
+    ok: 'New game',
+    cancel: 'Keep my city',
+    onOk: () => {
+      try { localStorage.removeItem(SAVE_KEY); } catch { /* storage may be blocked */ }
+      start(mode);
+    },
+  });
+}
+
+function setLength(noEnd, remember = true) {
+  endless = noEnd;
+  if (remember) { try { localStorage.setItem(LENGTH_KEY, noEnd ? 'endless' : 'timed'); } catch { /* storage may be blocked */ } }
+  document.querySelectorAll('#length [data-length]').forEach((button) => {
+    button.setAttribute('aria-pressed', String((button.dataset.length === 'endless') === noEnd));
+  });
+  $('goal-step').innerHTML = noEnd
+    ? '<strong>Grow your town</strong> for as long as you like.'
+    : `<strong>Grow your town</strong> for ${MODES.solo.years} years and earn up to ${STAR_GOALS.length} stars.`;
+  $('duo-note').textContent = noEnd
+    ? 'Take turns on this screen. Finish when you like, and the bigger city wins.'
+    : `Take turns on this screen. The bigger city after ${MODES.duo.years} years wins.`;
+}
+
 function showMenu() {
   $('game').hidden = true;
   $('menu').hidden = false;
   syncBreeze();
-  $('play').focus({ preventScroll: true });
+  const text = readSave();
+  const game = text && unpack(text);
+  $('continue').hidden = !game;
+  $('save-note').hidden = !text || Boolean(game);
+  if (game) {
+    const year = game.state.year - START_YEAR + 1;
+    $('continue-note').textContent = game.state.over ? 'Your finished city'
+      : game.state.endless ? `Year ${year}, keep going` : `Year ${year} of ${MODES[game.state.mode].years}`;
+  }
+  $(game ? 'continue' : 'play').focus({ preventScroll: true });
 }
 
 function nameOf(type) {
@@ -456,9 +532,8 @@ function build(index) {
     // No going back past a demolished mountain, or players could peek inside for free.
     if (demolished) {
       history = [];
-      dug = true;
     } else {
-      history.push(state);
+      history = [...history, state].slice(-UNDO_STEPS);
     }
     state = move.state;
     held = false;
@@ -475,6 +550,7 @@ function build(index) {
         ? `${tile.from ? 'Leveling up to' : 'Building'} ${withArticle(nameOf(tile.type))}. It will be ready in ${readyMonth(tile)}.`
         : `Done${describeChange(before, after)}.`;
     }
+    if (!demolished && usesBuild(tool) && !state.buildsLeft) message += ' No builds left, but you can still lay roads.';
     if (tool === 'factory' && harmsGreenery(earlier, index)) message += ' Parks, trees and flowers next to it will slowly wither.';
     if (tool === 'park' && tile.withers !== undefined) message += ' The factory next to it will make it wither.';
     playBuild(tool);
@@ -714,12 +790,12 @@ function nextMonth() {
   if (opened) message += ` ${opened}`;
   idleMessage = message; // Replaced by a tip a month later, if nothing else has been said.
   if (state.over) {
-    message = 'That was the last year. Everything is finished!';
-    scoreHistory.forEach((arr, i) => arr.push(stats(state, i).score));
+    message = state.endless ? 'The game is finished!' : 'That was the last year. Everything is finished!';
+    scoreLog = addScore(scoreLog, result(state).scores);
     playWin();
   } else {
     if (state.mode === 'solo' || state.current === 0) {
-      scoreHistory.forEach((arr, i) => arr.push(stats(state, i).score));
+      scoreLog = addScore(scoreLog, result(state).scores);
     }
     if (state.mode === 'duo') {
       showTurnBanner(state.current);
@@ -728,7 +804,39 @@ function nextMonth() {
     playTurn();
   }
   render();
+  save();
   if (state.over) showResult();
+}
+
+function carryOn() {
+  if (!state?.over) return;
+  state = keepPlaying(state);
+  history = [];
+  monthMs = 0;
+  paused = false;
+  held = false;
+  message = state.mode === 'solo'
+    ? 'On you go! Your stars are yours to keep.'
+    : `On you go! ${state.record.winner === null ? 'The first game was a tie.' : `${CITY_NAMES[state.record.winner]} keeps its win.`} ${CITY_NAMES[0]} starts.`;
+  idleMessage = message;
+  render();
+  save();
+}
+
+function askToFinish() {
+  ask({
+    title: 'Finish this game?',
+    body: `<p>${state.current === 0 ? 'Each city gets one more turn' : `${CITY_NAMES[1]} finishes this turn`}, then the bigger city wins.</p>`,
+    ok: 'Finish game',
+    cancel: 'Not yet',
+    onOk: () => {
+      state = finishGame(state);
+      history = history.map(finishGame); // Undo does not take this back.
+      message = `The game ends after ${CITY_NAMES[1]}'s turn.`;
+      render();
+      save();
+    },
+  });
 }
 
 function finishTurn() {
@@ -783,7 +891,7 @@ function describeOpenings(before) {
 
 function showResult() {
   const { scores, stars, winner } = result(state);
-  const chart = growthChart(scoreHistory, CITY_NAMES, state.mode);
+  const chart = growthChart(chartSeries(scoreLog, scores), CITY_NAMES, state.mode);
   let title;
   let body;
   if (state.mode === 'solo') {
@@ -797,10 +905,14 @@ function showResult() {
     title = winner === null ? 'It is a tie!' : `${CITY_NAMES[winner]} wins!`;
     body = `<p>${CITY_NAMES.map((name, i) => `${name}: ${scores[i]} points`).join('<br>')}</p>${chart}`;
   }
-  ask({ title, body, ok: 'Play again', cancel: 'Look at the map', onOk: () => start(state.mode) });
+  ask({
+    title, body, ok: 'Play again', cancel: 'Look at the map', onOk: () => start(state.mode, state.endless),
+    extra: 'Keep playing', onExtra: carryOn,
+  });
 }
 
-function ask({ title, body, ok, cancel, onOk }) {
+// extra: a third choice, if there is one.
+function ask({ title, body, ok, cancel, onOk, extra, onExtra }) {
   $('dialog-title').textContent = title;
   $('dialog-body').innerHTML = body;
   $('dialog-ok').textContent = ok;
@@ -809,21 +921,19 @@ function ask({ title, body, ok, cancel, onOk }) {
     $('dialog').close();
     onOk();
   };
+  $('dialog-extra').hidden = !extra;
+  $('dialog-extra').textContent = extra ?? '';
+  $('dialog-extra').onclick = () => {
+    $('dialog').close();
+    onExtra?.();
+  };
   $('dialog').showModal();
 }
 
+// Back to the start screen. The city is saved, and Play asks before replacing it.
 function quit() {
-  if (state.over || (state.year === START_YEAR && state.current === 0 && !history.length && !dug)) {
-    showMenu();
-    return;
-  }
-  ask({
-    title: 'Start a new game?',
-    body: '<p>This city will be gone.</p>',
-    ok: 'New game',
-    cancel: 'Keep playing',
-    onOk: showMenu,
-  });
+  save();
+  showMenu();
 }
 
 // Only one tile is in the tab order; arrow keys move between tiles.
@@ -1050,9 +1160,12 @@ function render() {
   renderUpgrades();
   $('undo').disabled = !history.length;
   const endBtn = $('end-turn');
-  endBtn.textContent = state.mode === 'duo' ? 'End turn' : 'End year';
-  endBtn.disabled = state.over;
-  const canStillBuild = state.buildsLeft > 0 && TOOLS.some((id) => id !== 'clear' && !lockedReason(state, id) && canAfford(state, id));
+  // Once the game is over, this button carries it on.
+  endBtn.textContent = state.over ? 'Keep playing' : state.mode === 'duo' ? 'End turn' : 'End year';
+  $('finish-game').hidden = !(state.endless && state.mode === 'duo' && !state.over);
+  $('finish-game').disabled = Boolean(state.finishing);
+  $('finish-game').textContent = state.finishing ? 'Last turns' : 'Finish game';
+  const canStillBuild = state.buildsLeft > 0 && TOOLS.some((id) => id !== 'clear' && usesBuild(id) && !lockedReason(state, id) && canAfford(state, id));
   const doneBuilding = !state.over && !canStillBuild;
   endBtn.classList.toggle('not-ready', !state.over && canStillBuild);
   endBtn.classList.toggle('ready-pulse', doneBuilding);
@@ -1066,6 +1179,7 @@ function render() {
     dots.setAttribute('role', 'img');
     endBtn.append(dots);
   }
+  dots.hidden = state.over;
   dots.setAttribute('aria-label', `${state.buildsLeft} of ${BUILDS_PER_TURN} builds left`);
   dots.innerHTML = Array.from({ length: BUILDS_PER_TURN }, (_, i) => `<i class="pip${!state.over && i < state.buildsLeft ? ' full' : ''}"></i>`).join('');
   renderClock();
@@ -1257,11 +1371,12 @@ function renderClock() {
   if (season.id !== breezeSeason) syncBreeze();
   $('season').textContent = season.label;
   $('date').textContent = `${MONTHS[state.month]} ${state.year}`;
-  $('year').textContent = `Year ${state.year - START_YEAR + 1} of ${MODES[state.mode].years}`;
+  const year = state.year - START_YEAR + 1;
+  $('year').textContent = state.endless ? `Year ${year}` : `Year ${year} of ${MODES[state.mode].years}`;
 
   const seconds = Math.ceil((monthsLeft(state) * MONTH_MS - monthMs) / 1000 / speed);
   const next = state.mode === 'duo' && state.current === 0 ? `${CITY_NAMES[1]}'s turn` : 'New year';
-  $('countdown').textContent = state.over ? 'All years are done' : paused ? 'Paused' : `${next} in ${seconds}s`;
+  $('countdown').textContent = state.over ? (state.endless ? 'Game finished' : 'All years are done') : paused ? 'Paused' : `${next} in ${seconds}s`;
   $('short-clock').textContent = shortClock({ over: state.over, paused, held, seconds });
   $('clock-hint').hidden = !(held && !paused && !state.over);
   $('clock-hint').textContent = 'Timer starts when you build your first building.';
@@ -1290,6 +1405,9 @@ function tipFor(id, text, html) {
 
 function renderPlayers() {
   const focused = document.activeElement?.dataset?.tip;
+  // With no last year, the cards say who is ahead.
+  const points = state.money.map((_, player) => stats(state, player).score);
+  const leader = state.endless && state.mode === 'duo' && points[0] !== points[1] ? Number(points[1] > points[0]) : null;
   $('players').innerHTML = state.money.map((money, player) => {
     const { people, jobs, income, score } = stats(state, player);
     const parts = incomeBreakdown(state, player);
@@ -1304,7 +1422,8 @@ function renderPlayers() {
       : '';
     const active = player === state.current && !state.over;
     const name = state.mode === 'duo' ? CITY_NAMES[player] : 'Your city';
-    const starsEarned = STAR_GOALS.filter((g) => score >= g).length;
+    // Stars won by the last year of a timed game are never lost.
+    const starsEarned = Math.max(state.record?.stars ?? 0, STAR_GOALS.filter((g) => score >= g).length);
     const crown = starsEarned ? `<span class="crown" aria-label="${starsEarned} stars">${'★'.repeat(starsEarned)}</span>` : '';
     const tag = active ? (state.mode === 'duo' ? 'Your turn' : 'Building') : state.over ? 'Finished' : 'Waiting';
     const pips = active
@@ -1324,7 +1443,7 @@ function renderPlayers() {
         <div class="player-head">
           <div class="city-title">
             <h2><span class="city-swatch" aria-hidden="true"></span>${name}${crown}</h2>
-            <small class="city-level" role="img" aria-label="City level ${cityLevel(state, player)}">Level ${cityLevel(state, player)}</small>
+            <small class="city-level" role="img" aria-label="City level ${cityLevel(state, player)}">Level ${cityLevel(state, player)}</small>${leader === player ? '<small class="city-level leads">Leads</small>' : ''}
           </div>
           <span class="status-tag">${tag}</span>
         </div>${more}
@@ -1820,14 +1939,29 @@ function centerOnHome() {
 // Flip to true to show the 2 player button on the home screen again. The 2 player rules stay in the game either way.
 const SHOW_TWO_PLAYER = false;
 $('mode-duo').hidden = !SHOW_TWO_PLAYER;
-$('play').focus({ preventScroll: true });
+{
+  let saved = null;
+  try { saved = localStorage.getItem(LENGTH_KEY); } catch { /* storage may be blocked */ }
+  setLength(saved === 'endless', false);
+}
+$('length').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-length]');
+  if (button) setLength(button.dataset.length === 'endless');
+});
+$('continue').addEventListener('click', continueGame);
+$('finish-game').addEventListener('click', askToFinish);
+showMenu();
+// The city is saved when the page is put away or closed, and at the end of every turn.
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+window.addEventListener('pagehide', save);
 // Enter starts a game from anywhere on the home screen, unless a button or summary has focus and uses Enter itself.
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Enter' || $('menu').hidden || event.target.closest?.('button, summary, a')) return;
-  start('solo');
+  if (event.key !== 'Enter' || $('menu').hidden || $('dialog').open || event.target.closest?.('button, summary, a')) return;
+  event.preventDefault(); // Or the same key press would answer the question it opens.
+  newFromMenu('solo');
 });
 document.querySelectorAll('[data-mode]').forEach((button) => {
-  button.addEventListener('click', () => start(button.dataset.mode));
+  button.addEventListener('click', () => newFromMenu(button.dataset.mode));
 });
 $('map').addEventListener('keydown', onMapKey);
 $('cars').addEventListener('animationiteration', onTripEnd);
@@ -1849,7 +1983,7 @@ $('pause').addEventListener('click', togglePause);
     $('speed').querySelector(`[data-speed="${speed}"]`).focus();
   });
 }
-$('end-turn').addEventListener('click', finishTurn);
+$('end-turn').addEventListener('click', () => (state.over ? carryOn() : finishTurn()));
 $('map-toggle').addEventListener('click', toggleMinimap);
 $('minimap-card').hidden = !minimapOpen;
 $('map-toggle').setAttribute('aria-pressed', String(minimapOpen));

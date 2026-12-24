@@ -7,6 +7,8 @@ import { BUILDINGS, COLS, ROWS, isWater, residents, wither, working } from './ga
 export const SIGHTS = ['park', 'windmill', 'megaturbine', 'waterwheel', 'hydroplant'];
 // A sight is nearby if stopping there makes the walk home at most this many tiles longer.
 export const MAX_DETOUR = 6;
+// The most walks worked out at once.
+export const MAX_WALKS = 150;
 
 const SIDES = [0, 1, 2, 3]; // Up, right, down, left. Corner n is where side n starts, clockwise.
 const SIDEWALK = 0.28; // From the middle of the road to the middle of the sidewalk, in tiles.
@@ -224,7 +226,10 @@ function nearest(state, work, homes, jobs) {
 // first, as in the rules, and go to whoever lives closest. `nth` counts people with the same walk.
 export function commutes(state) {
   const found = [];
+  // The walks are just for show, so a huge city only works out this many, shared fairly.
+  const share = Math.floor(MAX_WALKS / state.money.length);
   state.money.forEach((_, player) => {
+    let left = share;
     const mine = state.tiles.map((_, index) => index)
       .filter((index) => state.tiles[index]?.owner === player && working(state, state.tiles[index]));
     const building = (index) => BUILDINGS[working(state, state.tiles[index])];
@@ -232,13 +237,15 @@ export function commutes(state) {
     const places = mine.filter((index) => building(index).jobs)
       .sort((a, b) => building(b).pay - building(a).pay);
     for (const work of places) {
-      let jobs = building(work).jobs;
+      if (!left) break;
+      let jobs = Math.min(building(work).jobs, left);
       const near = nearest(state, work, homes.filter(({ free }) => free > 0), jobs);
       for (const { home } of near) {
         const hired = Math.min(jobs, home.free);
         for (let nth = 0; nth < hired; nth++) found.push({ home: home.index, work, nth });
         home.free -= hired;
         jobs -= hired;
+        left -= hired;
       }
     }
   });
