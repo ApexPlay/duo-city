@@ -6,7 +6,7 @@ import {
   act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, statusTip, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
-  ISO, bridgeDeck, bridgeIso, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
+  ISO, bridgeDeck, bridgeIso, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
 import { growthChart } from './chart.js';
@@ -94,6 +94,7 @@ const labelled = []; // The aria-label now on each tile.
 const skipped = new Uint8Array(COLS * ROWS); // Tiles left out of the last render because they were far off screen.
 // The art depends only on what it is given, so each picture is built once and reused.
 const pictures = new Map();
+const AROUND = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]; // The eight tiles around a tile.
 const BRIDGE_ISO = [bridgeIso(), bridgeIso([true, false, true, false])]; // The deck crosses the river, so it turns with the map.
 // Where a point of the game (x along the columns, y along the rows, in tiles) lands in the 2.5D picture, with the camera turned.
 const project = (x, y) => {
@@ -112,12 +113,14 @@ function beside(index, dir) {
   const col = (index % COLS) + DIRS[dir][1];
   return row < 0 || row >= ROWS || col < 0 || col >= COLS ? -1 : row * COLS + col;
 }
-function cached(kind, make, type, links, size, face = 'front') {
+// The coat of paint of a house, 0 to 3. It depends on the tile alone, so a house keeps its colours.
+const coatOf = (type, index) => (type === 'house' ? (Math.imul(index + 1, 0x9e3779b1) >>> 13) & 3 : 0);
+function cached(kind, make, type, links, size, face = 'front', river = '', coat = 0) {
   // Only roads draw differently for each set of links; a building depends on its facing alone.
-  const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}`;
+  const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}|${river}|${coat}`;
   let found = pictures.get(key);
   if (found === undefined) {
-    found = make(type, links, size, face);
+    found = make(type, links, size, face, river || undefined, coat);
     pictures.set(key, found);
   }
   return found;
@@ -872,10 +875,10 @@ function renderCars() {
       const span = Math.max(2, endC - startC);
       for (let i = 0; i < count; i++) {
         const rev = (i + row) % 2 === 1;
-        const laneR = row + (rev ? 0.36 : 0.64);
+        const laneR = row + (rev ? 0.39 : 0.61);
         const dur = (span / COLS) * (9 + i * 2.1);
         const delay = -(i * 2.6 + row * 0.9);
-        traffic.push({ row: row + (rev ? 0.36 : 0.64), from: rev ? endC : startC, to: rev ? startC : endC, seconds: dur });
+        traffic.push({ row: row + (rev ? 0.39 : 0.61), from: rev ? endC : startC, to: rev ? startC : endC, seconds: dur });
         cars.push(isoCar(`row-${row}-${c0}-${i}`, CAR_COLORS[(i + row) % CAR_COLORS.length], [rev ? endC : startC, laneR], [rev ? startC : endC, laneR], dur, delay));
       }
     });
@@ -884,9 +887,9 @@ function renderCars() {
       const endR = r1 === ROWS - 1 ? ROWS + 0.05 : r1 + 0.75;
       const span = Math.max(2, endR - startR);
       const rev = col % 2 === 1;
-      const laneC = col + (rev ? 0.38 : 0.62);
+      const laneC = col + (rev ? 0.39 : 0.61);
       const dur = (span / ROWS) * (9 + (col % 3) * 1.8);
-      traffic.push({ col: col + (rev ? 0.38 : 0.62), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
+      traffic.push({ col: col + (rev ? 0.39 : 0.61), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
       cars.push(isoCar(`col-${col}-${r0}`, CAR_COLORS[(col + 1) % CAR_COLORS.length], [laneC, rev ? endR : startR], [laneC, rev ? startR : endR], dur, -(col * 1.4)));
     });
   } else {
@@ -899,10 +902,10 @@ function renderCars() {
       const count = row === mainRow ? Math.max(6, Math.round(span / 5.5)) : Math.max(1, Math.round(span / 10));
       for (let i = 0; i < count; i++) {
         const rev = (i + row) % 2 === 1;
-        const laneY = ((row + (rev ? 0.38 : 0.62)) / ROWS) * 100;
+        const laneY = ((row + (rev ? 0.39 : 0.61)) / ROWS) * 100;
         const dur = span * (0.9 + (i % 3) * 0.14);
         const delay = -((i / count) * dur + row * 0.7);
-        traffic.push({ row: row + (rev ? 0.38 : 0.62), from: rev ? endC : startC, to: rev ? startC : endC, seconds: dur });
+        traffic.push({ row: row + (rev ? 0.39 : 0.61), from: rev ? endC : startC, to: rev ? startC : endC, seconds: dur });
         cars.push(
           `<span ${vehicleAttrs(`row-${row}-${c0}-${i}`, 'car-h', rev ? 'left' : 'right')} style="--car-color:${CAR_COLORS[(i + row) % CAR_COLORS.length]};--lane:${laneY}cqw;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-x ${dur.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`,
         );
@@ -915,9 +918,9 @@ function renderCars() {
       const ePct = `${(endR / ROWS) * 100}cqw`;
       const span = Math.max(2, endR - startR);
       const rev = col % 2 === 1;
-      const laneX = ((col + (rev ? 0.38 : 0.62)) / COLS) * 100;
+      const laneX = ((col + (rev ? 0.39 : 0.61)) / COLS) * 100;
       const dur = span * (0.95 + (col % 3) * 0.15);
-      traffic.push({ col: col + (rev ? 0.38 : 0.62), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
+      traffic.push({ col: col + (rev ? 0.39 : 0.61), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
       const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
       cars.push(
         `<span ${vehicleAttrs(`col-${col}-${r0}`, 'car-v', rev ? 'top' : 'bottom')} style="--car-color:${color};--lane:${laneX}cqw;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-y ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
@@ -1354,9 +1357,10 @@ function renderTile(element, index) {
     row < ROWS - 1 && isRoad(index + COLS),
     col > 0 && isRoad(index - 1),
   ], turn);
+  // Water wheels stand on the side where the river is.
+  const isoWater = isoRiver([false, col < COLS - 1 && isWater(index + 1), false, col > 0 && isWater(index - 1)], turn);
   const [showRow, showCol] = view === 'iso' ? rotateCell(row, col, turn, COLS) : [row, col];
-  // Tall scenery (mountains, trees) rises over the tiles behind it, so it shrinks when a road
-  // (or, for a mountain, a building) is there: nothing decorative covers a road.
+  // A mountain rises over the tiles behind it, so it shrinks when a road or building is there.
   // "Behind" is on screen, so these are picked in the turned map and looked up in the game.
   const behind = [[-1, 0], [0, -1], [-1, -1], [-1, 1], [1, -1]].map(([dr, dc]) => {
     const r = showRow + dr;
@@ -1365,8 +1369,9 @@ function renderTile(element, index) {
     const [gr, gc] = view === 'iso' ? unrotateCell(r, c, turn, COLS) : [r, c];
     return state.tiles[gr * COLS + gc];
   });
-  const roadBehind = behind.some((t) => t?.type === 'road');
   const builtBehind = behind.some(Boolean);
+  // Scenery next to anything built stays low and quiet, so the town stands out and no tree covers a road.
+  const quiet = !tile && AROUND.some(([dr, dc]) => row + dr >= 0 && row + dr < ROWS && col + dc >= 0 && col + dc < COLS && state.tiles[index + dr * COLS + dc]);
   const size = homeSize(state, index);
   const atWork = working(state, tile);
   const waiting = tile && !atWork;
@@ -1377,7 +1382,6 @@ function renderTile(element, index) {
   const leftOf = beside(index, view === 'iso' ? unrotateDir(3, turn) : 3);
   if (leftOf >= 0 && isWater(leftOf)) classes.push('river-left'); // Turns water wheels to the river.
   if (allowed) classes.push('allowed');
-  if (roadBehind && !tile) classes.push('shy');
   if (!tile && BUILDINGS[tool]?.on?.includes(kind)) classes.push('patch-hint');
   if (isHome(tile) && col > 0 && isHome(state.tiles[index - 1])) classes.push('pair-left');
   if (isHome(tile) && col < COLS - 1 && isHome(state.tiles[index + 1])) classes.push('pair-right');
@@ -1426,11 +1430,12 @@ function renderTile(element, index) {
   const edged = tile?.type === 'park' && !waiting && tile.withers !== undefined;
   let nextHtml;
   if (view === 'iso') {
-    const ground = wet ? waterIso(index, turn % 2 === 1) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
-    const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace) : { ground: '', sprite: '' };
+    const ground = wet ? waterIso(index, turn % 2 === 1) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index, quiet) : meadowIso(index, quiet);
+    const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace, isoWater, coatOf(shown, index)) : { ground: '', sprite: '' };
     const bridge = wet && tile?.type === 'road' && !waiting ? BRIDGE_ISO[turn % 2] : null;
-    const body = waiting ? site(art.ground + art.sprite, art.sprite) : (bridge ? bridge.under : '') + art.ground + art.sprite + (bridge ? bridge.over : '');
-    const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace) : null;
+    const lamp = tile?.type === 'road' && !waiting && !wet && (row + col) % 4 === 0 ? lampIso(isoLinks) : '';
+    const body = waiting ? site(art.ground + art.sprite, art.sprite) : (bridge ? bridge.under : '') + art.ground + art.sprite + (bridge ? bridge.over : '') + lamp;
+    const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace, isoWater, coatOf(offered, index)) : null;
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
@@ -1439,8 +1444,8 @@ function renderTile(element, index) {
   } else {
     if (wet) classes.push('water');
     sprites[index] = '';
-    const ground = wet ? waterPicture(index) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index) : meadow(index);
-    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face)) : '';
+    const ground = wet ? waterPicture(index) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index, quiet) : meadow(index, quiet);
+    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face, '', coatOf(shown, index))) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = showGhost
       ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : cached('flat', picture, offered, links, 4, face)}</span>`
@@ -1510,6 +1515,7 @@ function renderProgress() {
     if (withers[index] === withered) return;
     withers[index] = withered;
     tiles[index].style.setProperty('--wither', withered);
+    tiles[index].toggleAttribute('data-withering', withered > 0); // Healthy plants carry no filter, which keeps the map fast.
   });
   for (const bar of $('progress').children) {
     const index = Number(bar.dataset.tile);
@@ -1532,6 +1538,13 @@ function updateZoomButtons() {
   $('zoom-in').disabled = tilePx >= ZOOM_MAX;
 }
 
+// The small map uses the same season colors as the big one.
+const MINIMAP = {
+  spring: { grass: '#a8d078', trees: '#6cb857', flowers: '#f0a5bb', park: '#c9e8a2', water: '#4f9fc6', road: '#f3efe4' },
+  summer: { grass: '#9dc27a', trees: '#58a64c', flowers: '#f0a5bb', park: '#bce08e', water: '#4f9fc6', road: '#f3efe4' },
+  autumn: { grass: '#cdb667', trees: '#d97b35', flowers: '#e9a09a', park: '#dcd08a', water: '#4b95b8', road: '#f7f2e6' },
+  winter: { grass: '#e6edf0', trees: '#93b0b4', flowers: '#c3d3da', park: '#d3e2e6', water: '#7fb9d6', road: '#a3a8ae' },
+};
 let minimapBase = null;
 let minimapKey = [];
 function renderMinimap() {
@@ -1541,24 +1554,25 @@ function renderMinimap() {
   const ctx = canvas.getContext('2d');
   const scale = canvas.width / COLS;
   // The terrain only changes when a tile, mountain or plant does, so it is painted once and copied.
-  const key = [state.tiles, state.mountains, state.plants, state.land, view === 'iso' ? turn : 0];
+  const key = [state.tiles, state.mountains, state.plants, state.land, view === 'iso' ? turn : 0, $('game').dataset.season];
   if (!minimapBase || key.some((part, i) => part !== minimapKey[i])) {
     minimapKey = key;
     minimapBase ??= document.createElement('canvas');
     minimapBase.width = canvas.width;
     minimapBase.height = canvas.height;
     const base = minimapBase.getContext('2d');
+    const colors = MINIMAP[$('game').dataset.season] ?? MINIMAP.summer;
     const owned = [[], []];
     for (let i = 0; i < COLS * ROWS; i++) {
       const row0 = Math.floor(i / COLS);
       const col0 = i % COLS;
       const [row, col] = view === 'iso' ? rotateCell(row0, col0, turn, COLS) : [row0, col0]; // The minimap turns with the 2.5D map.
       const tile = state.tiles[i];
-      let color = (row + col) % 2 === 0 ? '#8eb064' : '#85a75b';
-      if (isWater(i)) color = tile?.type === 'road' ? '#b8ad96' : '#5c9eba';
+      let color = colors.grass;
+      if (isWater(i)) color = tile?.type === 'road' ? colors.road : colors.water;
       else if (tile) {
-        if (tile.type === 'road') color = '#b8ad96';
-        else if (tile.type === 'park') color = '#b3cf7f';
+        if (tile.type === 'road') color = colors.road;
+        else if (tile.type === 'park') color = colors.park;
         else {
           color = tile.owner === 1 ? '#b84a2f' : '#3b638f';
           owned[tile.owner === 1 ? 1 : 0].push([col, row]);
@@ -1567,7 +1581,7 @@ function renderMinimap() {
       else if (state.land[i] === 'crops') color = '#e5be4f';
       else if (state.land[i] === 'coal') color = '#3b3936';
       else if (state.land[i] === 'iron') color = '#b86137';
-      else if (state.plants[i]) color = state.plants[i].kind === 'flowers' ? '#d9a4a8' : '#4b7f3e';
+      else if (state.plants[i]) color = state.plants[i].kind === 'flowers' ? colors.flowers : colors.trees;
       base.fillStyle = color;
       base.fillRect(col * scale, row * scale, scale, scale);
     }
