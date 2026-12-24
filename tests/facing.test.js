@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { facing, isoFacing, isoPicture, mountainIso, picture, tilePicture } from '../src/art.js';
+import { facing, isoFacing, isoPicture, mountainIso, picture, shaded, tilePicture } from '../src/art.js';
 import { roadSide } from '../src/rotate.js';
 
 // near is [up, right, down, left]: the roads that really touch the building.
@@ -59,4 +59,32 @@ test('a house with its road behind has a different picture, with a lamp at the e
   assert.notEqual(up, front);
   assert.notEqual(up, isoPicture('house', undefined, 4, 'left').sprite);
   assert.ok(up.includes('#ffe6a0')); // The lamp.
+});
+
+const ISO_BUILDINGS = ['house', 'apartment', 'shop', 'bank', 'farm', 'greenhouse', 'school', 'library', 'clinic', 'factory'];
+
+test('in 2.5D the wall away from the light is 20 to 30% darker', () => {
+  for (const wall of ['#f0dfae', '#cf8266', '#c24f3a']) {
+    [1, 3, 5].forEach((i) => {
+      const ratio = parseInt(shaded(wall).slice(i, i + 2), 16) / parseInt(wall.slice(i, i + 2), 16);
+      assert.ok(ratio >= 0.7 && ratio <= 0.8, `${wall} ${ratio}`);
+    });
+  }
+});
+
+test('every 2.5D building casts the same shadow and has a dark line at its foot, whichever way it faces', () => {
+  for (const type of ISO_BUILDINGS) {
+    for (const face of ['front', 'side', 'up', 'left']) {
+      const { sprite } = isoPicture(type, undefined, 4, face);
+      assert.ok(sprite.includes('class="cast-shadow" fill="rgba(30,35,30,.22)"'), `${type} ${face} shadow`);
+      assert.ok(sprite.includes('class="wall-foot"'), `${type} ${face} foot`);
+      assert.ok(!sprite.includes('NaN') && !sprite.includes('undefined'), `${type} ${face} numbers`);
+    }
+  }
+});
+
+test('the barn and the greenhouse turn their doors to the road in 2.5D', () => {
+  for (const type of ['farm', 'greenhouse']) {
+    assert.notEqual(isoPicture(type, undefined, 4, 'front').sprite, isoPicture(type, undefined, 4, 'side').sprite, type);
+  }
 });
