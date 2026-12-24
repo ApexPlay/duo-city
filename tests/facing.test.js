@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { facing, isoFacing, isoPicture, mountainIso, picture, shaded, tilePicture } from '../src/art.js';
+import { facing, isoFacing, isoPicture, isoRiver, mountainIso, picture, shaded, tilePicture } from '../src/art.js';
+import { BUILDINGS } from '../src/game.js';
 import { roadSide } from '../src/rotate.js';
 
 // near is [up, right, down, left]: the roads that really touch the building.
@@ -61,7 +62,9 @@ test('a house with its road behind has a different picture, with a lamp at the e
   assert.ok(up.includes('#ffe6a0')); // The lamp.
 });
 
-const ISO_BUILDINGS = ['house', 'apartment', 'shop', 'bank', 'farm', 'greenhouse', 'school', 'library', 'clinic', 'factory'];
+const ISO_BUILDINGS = ['house', 'apartment', 'shop', 'bank', 'farm', 'greenhouse', 'school', 'library', 'clinic', 'factory',
+  'mine', 'deepmine', 'windmill', 'megaturbine', 'waterwheel', 'hydroplant'];
+const FACES = ['front', 'side', 'up', 'left'];
 
 test('in 2.5D the wall away from the light is 20 to 30% darker', () => {
   for (const wall of ['#f0dfae', '#cf8266', '#c24f3a']) {
@@ -87,4 +90,54 @@ test('the barn and the greenhouse turn their doors to the road in 2.5D', () => {
   for (const type of ['farm', 'greenhouse']) {
     assert.notEqual(isoPicture(type, undefined, 4, 'front').sprite, isoPicture(type, undefined, 4, 'side').sprite, type);
   }
+});
+
+test('the mines and windmills look different for a road on each side in 2.5D', () => {
+  for (const type of ['mine', 'deepmine', 'windmill', 'megaturbine']) {
+    assert.equal(new Set(FACES.map((face) => isoPicture(type, undefined, 4, face).sprite)).size, 4, type);
+  }
+});
+
+test('every building that can be placed has its own 2.5D drawing, not the flat picture', () => {
+  for (const type of Object.keys(BUILDINGS).filter((t) => t !== 'road' && t !== 'park')) {
+    assert.ok(ISO_BUILDINGS.includes(type), type);
+    assert.ok(isoPicture(type).sprite.includes('class="cast-shadow"'), type);
+  }
+});
+
+test('the wheel of a mill stands on the river side, whichever way the map is turned and the road lies', () => {
+  const east = [false, false, false, true]; // On the east bank the river is to the left.
+  const west = [false, true, false, false];
+  assert.deepEqual([0, 1, 2, 3].map((turn) => isoRiver(west, turn)), ['side', 'front', 'left', 'up']);
+  assert.deepEqual([0, 1, 2, 3].map((turn) => isoRiver(east, turn)), ['left', 'up', 'side', 'front']);
+  // Where the hub is on screen: right or left of the middle of the tile, and in front of it or behind.
+  const hub = (sprite) => {
+    const [, x, y] = sprite.match(/<g transform="matrix\(1 -?0?\.5 0 1 ([-\d.]+) ([-\d.]+)\)"><g class="rotor rotor-wheel">/);
+    return [Math.sign(x - 20), Number(y)];
+  };
+  for (const type of ['waterwheel', 'hydroplant']) {
+    for (const face of FACES) {
+      const at = Object.fromEntries(FACES.map((river) => [river, hub(isoPicture(type, undefined, 4, face, river).sprite)]));
+      assert.deepEqual(FACES.map((river) => at[river][0]), [-1, 1, 1, -1], `${type} ${face}`);
+      assert.ok(at.front[1] > at.up[1] && at.side[1] > at.left[1], `${type} ${face}`);
+      for (const river of FACES) {
+        const { sprite } = isoPicture(type, undefined, 4, face, river);
+        assert.ok(sprite.includes('class="cast-shadow"') && sprite.includes('class="wall-foot"') && !/NaN|undefined/.test(sprite), `${type} ${face} ${river}`);
+      }
+    }
+  }
+});
+
+test('sails, blades and wheels spin about their own hub in 2.5D', () => {
+  // The rotor is drawn around 0,0 of an upright group, with its hub cap next to it at the same point.
+  for (const [type, count] of [['windmill', 1], ['megaturbine', 2], ['waterwheel', 1], ['hydroplant', 1]]) {
+    for (const face of FACES) {
+      const { sprite } = isoPicture(type, undefined, 4, face);
+      assert.equal(sprite.match(/<g class="rotor/g).length, count, `${type} ${face}`);
+      assert.ok(!/class="(blades|wheel|mill)"/.test(sprite), type); // Those turn about a fixed point of the flat drawing.
+    }
+  }
+  // The flat map keeps its own drawing.
+  assert.ok(picture('windmill').includes('class="blades"'));
+  assert.ok(picture('waterwheel').includes('class="wheel"'));
 });

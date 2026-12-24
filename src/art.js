@@ -1270,9 +1270,16 @@ export function isoFacing(near, turn = 0) {
   return ISO_FACES[rotateDir(roadSide(near), turn)];
 }
 
+// Which side of the screen the river is on, in the same words, for the mills. `wet` is [up, right, down, left] in the game's directions.
+export function isoRiver(wet, turn = 0) {
+  const dir = wet.indexOf(true);
+  return ISO_FACES[rotateDir(dir < 0 ? 1 : dir, turn)];
+}
+
 // The wall facing the lower right gets this much of the lit wall's light (a quarter darker).
 const SHADE = 0.75;
-export const shaded = (hex) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * SHADE).toString(16).padStart(2, '0')).join('')}`;
+const dim = (hex, k) => `#${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('')}`;
+export const shaded = (hex) => dim(hex, SHADE);
 const line3 = (pts, stroke, w, extra = '') => `<path fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra} d="M${pts.map(([x, y, z]) => P3(x, y, z).map(r1).join(' ')).join('L')}"/>`;
 
 // The shadow a box from (x0, y0) to (x1, y1) casts on the grass, `len` long, with a paler rim so its edge is soft
@@ -1443,7 +1450,318 @@ function isoGreenhouse(face) {
   return a;
 }
 
-const ISO_CUSTOM = { farm: isoFarm, greenhouse: isoGreenhouse };
+// The same layout with its two ground axes the other way round, for a part that is turned a quarter.
+const turnedLayout = ({ doorLeft, at, front, flank }) => ({ doorLeft: !doorLeft, at: (x, y, z) => at(y, x, z), front: flank, flank: front });
+
+// Colours of the mines and mills, and the widths of their inner lines, so a restyle changes them here only.
+const TEAM = 'var(--city)';
+const LIT = '#ffe6a0'; // A window with the light on, day and night.
+const LINE = { edge: 1.2, door: 1, part: 0.9, trim: 0.8, seam: 0.6, fine: 0.5 };
+const LOOKS = {
+  mine: { wall: '#a27147', roof: TEAM, trim: '#c08a58', brace: '#6b492b', rock: '#b3a998', wheel: '#d9b45a' },
+  deepmine: { wall: '#d8cfbc', roof: TEAM, trim: '#f1ece0', door: '#5d6470', rock: '#9c978e', steel: '#8a95a0', brace: '#5d6470', portal: '#8a8f96', portalTop: '#a9b0b6', wheel: '#f7cf55' },
+  windmill: { wall: '#d9cfbb', roof: TEAM, trim: '#a27147', cap: '#8a5b36', base: '#a39a88', door: '#7b5230', sail: '#f6ecd3', hub: '#6b492b' },
+  megaturbine: { wall: '#eef0ee', roof: TEAM, trim: '#f1ece0', door: '#8d99a3', tower: '#f0f2f4', pod: '#dfe4e8', base: '#a9b0b6', hub: TEAM },
+  waterwheel: { wall: '#e6d6bc', roof: TEAM, trim: '#6b492b', base: '#a99f8c', door: '#7d4f2d', wood: WOOD, rim: '#7a5030', spoke: '#a9784f', boards: '#8a5b36', hub: TEAM },
+  hydroplant: { wall: '#d5dadf', roof: TEAM, trim: '#f1ece0', door: '#7d8490', wood: '#4f7f9c', rim: '#6f7f8c', spoke: '#8fa1ae', boards: '#6f8ea3', hub: TEAM, mast: '#5d6470' },
+};
+
+// The parts the mines and mills are put together from, in the coordinates of a layout.
+// The two walls of a box you can see, and its top if it has a colour for one.
+const boxIso = ({ at, front, flank }, [x0, y0, x1, y1], z0, z1, wall, top, w = LINE.edge) => (top ? poly3([at(x0, y0, z1), at(x1, y0, z1), at(x1, y1, z1), at(x0, y1, z1)], top, w) : '')
+  + poly3([at(x1, y0, z0), at(x1, y1, z0), at(x1, y1, z1), at(x1, y0, z1)], flank(wall), w)
+  + poly3([at(x0, y1, z0), at(x1, y1, z0), at(x1, y1, z1), at(x0, y1, z1)], front(wall), w);
+
+// A flat rectangle on the front wall at `y`, such as a door or a window. Glass is a CSS variable, so it can't be mixed darker.
+const paneIso = ({ doorLeft, at }, y, x0, x1, z0, z1, fill, w = LINE.part) => {
+  const pts = [at(x0, y, z0), at(x1, y, z0), at(x1, y, z1), at(x0, y, z1)];
+  return poly3(pts, fill, w) + (doorLeft ? '' : tint3(pts, '#14202c', 0.22));
+};
+
+// A pitched roof with eaves on a box with walls `H` high. The ridge runs front to back, so the front wall gets the gable.
+function gableIso({ doorLeft, at, front }, [x0, y0, x1, y1], H, R, wall, roof = TEAM, o = 1) {
+  const mid = (x0 + x1) / 2;
+  const drop = (R * o) / (x1 - mid); // The eaves hang a little below the top of the wall.
+  const plane = (x) => [at(x, y0 - o, H - drop), at(x, y1 + o, H - drop), at(mid, y1 + o, H + R), at(mid, y0 - o, H + R)];
+  const row = (k) => [y0 - o, y1 + o].map((y) => at(mid + (x1 + o - mid) * k, y, H + R - (R + drop) * k));
+  return poly3(plane(x0 - o), roof, LINE.edge) + tint3(plane(x0 - o), '#1e1a24', doorLeft ? 0.1 : 0.3)
+    + poly3([at(x0, y1, H), at(x1, y1, H), at(mid, y1, H + R)], front(wall), 1.1)
+    + poly3(plane(x1 + o), roof, LINE.edge) + tint3(plane(x1 + o), '#1e1a24', doorLeft ? 0.22 : 0.04)
+    + [0.35, 0.7].map((k) => line3(row(k), 'rgba(0,0,0,.2)', LINE.seam)).join('')
+    + line3([at(mid, y0 - o, H + R), at(mid, y1 + o, H + R)], 'rgba(255,255,255,.4)', LINE.trim);
+}
+
+// A flat roof with a rim, like the clinic's, in the colours of a look.
+const flatTopIso = (lay, [x0, y0, x1, y1], H, { roof, trim }) => boxIso(lay, [x0 - 0.5, y0 - 0.5, x1 + 0.5, y1 + 0.5], H - 1.1, H, trim, roof, LINE.door);
+
+// The strip of ground from the door to the road, at `x`. A road behind the building gets it at the back.
+const trackIso = ({ hidden, at }, x, half, y0, y1, fill = '#e7dcc2') => {
+  const [a, b] = hidden ? [y0, -ISO_EDGE] : [y1, ISO_EDGE];
+  return poly3([at(x - half, a), at(x + half, a), at(x + half, b), at(x - half, b)], fill, 0.8);
+};
+
+// Puts flat art drawn around 0,0 upright on the front of a layout, at the point (x, y, z). Anything spinning in it stays round.
+const uprightIso = ({ doorLeft, at }, x, y, z, body) => `<g transform="matrix(1 ${doorLeft ? 0.5 : -0.5} 0 1 ${P3(...at(x, y, z)).map(r1).join(' ')})">${body}</g>`;
+
+// Rock as flat facets. `rings` are loops of points from the ground up, each with the same number of points, and `tip` is the summit.
+// Facets that face away are left out; the rest get lighter the more they face up or to the left. Snow lies on the top ones.
+function rockIso({ at }, rings, tip, fill) {
+  const facets = [];
+  let outline = '';
+  const add = (pts, high) => {
+    const p = pts.map((q) => at(...q));
+    const [u, v] = [1, 2].map((i) => p[i].map((n, k) => n - p[0][k]));
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const size = Math.hypot(...n) * (n[2] < 0 ? -1 : 1);
+    n = n.map((c) => c / size);
+    if (n[0] + n[1] + n[2] <= 0.02) return;
+    const flat = p.map(([x, y]) => x + y).reduce((a, b) => a + b) / p.length;
+    const d = `M${p.map((q) => P3(...q).map(r1).join(' ')).join('L')}z`;
+    const tone = dim(fill, 0.86 + 0.17 * (n[1] - n[0]) + 0.1 * n[2]);
+    outline += d;
+    facets.push([flat + p[0][2] / 100, `<path fill="${tone}" stroke="${tone}" stroke-width=".3" d="${d}"/>${high ? `<path class="snow-cap" fill="#f7fbff" d="${d}"/>` : ''}`]);
+  };
+  const next = (ring, i) => ring[(i + 1) % ring.length];
+  rings.slice(1).forEach((ring, k) => ring.forEach((q, i) => add([rings[k][i], next(rings[k], i), next(ring, i), q])));
+  const last = rings.at(-1);
+  last.forEach((q, i) => add([q, next(last, i), tip], true));
+  // Ink round the whole rock only, so it reads as stone and not as a dome of panels.
+  return `<path fill="${INK}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" d="${outline}"/>${facets.sort((a, b) => a[0] - b[0]).map(([, art]) => art).join('')}`;
+}
+
+// Rails on sleepers from (x, a) to (x, b), and a mine cart full of coal in the city's colour.
+function railsIso({ at }, x, a, b) {
+  let s = poly3([at(x - 2.4, a), at(x + 2.4, a), at(x + 2.4, b), at(x - 2.4, b)], '#8b8475', 0.7);
+  for (let y = a + 0.8; y < b; y += 1.6) s += line3([at(x - 2, y), at(x + 2, y)], '#6b492b', 1);
+  return s + [-1.2, 1.2].map((d) => line3([at(x + d, a), at(x + d, b)], '#3d3a35', 0.9)).join('');
+}
+function cartIso(lay, x, y, fill = TEAM) {
+  const { at } = lay;
+  const [x0, y0, x1, y1] = [x - 1.8, y - 1.8, x + 1.8, y + 1.8];
+  const wheel = (px, py) => poly3(disc((u, z) => at(px + u, py, z), 0.9, 0.9), '#4b4740', 0.6);
+  return `<path fill="${SHADOW}" d="M${[at(x0, y1), at(x1, y1), at(x1 + 1.8, y1 + 0.8), at(x1 + 1.8, y0 + 0.8), at(x1, y0)].map((p) => P3(...p).map(r1).join(' ')).join('L')}z"/>`
+    + wheel(x0 + 0.9, y1) + wheel(x1 - 0.9, y1)
+    + poly3([at(x1, y0, 1), at(x1, y1, 1), at(x1, y1, 4), at(x1, y0, 4)], fill, LINE.part) + tint3([at(x1, y0, 1), at(x1, y1, 1), at(x1, y1, 4), at(x1, y0, 4)], '#1e1a24', lay.doorLeft ? 0.25 : 0)
+    + poly3([at(x0, y1, 1), at(x1, y1, 1), at(x1, y1, 4), at(x0, y1, 4)], fill, LINE.part) + tint3([at(x0, y1, 1), at(x1, y1, 1), at(x1, y1, 4), at(x0, y1, 4)], '#1e1a24', lay.doorLeft ? 0 : 0.25)
+    + poly3([at(x0, y1, 4), at(x1, y1, 4), at(x1, y0, 4), at(x + 0.4, y0 + 0.6, 5.4), at(x - 0.8, y + 0.4, 5.6)], '#3b3631', 0.8);
+}
+
+// The winding wheel at the top of a headframe.
+const sheaveIso = (lay, x, y, z, r, fill) => uprightIso(lay, x, y, z, `<circle r="${r}" fill="${fill}" stroke="${INK}" stroke-width="1.1"/><path stroke="#8a6a1c" stroke-width=".6" d="M0 ${-r + 0.6}V${r - 0.6}M${-r + 0.6} 0H${r - 0.6}"/><circle r="${r1(r * 0.3)}" fill="#8a6a1c"/>`);
+
+const mineRock = (y) => [
+  [[-10.8, -5.4, 0], [-9.4, 3.2, 0], [-3.6, 5.4, 0], [4.6, 4.6, 0], [10.6, 2.4, 0], [10.2, -7, 0], [5, -10.4, 0], [-6.6, -9.8, 0]],
+  [[-9, -4.8, 5], [-7, 0.6, 7.4], [-3.6, 2.8, 5.6], [2.8, 1.6, 8.2], [8.6, 0, 5], [7.4, -5.8, 8.2], [4.6, -8.6, 6], [-4.4, -8, 8]],
+  [[-6, -4.4, 9.4], [-4, -2, 12], [-1.8, 0, 10.4], [1.6, -1.2, 12.6], [5.6, -2, 9], [4.2, -5, 12], [2.4, -6.8, 10], [-2.4, -6.2, 12.4]],
+].map((ring) => ring.map(([px, py, z]) => [px, py + y, z]));
+
+// A rocky hill with a timbered way in under a small roof, rails to the road, a cart, and a wooden winding frame on top.
+function isoMine(face) {
+  const look = LOOKS.mine;
+  const lay = layout(face);
+  const { hidden, at, front } = lay;
+  const y = hidden ? 2.4 : -1; // With the road behind, the way in is on the far side of the hill.
+  const base = [-10.4, -9 + y, 10.4, 4.6 + y];
+  const shed = hidden ? [-3.8, -10.4, 3.8, -4] : [-3.8, -1, 3.8, 7];
+  const H = 6.2;
+  let a = castIso(...footprint(at, ...base), 8);
+  a += hidden ? railsIso(lay, 0, -ISO_EDGE, -9) : railsIso(lay, 0, 6, ISO_EDGE);
+  const hill = footIso(...footprint(at, base[0] + 1, base[1] + 1, base[2] - 0.4, base[3] - 0.2)) + rockIso(lay, mineRock(y), [0, -3.4 + y, 13.4], look.rock);
+  const frame = [-3, 3].map((x) => line3([at(x, -3.4 + y, 11), at(x * 0.25, -3.4 + y, 21)], INK, 2.4) + line3([at(x, -3.4 + y, 11), at(x * 0.25, -3.4 + y, 21)], look.wall, 1.3)).join('')
+    + line3([at(-2, -3.4 + y, 14.6), at(2, -3.4 + y, 14.6)], look.brace, 1.1) + sheaveIso(lay, 0, -3 + y, 19.6, 2.5, look.wheel);
+  const way = boxIso(lay, shed, 0, H, look.wall);
+  const roof = gableIso(lay, shed, H, 3, look.wall, look.roof);
+  if (hidden) return a + way + roof + hill + frame + cartIso(lay, -7.4, 9);
+  a += hill + frame + footIso(...footprint(at, ...shed)) + way;
+  for (const z of [2, 4]) a += line3([at(3.8, 3.4, z), at(3.8, 7, z)], 'rgba(60,34,16,.4)', LINE.fine);
+  a += poly3([at(-2.6, 7), at(2.6, 7), at(2.6, 7, 5), at(-2.6, 7, 5)], '#1d1814', LINE.door);
+  a += [-3.2, 3.2].map((x) => poly3([at(x - 0.6, 7), at(x + 0.6, 7), at(x + 0.6, 7, 5.2), at(x - 0.6, 7, 5.2)], front(look.trim), LINE.trim)).join('');
+  a += poly3([at(-3.8, 7, 4.9), at(3.8, 7, 4.9), at(3.8, 7, 6.2), at(-3.8, 7, 6.2)], front(look.trim), LINE.trim) + roof;
+  const [lx, ly] = P3(...at(0, 7, 3.6));
+  return `${a}<circle cx="${r1(lx)}" cy="${r1(ly)}" r="1" fill="#ffe188"/>${cartIso(lay, 8.2, 8.6)}`;
+}
+
+// The mine's upgrade: a tall steel headframe over the way in, with an engine house beside it.
+function isoDeepMine(face) {
+  const look = LOOKS.deepmine;
+  const lay = layout(face);
+  const { hidden, at, front } = lay;
+  const house = [-11, 0, -3, 8];
+  const H = 8;
+  const x = 3.4;
+  const y = hidden ? -5 : 0.4; // The middle of the headframe.
+  const low = mineRock(hidden ? 1 : -1.6).map((ring, k) => ring.map(([px, py, z]) => [px + 0.4 * k, py, z * 0.72]));
+  let a = castIso(...footprint(at, -10.4, -10, 10.4, hidden ? 5 : 3), 7);
+  a += hidden ? railsIso(lay, x, -ISO_EDGE, -8) : railsIso(lay, x, 4, ISO_EDGE);
+  const hill = footIso(...footprint(at, -9.4, -9, 10, hidden ? 5.6 : 3)) + rockIso(lay, low, [0.8, hidden ? -2.4 : -5, 9.8], look.rock);
+
+  // Four legs leaning in, braced on the two sides you can see.
+  const top = 23;
+  const leg = (sx, sy, z) => { const k = 1 - z / top; return at(x + sx * (1.5 + 3.4 * k), y + sy * (1.4 + 3 * k), z); };
+  const bar = (pts, w = 1) => line3(pts, INK, w + 1) + line3(pts, look.steel, w);
+  const thin = (pts) => line3(pts, look.brace, LINE.part);
+  const back = bar([leg(-1, -1, 0), leg(-1, -1, top)]);
+  let near = [7, 14].map((z) => thin([leg(-1, 1, z), leg(1, 1, z), leg(1, -1, z)]) + thin([leg(-1, 1, z), leg(1, 1, z + 7)]) + thin([leg(1, 1, z), leg(1, -1, z + 7)])).join('');
+  near += bar([leg(1, -1, 0), leg(1, -1, top)]) + bar([leg(-1, 1, 0), leg(-1, 1, top)]) + bar([leg(1, 1, 0), leg(1, 1, top)]);
+  const e = 2.8;
+  const cap = [at(x, y, top + 4.6)];
+  const plane = (p, q, dark) => { const pts = [at(x + p[0] * e, y + p[1] * e, top), at(x + q[0] * e, y + q[1] * e, top), ...cap]; return poly3(pts, look.roof, 1.1) + (dark ? tint3(pts, '#1e1a24', 0.25) : ''); };
+  near += sheaveIso(lay, x, y + 1.9, top - 4, 3.4, look.wheel) + plane([1, -1], [1, 1], lay.doorLeft) + plane([-1, 1], [1, 1], !lay.doorLeft);
+  if (hidden) a += back + near + hill;
+  else {
+    a += hill + back;
+    const way = [x - 3, -2, x + 3, 4.4];
+    a += boxIso(lay, way, 0, 6, look.portal, look.portalTop) + poly3([at(x - 2.1, 4.4), at(x + 2.1, 4.4), at(x + 2.1, 4.4, 4.8), at(x - 2.1, 4.4, 4.8)], '#1d1814', LINE.part) + near;
+  }
+
+  a += footIso(...footprint(at, ...house)) + boxIso(lay, house, 0, H, look.wall) + flatTopIso(lay, house, H + 0.5, look);
+  if (hidden) a += paneIso(lay, 8, -9.6, -7.6, 3, 5.8, LIT) + paneIso(lay, 8, -6.2, -4.2, 3, 5.8, GLASS);
+  else a += paneIso(lay, 8, -9.6, -7.6, 3, 5.8, LIT) + poly3([at(-6.4, 8), at(-4, 8), at(-4, 8, 5.4), at(-6.4, 8, 5.4)], front(look.door), LINE.door);
+  a += paneIso(turnedLayout(lay), -3, 2.6, 5.2, 3, 5.8, GLASS);
+  return a + cartIso(lay, hidden ? 5 : 9.8, hidden ? 9.8 : 9.2);
+}
+
+// Stone tower mill. The door faces the road; the sails are on that wall too, or on the near side when the road is behind.
+function isoWindmill(face) {
+  const look = LOOKS.windmill;
+  const lay = layout(face);
+  const { hidden, at, front, flank } = lay;
+  const cy = -1.4;
+  const H = 17;
+  const half = (z) => 5.8 - (2 * z) / H;
+  let a = castIso(...footprint(at, -5.8, cy - 5.8, 5.8, cy + 5.8), 13);
+  a += trackIso(lay, 0, 1.5, cy - 5.8, cy + 5.8);
+  for (const [i, x] of [-11, -8.6, 8.8, 11.2].entries()) a += line3([at(x, -5), at(x, 9)], '#8a6a38', 2) + line3([at(x, -5, 0.7), at(x, 9, 0.7)], i % 2 ? '#e8c75a' : '#d8ad3e', 1.5, 'stroke-dasharray="1.2 1.7"');
+  a += footIso(...footprint(at, -5.8, cy - 5.8, 5.8, cy + 5.8));
+  const wall = (p, z0, z1, fill, w) => poly3([p(-half(z0), z0), p(half(z0), z0), p(half(z1), z1), p(-half(z1), z1)], fill, w);
+  const near = (u, z) => at(u, cy + half(z), z);
+  const other = (u, z) => at(half(z), cy + u, z);
+  a += wall(other, 0, H, flank(look.wall), 1.3) + wall(near, 0, H, front(look.wall), 1.3);
+  for (const z of [5, 8, 11, 14]) a += line3([near(-half(z), z), near(half(z), z), other(-half(z), z)], 'rgba(90,80,60,.4)', LINE.fine);
+  a += wall(other, 0, 2, flank(look.base), LINE.part) + wall(near, 0, 2, front(look.base), LINE.part);
+  const pane = (p, u, z0, z1, fill) => poly3([p(-u, z0), p(u, z0), p(u, z1), p(-u, z1)], fill, LINE.part);
+  if (!hidden) a += pane(near, 1.5, 0, 5.4, front(look.door));
+  a += pane(near, 1.1, 8, 10.6, LIT) + pane(other, 1.1, 6.4, 9, GLASS);
+  const cap = [-4, cy - 4, 4, cy + 4];
+  a += boxIso(lay, [-4.7, cy - 4.7, 4.7, cy + 4.7], H - 1, H + 0.6, look.trim, look.trim, LINE.door) + boxIso(lay, cap, H + 0.6, H + 2.4, look.cap) + gableIso(lay, cap, H + 2.4, 5, look.cap, look.roof);
+  const sail = (turn) => `<g transform="rotate(${turn})">${rc(-0.7, -13.4, 1.4, 13.4, WOOD, 0.8)}${rc(0.7, -12.8, 4.6, 9.6, front(look.sail), LINE.door)}${lattice(0.7, -12.8, 4.6, 9.6, 3)}</g>`;
+  const hub = [0, cy + 6, H + 3];
+  a += line3([at(0, cy + 4, H + 3), at(...hub)], INK, 3);
+  return a + uprightIso(lay, ...hub, `<g class="rotor rotor-sails">${[12, 102, 192, 282].map(sail).join('')}</g><circle r="1.9" fill="${look.hub}" stroke="${INK}" stroke-width="1.1"/><circle cx="-.5" cy="-.5" r=".6" fill="#fff" opacity=".4"/>`);
+}
+
+// The windmill's upgrade: a giant and a small turbine behind a power station.
+function isoMegaTurbine(face) {
+  const look = LOOKS.megaturbine;
+  const lay = layout(face);
+  const { hidden, at, front } = lay;
+  const station = [-9.4, 0, 4.6, 8.4];
+  const H = 7;
+  const turbine = (x, y, z, size) => {
+    const [fx, fy] = P3(...at(x, y));
+    const [tx, ty] = P3(...at(x, y, z));
+    const [b, t] = [1.5 * size, 0.8 * size];
+    return `<path fill="${SHADOW}" d="M${r1(fx - b)} ${r1(fy)}l${r1(9 * size)} ${r1(4 * size)}l${r1(2 * size)} -1L${r1(fx + b)} ${r1(fy - 0.4)}z"/><ellipse cx="${r1(fx)}" cy="${r1(fy)}" rx="${r1(b + 0.9)}" ry="${r1(b * 0.5 + 0.5)}" fill="${look.base}" stroke="${INK}" stroke-width=".8"/>`
+      + poly([[fx - b, fy], [fx + b, fy], [tx + t, ty], [tx - t, ty]], look.tower, 1.1) + tint([[fx + b * 0.1, fy], [fx + b, fy], [tx + t, ty], [tx, ty]], '#1e1a24', 0.25)
+      + line3([at(x, y - 2.6 * size, z), at(x, y + 1.6 * size, z)], INK, 3.6 * size) + line3([at(x, y - 2.6 * size, z), at(x, y + 1.6 * size, z)], look.pod, 2.2 * size)
+      + uprightIso(lay, x, y + 2 * size, z, `<g transform="scale(${size})">${rotor}<circle r="1.9" fill="${look.hub}" stroke="${INK}" stroke-width=".9"/></g>`);
+  };
+  let a = castIso(...footprint(at, ...station), 7) + trackIso(lay, 1.8, 1.4, station[1], station[3]);
+  a += turbine(-3.4, -6.4, 21, 1) + turbine(8.8, -5.4, 11.5, 0.55);
+  a += footIso(...footprint(at, ...station)) + boxIso(lay, station, 0, H, look.wall) + flatTopIso(lay, station, H + 0.5, look);
+  a += paneIso(lay, 8.4, -8.2, -6, 2.4, 5, GLASS) + paneIso(lay, 8.4, -4.8, -2.6, 2.4, 5, LIT);
+  if (!hidden) a += poly3([at(0.6, 8.4), at(3, 8.4), at(3, 8.4, 5.2), at(0.6, 8.4, 5.2)], front(look.door), LINE.door);
+  const side = turnedLayout(lay);
+  return a + paneIso(side, 4.6, 5, 7, 2.4, 5, GLASS) + uprightIso(side, 2.6, 4.6, 3.6, bolt(0, 0));
+}
+
+const MILLS = {
+  waterwheel: { H: 8, r: 7.8, paddles: 8 },
+  hydroplant: { H: 13, r: 8.4, paddles: 12 },
+};
+
+// A mill with its wheel in the water. `river` says which side the water is on, in the same words as `face`.
+// The wheel goes by the river and the door by the road; if both are on one side, the river wins.
+function isoMill(kind, face, river) {
+  const { H, r, paddles } = MILLS[kind];
+  const look = LOOKS[kind];
+  const steel = kind === 'hydroplant';
+  // Laid out with x across the river bank: the water is at the high x end, or at the low x end when it is behind.
+  const alongLeft = river === 'side' || river === 'left';
+  const lay = layout(alongLeft ? 'front' : 'side');
+  const { at, front } = lay;
+  const near = river === 'side' || river === 'front';
+  const body = near ? [-9.8, -5.6, 1.4, 5.6] : [-2, -5.6, 9.2, 5.6];
+  const [x0, y0, x1, y1] = body;
+  const side = turnedLayout(lay);
+  // The door's wall: the front (y1), the back, or one across the river bank.
+  const across = alongLeft === (face === 'side' || face === 'left');
+  const behind = face === 'up' || face === 'left';
+  const doorWall = across && behind !== near ? 'front' : `${across ? 'x' : ''}${behind ? 'back' : 'front'}`;
+
+  let a = castIso(...footprint(at, ...body), H * 0.8 + (steel ? 0 : 4));
+  const doorX = near ? -6.6 : 5.6;
+  if (doorWall === 'xfront' || doorWall === 'xback') a += trackIso({ hidden: doorWall === 'xback', at: side.at }, 2.4, 1.4, x0, x1);
+  else a += trackIso({ hidden: doorWall === 'back', at }, doorX, 1.4, y0, y1);
+
+  // The pool the wheel stands in, open to the river.
+  const [w0, w1] = near ? [2.6, ISO_EDGE] : [-ISO_EDGE, x0 - 0.4];
+  const pool = (m) => (near ? [at(w1, -9 + m), at(w0 + m, -9 + m), at(w0 + m, 9 - m), at(w1, 9 - m)] : [at(w0, -9 + m), at(w1 - m, -9 + m), at(w1 - m, 9 - m), at(w0, 9 - m)]);
+  a += line3(pool(-0.6), '#a99f8c', 2.6) + poly3(pool(0), 'var(--river-edge, #569ab8)', 0.8) + `<path fill="var(--river-fill, #70b2ce)" d="M${pool(1).map((p) => P3(...p).map(r1).join(' ')).join('L')}z"/>`;
+
+  // The wheel: the far rim and the width of it stand still (they are round), the near face turns.
+  const [far, close] = near ? [3.6, 6.2] : [-6.6, -4];
+  const z = r - 1.8;
+  const ring = (w, extra = '') => `<circle r="${r}" fill="none" stroke="${INK}" stroke-width="${w + 1.1}"/><circle r="${r}" fill="none" stroke="${look.rim}" stroke-width="${w}"/>${extra}`;
+  const turns = Array.from({ length: paddles }, (_, i) => (i * 360) / paddles);
+  const face3 = `<g class="rotor rotor-wheel"><g fill="${look.wood}">${turns.map((t) => `<rect x="-1.9" y="${r1(-r - 1.4)}" width="3.8" height="2.8" rx=".4" stroke="${INK}" stroke-width=".7" transform="rotate(${r1(t)})"/>`).join('')}</g>`
+    + ring(1.5, `<circle r="${r1(r * 0.55)}" fill="none" stroke="${look.spoke}" stroke-width="1.1"/><path stroke="${look.spoke}" stroke-width="1.3" d="${turns.slice(0, paddles / 2).map((t) => { const [c, s] = [Math.cos((t * Math.PI) / 180) * r, Math.sin((t * Math.PI) / 180) * r].map(r1); return `M${-c} ${-s}L${c} ${s}`; }).join('')}"/>`) + '</g>';
+  let boards = '';
+  for (let i = 0; i < 24; i++) {
+    const [u, v] = [r * Math.cos((i * Math.PI) / 12), z + r * Math.sin((i * Math.PI) / 12)];
+    if (v > 0) boards += line3([at(far, u, v), at(close, u, v)], dim(look.boards, 0.8), 1.3);
+  }
+  let wheel = uprightIso(side, 0, far, z, ring(1.2)) + boards + line3([at(near ? x1 : far, 0, z), at(close + 0.8, 0, z)], INK, 2.4)
+    + uprightIso(side, 0, close, z, `${face3}<circle r="2" fill="${look.hub}" stroke="${INK}" stroke-width="1.1"/>`);
+  // Water in front of the wheel, over the part of it that is under the surface.
+  const front3 = [at(close, -6.6), at(near ? w1 - 1.6 : w1 - 1, -6.6), at(near ? w1 - 1.6 : w1 - 1, 6.6), at(close, 6.6)];
+  wheel += `<path fill="var(--river-fill, #70b2ce)" d="M${front3.map((p) => P3(...p).map(r1).join(' ')).join('L')}z"/>`;
+  if (near) wheel += line3([at(close + 0.4, -5, 0), at(close + 0.4, 5, 0)], '#fff', 0.9, 'opacity=".7"') + line3([at(9, 0), at(9, 4)], '#fff', 1, 'class="pond-glint"') + line3([at(10.6, -5), at(10.6, -2)], '#fff', 1, 'class="pond-glint"');
+
+  // The building.
+  let b = footIso(...footprint(at, ...body)) + boxIso(lay, body, 0, H, look.wall);
+  const doorAt = (l, y, u) => poly3([l.at(u - 1.4, y), l.at(u + 1.4, y), l.at(u + 1.4, y, 5.4), l.at(u - 1.4, y, 5.4)], l.front(look.door), LINE.door);
+  if (steel) {
+    b += line3([at(x0, y1, 6.4), at(x1, y1, 6.4), at(x1, y0, 6.4)], 'rgba(0,0,0,.2)', LINE.seam);
+    [x0 + 1.6, x0 + 4.6, x0 + 7.6].forEach((u, i) => { b += paneIso(lay, y1, u, u + 2, 8, 10.6, i === 1 ? LIT : GLASS); });
+    if (!near) for (const u of [-3.6, 1.4]) b += paneIso(side, x1, u, u + 2.2, 8, 10.6, GLASS);
+  } else {
+    for (const s of [lay, side]) {
+      const [u0, u1, v] = s === lay ? [x0, x1, y1] : [y0, y1, x1];
+      b += poly3([s.at(u0, v), s.at(u1, v), s.at(u1, v, 2.4), s.at(u0, v, 2.4)], s.front(look.base), LINE.part);
+      b += line3([s.at(u0, v, H - 0.4), s.at(u1, v, H - 0.4)], look.trim, LINE.part) + [u0 + 0.5, (u0 + u1) / 2, u1 - 0.5].map((u) => line3([s.at(u, v, 2.4), s.at(u, v, H - 0.4)], look.trim, LINE.trim)).join('');
+    }
+    b += paneIso(lay, y1, near ? -2.8 : -0.6, near ? -0.6 : 1.6, 4, 6.4, LIT);
+    if (!near) b += paneIso(side, x1, -4, -1.8, 4, 6.4, GLASS);
+  }
+  if (doorWall === 'front') b += doorAt(lay, y1, doorX);
+  else {
+    b += paneIso(lay, y1, doorX - 1.1, doorX + 1.1, steel ? 2.4 : 4, steel ? 5 : 6.4, GLASS);
+    if (doorWall === 'xfront') b += doorAt(side, x1, 2.4);
+  }
+  if (steel) {
+    b += uprightIso(lay, near ? -2 : 1.4, y1, 3.4, bolt(0, 0)) + flatTopIso(lay, body, H + 0.5, look);
+    // Power line mast on the roof.
+    const m = (x0 + x1) / 2;
+    b += line3([at(m, 0, H + 0.5), at(m, 0, H + 9)], look.mast, 1.2) + [6.6, 4].map((h) => line3([at(m - 3.6, 0, H + h), at(m + 3.6, 0, H + h)], look.mast, 0.9)).join('');
+  } else b += gableIso(side, [y0, x0, y1, x1], H, 4.2, look.wall, look.roof);
+  return near ? a + b + wheel : a + wheel + b;
+}
+
+const ISO_CUSTOM = {
+  farm: isoFarm, greenhouse: isoGreenhouse, mine: isoMine, deepmine: isoDeepMine, windmill: isoWindmill, megaturbine: isoMegaTurbine,
+  waterwheel: (face, river) => isoMill('waterwheel', face, river), hydroplant: (face, river) => isoMill('hydroplant', face, river),
+};
 
 function isoBuilding(spec, face) {
   const { p, H, R = 0, wall, floors, cols, roof = 'gable' } = spec;
@@ -1642,11 +1960,11 @@ function isoBuilding(spec, face) {
 }
 
 const isoCache = new Map();
-function isoBuildingArt(key, face) {
-  const id = `${key}|${face}`;
+function isoBuildingArt(key, face, river) {
+  const id = `${key}|${face}|${river}`;
   let art = isoCache.get(id);
   if (art === undefined) {
-    art = (ISO_CUSTOM[key] ? ISO_CUSTOM[key](face) : isoBuilding(ISO_SPECS[key], face)).replace(ROOF, (roof, d) => `${roof}<path fill="url(#roof-wash)" d="${d}"/>`);
+    art = (ISO_CUSTOM[key] ? ISO_CUSTOM[key](face, river) : isoBuilding(ISO_SPECS[key], face)).replace(ROOF, (roof, d) => `${roof}<path fill="url(#roof-wash)" d="${d}"/>`);
     isoCache.set(id, art);
   }
   return art;
@@ -1656,18 +1974,12 @@ const houseKind = (people) => (people <= 2 ? 0 : people <= 4 ? 1 : people <= 6 ?
 
 // Returns { ground, sprite } for isometric tiles so ground lies flush on the diamond
 // and buildings/trees stand upright above the footprint.
-export function isoPicture(type, links = [false, true, false, true], people = 4, face = 'front') {
+export function isoPicture(type, links = [false, true, false, true], people = 4, face = 'front', river = 'side') {
   if (type === 'road') return { ground: roadIso(links), sprite: '' };
   if (type === 'park') return { ground: parkGroundIso(), sprite: parkTreesIso() };
   const key = type === 'house' ? `house${houseKind(people)}` : type;
-  if (ISO_SPECS[key] || ISO_CUSTOM[key]) return { ground: '', sprite: `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${isoBuildingArt(key, face)}</svg>` };
-  const raw = buildingArt(type);
-  // Buildings drawn once and mirrored (such as the mine) only have two looks: a road behind them counts as the nearer wall.
-  const shapes = turned(type, TALL.has(type) ? tall(raw) : raw, face === 'up' ? 'side' : face === 'left' ? 'front' : face);
-  return {
-    ground: '',
-    sprite: `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${shapes}</svg>`,
-  };
+  if (ISO_SPECS[key] || ISO_CUSTOM[key]) return { ground: '', sprite: `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${isoBuildingArt(key, face, river)}</svg>` };
+  return { ground: '', sprite: `<svg class="iso-sprite" viewBox="0 0 40 40" aria-hidden="true">${buildingArt(type)}</svg>` }; // Tool icons.
 }
 
 // A small corner badge for a resource tile: a wheat ear, a coal lump or an iron bar. The shapes differ, not only the colors.

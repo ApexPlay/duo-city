@@ -6,7 +6,7 @@ import {
   act, advanceMonth, buyUpgrade, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, statusTip, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
-  ISO, bridgeDeck, bridgeIso, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
+  ISO, bridgeDeck, bridgeIso, isoPicture, isoPoint, isoSlab, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { growthChart } from './chart.js';
 import { createPeople } from './people.js';
@@ -111,12 +111,12 @@ function beside(index, dir) {
   const col = (index % COLS) + DIRS[dir][1];
   return row < 0 || row >= ROWS || col < 0 || col >= COLS ? -1 : row * COLS + col;
 }
-function cached(kind, make, type, links, size, face = 'front') {
+function cached(kind, make, type, links, size, face = 'front', river = '') {
   // Only roads draw differently for each set of links; a building depends on its facing alone.
-  const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}`;
+  const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}|${river}`;
   let found = pictures.get(key);
   if (found === undefined) {
-    found = make(type, links, size, face);
+    found = make(type, links, size, face, river || undefined);
     pictures.set(key, found);
   }
   return found;
@@ -1313,6 +1313,8 @@ function renderTile(element, index) {
     row < ROWS - 1 && isRoad(index + COLS),
     col > 0 && isRoad(index - 1),
   ], turn);
+  // Water wheels stand on the side where the river is.
+  const isoWater = isoRiver([false, col < COLS - 1 && isWater(index + 1), false, col > 0 && isWater(index - 1)], turn);
   const [showRow, showCol] = view === 'iso' ? rotateCell(row, col, turn, COLS) : [row, col];
   // Tall scenery (mountains, trees) rises over the tiles behind it, so it shrinks when a road
   // (or, for a mountain, a building) is there: nothing decorative covers a road.
@@ -1386,10 +1388,10 @@ function renderTile(element, index) {
   let nextHtml;
   if (view === 'iso') {
     const ground = wet ? waterIso(index, turn % 2 === 1) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index) : meadowIso(index);
-    const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace) : { ground: '', sprite: '' };
+    const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace, isoWater) : { ground: '', sprite: '' };
     const bridge = wet && tile?.type === 'road' && !waiting ? BRIDGE_ISO[turn % 2] : null;
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : (bridge ? bridge.under : '') + art.ground + art.sprite + (bridge ? bridge.over : '');
-    const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace) : null;
+    const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace, isoWater) : null;
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
