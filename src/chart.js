@@ -1,5 +1,26 @@
 // Renders a small accessible inline SVG growth chart for the end-of-game dialog.
 
+// About how many scores are kept for each city, however long the game goes on.
+export const CHART_POINTS = 60;
+
+export const newScoreLog = (players) => ({ every: 1, turns: 0, series: Array.from({ length: players }, () => [0]) });
+
+// Adds the scores of one more turn. When the log is full, every other point goes and from then
+// on half as many are kept, so the points stay evenly spread over the whole game.
+export function addScore(log, scores) {
+  const turns = log.turns + 1;
+  if (turns % log.every) return { ...log, turns };
+  const series = log.series.map((points, player) => [...points, scores[player]]);
+  if (series[0].length <= CHART_POINTS) return { ...log, turns, series };
+  return { every: log.every * 2, turns, series: series.map((points) => points.filter((_, i) => i % 2 === 0)) };
+}
+
+// The lines to draw: what was kept, ending at the scores now.
+export function chartSeries(log, scores) {
+  const kept = log.series[0].length - 1;
+  return kept * log.every === log.turns ? log.series : log.series.map((points, player) => [...points, scores[player]]);
+}
+
 export function growthChart(series, names, mode) {
   if (!series.length || series[0].length < 2) return '';
   const w = 260;

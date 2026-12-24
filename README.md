@@ -9,7 +9,8 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 
 - The game starts in January 1900. A month takes 5 seconds, so a new year starts every 60 seconds.
 - The clock stops while a pop-up is open or the page is out of sight.
-- Each year you can build up to 3 things, always next to a road.
+- Each year you can build up to 3 things, always next to a road. Roads cost money but don't count, so you can lay them
+  even when no builds are left.
 - Things you don't have enough money for yet are gray, and light up when you can pay for them.
 - Buildings take time: a park 2 months, a home, windmill, or farm 3, a shop or water wheel 4, a school, mine, or bank 5, and a factory or an apartment 6. A bar under
   each one shows how far along it is, and it does nothing until it is ready. Roads and bridges are ready right
@@ -58,9 +59,13 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - Cars drive on the roads, and now and then a semi-truck. They are just for show.
 - People walk from home to work and back. After work, some stop to admire a park, windmill, or water wheel near their
   way home. They wait for cars before they cross. This is just for show too.
-- **1 player:** 20 years, with stars at 300, 600 and 900 points.
+- Pick the length on the start screen: **20 years** or **Keep going**, which has no last year. The choice is remembered on this device.
+- **1 player:** 20 years, with stars at 300, 600 and 900 points. With Keep going the points and stars go on, and Town News cheers 100, 200, 400 and 800 people.
 - **2 players:** share the screen for 12 years. Blue City builds from January to June and
-  Red City from July to December. The most points wins.
+  Red City from July to December. The most points wins. With Keep going the game is as long as you like: the cards
+  say who leads, and **Finish game** names the winner after Red's next turn ends. (The 2 player button is hidden for now.)
+- When a timed game ends, **Keep playing** carries on with the same city. The stars or the winner stay.
+- The city is saved on this device at the end of every turn and when you leave the page. **Continue** on the start screen opens it again, and a new game asks before replacing it.
 
 Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and `1` to `5` (`6` on the Work tab) pick a tool in the open tab, `U` picks Level Up, and `Backspace` picks Clear. Use the **Town / Work / Civic** tabs to switch tool groups and **Upgrades** for the skill tree, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
 
