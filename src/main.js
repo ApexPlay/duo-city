@@ -2,11 +2,12 @@
 // All rules live in game.js.
 
 import {
-  BUILDINGS, BUILDS_PER_TURN, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UPGRADES, UPGRADE_COST, usesBuild,
-  act, advanceMonth, buyUpgrade, finishGame, keepPlaying, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, upgradeProblem, whenFinished, wither, working, moneyShort, statusTip, unlockLevel, landTip, nextFactorySupplied,
+  BUILDINGS, CITY_LEVELS, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UNLOCKS, UPGRADES, usesBuild,
+  buildsPerTurn, houseUpgradePrice, isPark, jobsOf, priceOf, stepsOf, upgradeOwned, upgradePrice, upgradeRival,
+  act, advanceMonth, buyUpgrade, finishGame, keepPlaying, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working, moneyShort, statusTip, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
-  ISO, bridgeDeck, bridgeIso, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
+  ISO, bridgeDeck, bridgeIso, extraOf, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
 import { buildPreview, demandAdvice, homeSpot, spotFade } from './help.js';
@@ -121,14 +122,16 @@ function beside(index, dir) {
   const col = (index % COLS) + DIRS[dir][1];
   return row < 0 || row >= ROWS || col < 0 || col >= COLS ? -1 : row * COLS + col;
 }
+// picture() takes the upgrade's extra where the others take the river.
+const ghostPicture = (type, links, size, face, river, coat, extra) => picture(type, links, size, face, extra);
 // The coat of paint of a house, 0 to 3. It depends on the tile alone, so a house keeps its colours.
 const coatOf = (type, index) => (type === 'house' ? (Math.imul(index + 1, 0x9e3779b1) >>> 13) & 3 : 0);
-function cached(kind, make, type, links, size, face = 'front', river = '', coat = 0) {
+function cached(kind, make, type, links, size, face = 'front', river = '', coat = 0, extra = '') {
   // Only roads draw differently for each set of links; a building depends on its facing alone.
-  const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}|${river}|${coat}`;
+  const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}|${river}|${coat}|${extra}`;
   let found = pictures.get(key);
   if (found === undefined) {
-    found = make(type, links, size, face, river || undefined, coat);
+    found = make(type, links, size, face, river || undefined, coat, extra);
     pictures.set(key, found);
   }
   return found;
@@ -222,6 +225,7 @@ const tabButtons = TOOL_TABS.map((tab) => {
   button.textContent = tab.label;
   button.addEventListener('click', () => {
     activeTab = tab.id;
+    if (tab.id === 'upgrades') sortUpgrades();
     renderTabs();
     $('tools').scrollLeft = 0;
     $('upgrades').scrollLeft = 0;
@@ -243,26 +247,62 @@ const toolButtons = TOOLS.map((id, i) => {
   return button;
 });
 
-const upgradeButtons = Object.entries(UPGRADES).map(([id, { name, help }]) => {
-  const item = document.createElement('li');
+const upgradeIcon = (id) => ({
+  paving: () => picture('road'),
+  gardens: () => picture('house', undefined, 4, 'front', 'gardens'),
+  busy: () => picture('shop', undefined, 4, 'front', 'busy'),
+  clean: () => picture('factory', undefined, 4, 'front', 'clean'),
+  shifts: () => picture('factory', undefined, 4, 'front', 'shifts'),
+  rooftop: () => picture('apartment', undefined, 4, 'front', 'rooftop'),
+  night: () => picture('night'),
+  guild: () => picture('guild'),
+})[id]();
+
+function upgradeButton(id) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'upgrade';
   button.dataset.upgrade = id;
-  button.innerHTML = `${picture('road')}<span><strong>${name}</strong><span>${help}</span></span><small></small>`;
   button.addEventListener('click', () => buy(id));
-  item.append(button);
-  $('upgrade-list').append(item);
   return button;
+}
+
+// One card for each upgrade, or one for both halves of a fork.
+const upgradeCards = [...new Set(Object.entries(UPGRADES).map(([id, { fork }]) => fork ?? id))].map((key) => {
+  const ids = Object.keys(UPGRADES).filter((id) => (UPGRADES[id].fork ?? id) === key);
+  const item = document.createElement('li');
+  const buttons = ids.map(upgradeButton);
+  let box = null;
+  if (ids.length > 1) {
+    item.className = 'fork-item';
+    item.innerHTML = '<div class="fork" role="group"><p class="fork-top"><span></span><span></span></p><div class="fork-halves"></div></div>';
+    box = item.querySelector('.fork');
+    buttons.forEach((button, i) => {
+      button.innerHTML = `${upgradeIcon(ids[i])}<span><strong>${UPGRADES[ids[i]].name}</strong><span></span></span>`;
+      item.querySelector('.fork-halves').append(button);
+    });
+  } else {
+    const { name, help } = UPGRADES[ids[0]];
+    buttons[0].innerHTML = `${upgradeIcon(ids[0])}<span><strong>${name}</strong><span>${help}</span></span><small></small>`;
+    item.append(buttons[0]);
+  }
+  $('upgrade-list').append(item);
+  return { ids, item, box, buttons };
 });
 
-// A faded stand-in for the upgrades that are still to come, so the tray shows a way forward.
-{
-  const item = document.createElement('li');
-  item.className = 'upgrade-soon';
-  item.title = 'More upgrades will open up as the game grows.';
-  item.innerHTML = `<button type="button" class="upgrade" disabled>${picture('road')}<span><strong>More to come</strong><span>New upgrades will appear here.</span></span><small>\u{1F512}</small></button>`;
-  $('upgrade-list').append(item);
+// What a card shows: 'can' be bought, 'too-costly', 'locked' behind a city level, or 'picked'.
+function cardState({ ids }) {
+  if (ids.some((id) => upgradeRival(state, id)) || ids.every((id) => upgradeOwned(state, id))) return 'picked';
+  if (cityLevel(state, state.current) < UPGRADES[ids[0]].level) return 'locked';
+  return state.money[state.current] < upgradePrice(state, ids[0]) ? 'too-costly' : 'can';
+}
+
+// Only when the tab opens and when a turn starts, so a card never moves under the finger.
+function sortUpgrades() {
+  const order = ['can', 'too-costly', 'locked', 'picked'];
+  [...upgradeCards]
+    .sort((a, b) => order.indexOf(cardState(a)) - order.indexOf(cardState(b)))
+    .forEach(({ item }) => $('upgrade-list').append(item));
 }
 
 const monthMarks = MONTHS.map((name) => {
@@ -315,6 +355,11 @@ function open(game, saved = false) {
   lastEventYear = game.eventYear;
   scoreLog = game.scores;
   seenMilestones = new Set(game.seen);
+  // Levels a saved city has already are old news.
+  state.money.forEach((_, player) => {
+    for (let n = 2; n <= cityLevel(state, player); n++) seenMilestones.add(`${player}:citylevel${n}`);
+  });
+  sortUpgrades();
   clearTimeout(newsTimer);
   clearTimeout(turnTimer);
   $('news').hidden = true;
@@ -413,8 +458,8 @@ function helpFor(id) {
     return `Removes one of your own buildings for $${CLEAR_COST}, or a mountain for $${MOUNTAINS.cost}. A mountain doesn't use up a build, but can't be undone.`;
   }
   if (id === 'levelup') {
-    const list = Object.entries(NEXT_LEVEL).map(([from, to]) => `${nameOf(from)} to ${nameOf(to)}`);
-    return `Levels up one of your finished buildings: ${list.join(', ')}. The old one keeps working until the new one is ready.`;
+    const list = Object.keys(NEXT_LEVEL).map(nameOf);
+    return `Tap a finished ${list.slice(0, -1).join(', ')} or ${list.at(-1)} to level it up for $${LEVEL_UP_COST} and 1 build. The old one keeps working until the new one is ready.`;
   }
   const { help, months } = BUILDINGS[id];
   return months ? `${help} Takes ${months} months to build.` : help;
@@ -424,7 +469,8 @@ function pickTool(id) {
   clearPeek();
   tool = id;
   activeTab = TAB_OF[id] ?? activeTab;
-  message = helpFor(id);
+  const locked = id !== 'clear' && !state.over && lockedReason(state, id);
+  message = locked ? `${locked} You have ${stats(state, state.current).people}.` : helpFor(id);
   render();
   // On a phone the cards scroll sideways: bring one picked with a key into view.
   const row = $('tools').getBoundingClientRect();
@@ -552,7 +598,7 @@ function build(index) {
     }
     if (!demolished && usesBuild(tool) && !state.buildsLeft) message += ' No builds left, but you can still lay roads.';
     if (tool === 'factory' && harmsGreenery(earlier, index)) message += ' Parks, trees and flowers next to it will slowly wither.';
-    if (tool === 'park' && tile.withers !== undefined) message += ' The factory next to it will make it wither.';
+    if (isPark(tile) && tile.withers !== undefined && tool !== 'clear') message += ' The factory next to it will make it wither.';
     playBuild(tool);
   } else {
     fresh = [];
@@ -593,9 +639,9 @@ function inspectTile(index) {
   }
   if (tile.type === 'factory') {
     const extra = supply(state, tile.owner).supplied > 0 ? ` Coal & iron bonus +$${SUPPLY_BONUS}/yr!` : '';
-    return `Factory: ${b.jobs} jobs at $${b.pay}/yr.${extra}`;
+    return `Factory: ${jobsOf(state, tile.type, tile.owner)} jobs at $${b.pay}/yr.${extra}`;
   }
-  if (tile.type === 'park' && tile.withers !== undefined) {
+  if (isPark(tile) && tile.withers !== undefined) {
     return wither(state, index) < 1
       ? 'Park: withering, because a factory is next to it. Soon it will not help homes.'
       : 'Park: withered, so it does not help homes. It grows back if the factory next to it is cleared.';
@@ -785,8 +831,9 @@ function nextMonth() {
   history = [];
   hovered = null;
   message = state.mode === 'duo'
-    ? `${CITY_NAMES[state.current]}, your turn. You have ${BUILDS_PER_TURN} new builds.`
-    : `Happy ${state.year}! You have ${BUILDS_PER_TURN} new builds.`;
+    ? `${CITY_NAMES[state.current]}, your turn. You have ${buildsPerTurn(state)} new builds.`
+    : `Happy ${state.year}! You have ${buildsPerTurn(state)} new builds.`;
+  sortUpgrades();
   if (opened) message += ` ${opened}`;
   idleMessage = message; // Replaced by a tip a month later, if nothing else has been said.
   if (state.over) {
@@ -859,7 +906,7 @@ function showTurnBanner(player) {
 }
 
 function describeWithered(before) {
-  const count = state.tiles.filter((tile, index) => tile?.type === 'park' && wither(state, index) === 1 && wither(before, index) < 1).length;
+  const count = state.tiles.filter((tile, index) => isPark(tile) && wither(state, index) === 1 && wither(before, index) < 1).length;
   return count ? `${count === 1 ? 'A park' : `${count} parks`} next to a factory withered and cannot help homes now.` : '';
 }
 
@@ -916,7 +963,8 @@ function ask({ title, body, ok, cancel, onOk, extra, onExtra }) {
   $('dialog-title').textContent = title;
   $('dialog-body').innerHTML = body;
   $('dialog-ok').textContent = ok;
-  $('dialog-cancel').textContent = cancel;
+  $('dialog-cancel').hidden = !cancel;
+  $('dialog-cancel').textContent = cancel ?? '';
   $('dialog-ok').onclick = () => {
     $('dialog').close();
     onOk();
@@ -1141,7 +1189,9 @@ function render() {
     if (tooCostly) button.setAttribute('aria-description', `Not enough money yet: need $${short} more`);
     else if (!locked) button.removeAttribute('aria-description');
     // Upgrades can change what a city pays.
-    if (BUILDINGS[TOOLS[i]]) button.querySelector('small').textContent = `$${costOf(TOOLS[i], state.upgrades[state.current])}`;
+    button.querySelector('small').textContent = TOOLS[i] === 'clear'
+      ? `$${priceOf(state, 'clear')} or $${MOUNTAINS.cost}`
+      : `$${priceOf(state, TOOLS[i])}`;
     // A lock and the level on locked buttons; a "need $X more" line when only money is missing.
     let note = button.querySelector('.state-note');
     if (!locked && !tooCostly) {
@@ -1180,8 +1230,8 @@ function render() {
     endBtn.append(dots);
   }
   dots.hidden = state.over;
-  dots.setAttribute('aria-label', `${state.buildsLeft} of ${BUILDS_PER_TURN} builds left`);
-  dots.innerHTML = Array.from({ length: BUILDS_PER_TURN }, (_, i) => `<i class="pip${!state.over && i < state.buildsLeft ? ' full' : ''}"></i>`).join('');
+  dots.setAttribute('aria-label', buildsLabel());
+  dots.innerHTML = pipsHtml(state.over ? 0 : state.buildsLeft);
   renderClock();
 }
 
@@ -1202,8 +1252,8 @@ function updateUpgradeBtn() {
     return;
   }
   btn.hidden = false;
-  btn.textContent = `Upgrade ($${UPGRADE_COST})`;
-  btn.disabled = state.buildsLeft < 1 || state.money[state.current] < UPGRADE_COST;
+  btn.textContent = `Upgrade ($${houseUpgradePrice(state)})`;
+  btn.disabled = state.buildsLeft < 1 || state.money[state.current] < houseUpgradePrice(state);
 }
 
 function doUpgrade() {
@@ -1275,14 +1325,58 @@ function renderWeather() {
 // Shows the tree of the city whose turn it is.
 function renderUpgrades() {
   $('upgrade-root').textContent = state.mode === 'duo' ? CITY_NAMES[state.current] : 'Your city';
-  upgradeButtons.forEach((button) => {
-    const id = button.dataset.upgrade;
-    const owned = state.upgrades[state.current].includes(id);
-    button.classList.toggle('owned', owned);
-    button.classList.toggle('too-costly', !owned && !state.over && Boolean(upgradeProblem(state, id)));
-    button.disabled = state.over;
-    button.querySelector('small').textContent = owned ? '✓ Yours' : `$${UPGRADES[id].cost}`;
+  upgradeCards.forEach((card) => {
+    const { ids, item, box, buttons } = card;
+    const shown = cardState(card);
+    const { level, fork, endless } = UPGRADES[ids[0]];
+    item.hidden = Boolean(endless && !state.endless);
+    const price = `$${upgradePrice(state, ids[0])}`;
+    const lock = `\u{1F512} Level ${level}`;
+    if (box) {
+      box.className = `fork${shown === 'locked' || shown === 'too-costly' ? ` ${shown}` : ''}`;
+      const [left, right] = box.querySelectorAll('.fork-top span');
+      left.textContent = shown === 'picked' ? `Level ${level}` : 'Pick 1';
+      right.textContent = shown === 'picked' ? 'Picked' : shown === 'locked' ? lock : price;
+      box.setAttribute('aria-label', `Pick 1: ${ids.map((id) => UPGRADES[id].name).join(' or ')}, ${price}`);
+    }
+    buttons.forEach((button, i) => {
+      const id = ids[i];
+      const { name, help, short, prices } = UPGRADES[id];
+      const owned = upgradeOwned(state, id);
+      const closed = Boolean(fork && upgradeRival(state, id));
+      const note = owned ? '✓ Yours' : closed ? 'Not picked' : null;
+      button.classList.toggle('owned', owned);
+      button.classList.toggle('closed', closed);
+      button.classList.toggle('too-costly', !box && !state.over && (shown === 'locked' || shown === 'too-costly'));
+      button.disabled = state.over;
+      button.setAttribute('aria-disabled', String(!state.over && (closed || shown === 'locked' || shown === 'too-costly')));
+      button.title = help;
+      button.setAttribute('aria-label', `${name}. ${help}${note ? ` ${note}.` : ''}`);
+      if (box) {
+        button.querySelector('span span').textContent = note ?? short;
+      } else {
+        if (prices) {
+          const step = Math.min(stepsOf(state, state.current, id) + 1, prices.length);
+          button.querySelector('span span').textContent = `${short}. Step ${step} of ${prices.length}.`;
+        }
+        button.querySelector('small').textContent = owned ? '✓ Yours' : shown === 'locked' ? lock : price;
+      }
+    });
   });
+}
+
+// One dot for each build of the turn. Night Crew's, at double price, is the last one.
+function pipsHtml(left) {
+  const total = buildsPerTurn(state);
+  const night = state.upgrades[state.current].includes('night');
+  return Array.from({ length: total }, (_, i) =>
+    `<i class="pip${night && i === total - 1 ? ' night' : ''}${i < left ? ' full' : ''}"></i>`).join('');
+}
+
+function buildsLabel() {
+  const total = buildsPerTurn(state);
+  const night = state.upgrades[state.current].includes('night');
+  return `${state.buildsLeft} of ${total} builds left${night ? ', the last costs double' : ''}`;
 }
 
 function checkNews() {
@@ -1403,6 +1497,59 @@ function tipFor(id, text, html) {
     <span class="tip" role="tooltip" id="tip-${id}">${html}</span></span>`;
 }
 
+// The level of a city and how far the next one is. The whole line is a button that explains levels.
+function levelButton(player, people) {
+  const level = cityLevel(state, player);
+  const need = CITY_LEVELS[level]; // undefined at the top level
+  const left = Math.max(1, need - people);
+  const word = left === 1 ? 'person' : 'people';
+  const more = need === undefined
+    ? 'Top level'
+    : `<span class="wide-only">${left} more ${word} for Level ${level + 1}</span><span class="phone-only">${left} ${word} to go</span>`;
+  const from = CITY_LEVELS[level - 1];
+  const share = need === undefined ? 100 : Math.max(0, Math.min(100, Math.round(((people - from) / (need - from)) * 100)));
+  const label = need === undefined
+    ? `City level ${level}, the top level. How levels work`
+    : `City level ${level}. ${left} more ${word} for level ${level + 1}. How levels work`;
+  return `<button type="button" class="level-btn" data-tip="level-${player}" aria-label="${label}" title="How levels work">
+    <span class="level-line"><strong>Level ${level}</strong><span class="level-more">${more}</span></span>
+    <span class="level-bar"><i style="width:${share}%"></i></span></button>`;
+}
+
+// Everything comes from UNLOCKS and NEXT_LEVEL, so new buildings show up here by themselves.
+function levelsBody(player) {
+  const { people } = stats(state, player);
+  const level = cityLevel(state, player);
+  const nameIn = (id) => (id === 'levelup' ? 'Level Up' : BUILDINGS[id].name);
+  const rows = CITY_LEVELS.map((need, i) => {
+    const n = i + 1;
+    const opens = TOOLS.filter((id) => id !== 'clear' && unlockLevel(id) === n).map(nameIn);
+    if (Object.values(UPGRADES).some((u) => u.level === n && !u.endless)) opens.push(n === 1 ? 'upgrades' : 'new upgrades');
+    const left = Math.max(1, need - people);
+    const note = n === level ? 'You are here' : n < level ? '✓ Open' : n === level + 1 ? `${left} more to go` : '';
+    return `<li class="${n === level ? 'here' : n > level ? 'later' : ''}"><p><strong>Level ${n}</strong> ${
+      i ? `<span>${need} people</span>` : '<span>Start</span>'}<em>${note}</em></p><p>${opens.join(', ')}</p></li>`;
+  }).join('');
+  const pairs = Object.entries(NEXT_LEVEL).map(([from, to]) =>
+    `<li>${picture(to)}<span>${BUILDINGS[from].name} <span aria-hidden="true">→</span><strong><span class="sr-only">becomes </span>${BUILDINGS[to].name}</strong></span></li>`).join('');
+  return `<p>Your city levels up by itself as people move in. It never drops back.</p>
+    <ol class="level-list">${rows}</ol>
+    <h3>Level Up a building</h3>
+    <p>From city level ${unlockLevel('levelup')}. Costs $${LEVEL_UP_COST} and 1 build.</p>
+    <p>Pick <strong>Level Up</strong> in the Work tab, then tap one of these when it is finished:</p>
+    <ul class="level-pairs">${pairs}</ul>
+    <p>The old one keeps working until the new one is ready.</p>`;
+}
+
+function showLevels(player) {
+  const canPick = !state.over && !lockedReason(state, 'levelup');
+  ask({
+    title: 'City levels', body: levelsBody(player), ok: 'Got it', onOk: () => {},
+    extra: canPick ? 'Pick Level Up' : undefined, onExtra: () => pickTool('levelup'),
+  });
+  $('dialog').scrollTop = 0;
+}
+
 function renderPlayers() {
   const focused = document.activeElement?.dataset?.tip;
   // With no last year, the cards say who is ahead.
@@ -1427,13 +1574,10 @@ function renderPlayers() {
     const crown = starsEarned ? `<span class="crown" aria-label="${starsEarned} stars">${'★'.repeat(starsEarned)}</span>` : '';
     const tag = active ? (state.mode === 'duo' ? 'Your turn' : 'Building') : state.over ? 'Finished' : 'Waiting';
     const pips = active
-      ? `<span class="pips" aria-hidden="true">${Array.from(
-          { length: BUILDS_PER_TURN },
-          (_, i) => `<i class="pip${i < state.buildsLeft ? ' full' : ''}"></i>`,
-        ).join('')}</span>`
+      ? `<span class="pips" aria-hidden="true">${pipsHtml(state.buildsLeft)}</span>`
       : '';
     const builds = active
-      ? `${state.buildsLeft}<i class="wide-only"> of ${BUILDS_PER_TURN} builds</i> left`
+      ? `${state.buildsLeft}<i class="wide-only"> of ${buildsPerTurn(state)} builds</i> left`
       : state.over ? 'All done' : 'Next up';
     const more = state.mode === 'duo'
       ? `<button type="button" class="card-more" data-tip="more-${player}" aria-expanded="${cardsOpen}" aria-label="Jobs and points of ${name}"><span class="chevron" aria-hidden="true"></span></button>`
@@ -1443,10 +1587,11 @@ function renderPlayers() {
         <div class="player-head">
           <div class="city-title">
             <h2><span class="city-swatch" aria-hidden="true"></span>${name}${crown}</h2>
-            <small class="city-level" role="img" aria-label="City level ${cityLevel(state, player)}">Level ${cityLevel(state, player)}</small>${leader === player ? '<small class="city-level leads">Leads</small>' : ''}
+            ${leader === player ? '<small class="city-level leads">Leads</small>' : ''}
           </div>
           <span class="status-tag">${tag}</span>
         </div>${more}
+        ${levelButton(player, people)}
         <p class="builds-row">${pips}<span>${builds}</span></p>
         <dl>
           <div><dt>Money</dt><dd>${tipFor(`money-${player}`, `$${money} <small>+$${income}/year</small>`, `<strong>Each year you earn</strong>${tipLines(parts.money, 'No income yet. Build homes and jobs.').replaceAll('<b>+', '<b>+$')}`)}</dd></div>
@@ -1460,6 +1605,8 @@ function renderPlayers() {
 }
 
 $('players').addEventListener('click', (event) => {
+  const levelBtn = event.target.closest('.level-btn');
+  if (levelBtn) { showLevels(Number(levelBtn.closest('.player').dataset.player)); return; }
   const button = event.target.closest('.tip-btn');
   openTip = button && openTip !== button.dataset.tip ? button.dataset.tip : null;
   if (!button && state.mode === 'duo' && event.target.closest('.player') && !event.target.closest('.tip')) cardsOpen = !cardsOpen;
@@ -1562,12 +1709,12 @@ function renderTile(element, index) {
   if (!tile && BUILDINGS[tool]?.on?.includes(kind)) classes.push('patch-hint');
   if (isHome(tile) && col > 0 && isHome(state.tiles[index - 1])) classes.push('pair-left');
   if (isHome(tile) && col < COLS - 1 && isHome(state.tiles[index + 1])) classes.push('pair-right');
-  if (tile?.type === 'park') {
+  if (isPark(tile)) {
     classes.push('park-tile');
-    if (row > 0 && state.tiles[index - COLS]?.type === 'park') classes.push('park-link-up');
-    if (col < COLS - 1 && state.tiles[index + 1]?.type === 'park') classes.push('park-link-right');
-    if (row < ROWS - 1 && state.tiles[index + COLS]?.type === 'park') classes.push('park-link-down');
-    if (col > 0 && state.tiles[index - 1]?.type === 'park') classes.push('park-link-left');
+    if (row > 0 && isPark(state.tiles[index - COLS])) classes.push('park-link-up');
+    if (col < COLS - 1 && isPark(state.tiles[index + 1])) classes.push('park-link-right');
+    if (row < ROWS - 1 && isPark(state.tiles[index + COLS])) classes.push('park-link-down');
+    if (col > 0 && isPark(state.tiles[index - 1])) classes.push('park-link-left');
   }
   if (index === selectedHouse) classes.push('selected');
   if (index === peeked) classes.push('peek');
@@ -1607,15 +1754,15 @@ function renderTile(element, index) {
     rising}</span><span class="scaffold">${SITE_SCAFFOLD}</span></span>`;
   const count = isHome(tile) && !waiting ? `<b>${people}</b>` : '';
   // Only a park with a factory next to it gets an edge on top, which stays bright while the park withers.
-  const edged = tile?.type === 'park' && !waiting && tile.withers !== undefined;
+  const edged = isPark(tile) && !waiting && tile.withers !== undefined;
   let nextHtml;
   if (view === 'iso') {
     const ground = wet ? waterIso(index, turn % 2 === 1, shaded) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index, quiet) : meadowIso(index, quiet);
-    const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace, isoWater, coatOf(shown, index)) : { ground: '', sprite: '' };
+    const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace, isoWater, coatOf(shown, index), extraOf(shown, state.upgrades[tile.owner])) : { ground: '', sprite: '' };
     const bridge = wet && tile?.type === 'road' && !waiting ? BRIDGE_ISO[turn % 2] : null;
     const lamp = tile?.type === 'road' && !waiting && !wet && (row + col) % 4 === 0 ? lampIso(isoLinks) : '';
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : (bridge ? bridge.under : '') + art.ground + art.sprite + (bridge ? bridge.over : '') + lamp;
-    const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace, isoWater, coatOf(offered, index)) : null;
+    const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace, isoWater, coatOf(offered, index), extraOf(offered, state.upgrades[state.current])) : null;
     const ghost = showGhost
       ? `<span class="ghost${tool === 'road' ? ' ghost-ground' : ''}" data-player="${state.current}" aria-hidden="true">${ghostArt.ground}${ghostArt.sprite}</span>`
       : '';
@@ -1625,10 +1772,10 @@ function renderTile(element, index) {
     if (wet) classes.push('water');
     sprites[index] = '';
     const ground = wet ? waterPicture(index, shaded) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index, quiet) : meadow(index, quiet);
-    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face, '', coatOf(shown, index))) : '';
+    const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face, '', coatOf(shown, index), extraOf(shown, state.upgrades[tile.owner]))) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = showGhost
-      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : cached('flat', picture, offered, links, 4, face)}</span>`
+      ? `<span class="ghost" data-player="${state.current}" aria-hidden="true">${wet && tool === 'road' ? bridgeDeck(links) : cached('ghost', ghostPicture, offered, links, 4, face, '', 0, extraOf(offered, state.upgrades[state.current]))}</span>`
       : '';
     nextHtml = ground + picked + (edged ? parkEdge() : '') + count + (tile ? '' : resourceBadge(kind)) + ghost;
   }
@@ -1752,7 +1899,7 @@ function renderMinimap() {
       if (isWater(i)) color = tile?.type === 'road' ? colors.road : colors.water;
       else if (tile) {
         if (tile.type === 'road') color = colors.road;
-        else if (tile.type === 'park') color = colors.park;
+        else if (isPark(tile)) color = colors.park;
         else {
           color = tile.owner === 1 ? '#b84a2f' : '#3b638f';
           owned[tile.owner === 1 ? 1 : 0].push([col, row]);

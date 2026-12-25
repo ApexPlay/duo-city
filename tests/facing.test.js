@@ -62,7 +62,7 @@ test('a house with its road behind has a different picture, with a lamp at the e
   assert.ok(up.includes('#ffe6a0')); // The lamp.
 });
 
-const ISO_BUILDINGS = ['house', 'apartment', 'shop', 'bank', 'farm', 'greenhouse', 'school', 'library', 'clinic', 'factory',
+const ISO_BUILDINGS = ['house', 'apartment', 'shop', 'market', 'bank', 'farm', 'greenhouse', 'school', 'library', 'clinic', 'factory',
   'mine', 'deepmine', 'windmill', 'megaturbine', 'waterwheel', 'hydroplant'];
 const FACES = ['front', 'side', 'up', 'left'];
 
@@ -99,7 +99,7 @@ test('the mines and windmills look different for a road on each side in 2.5D', (
 });
 
 test('every building that can be placed has its own 2.5D drawing, not the flat picture', () => {
-  for (const type of Object.keys(BUILDINGS).filter((t) => t !== 'road' && t !== 'park')) {
+  for (const type of Object.keys(BUILDINGS).filter((t) => t !== 'road' && t !== 'park' && t !== 'grandpark')) {
     assert.ok(ISO_BUILDINGS.includes(type), type);
     assert.ok(isoPicture(type).sprite.includes('class="cast-shadow"'), type);
   }

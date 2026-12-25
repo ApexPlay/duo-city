@@ -706,11 +706,11 @@ test('each city has its own upgrades, and keeps them', () => {
 });
 
 const UPGRADED = [
-  ['windmill', 'megaturbine'], ['waterwheel', 'hydroplant'], ['mine', 'deepmine'], ['farm', 'greenhouse'],
+  ['windmill', 'megaturbine'], ['waterwheel', 'hydroplant'], ['mine', 'deepmine'], ['farm', 'greenhouse'], ['shop', 'market'],
 ];
 
 test('windmills, water wheels, mines and farms can level up once, by their owner', () => {
-  assert.deepEqual(Object.entries(NEXT_LEVEL), UPGRADED);
+  assert.deepEqual(Object.entries(NEXT_LEVEL), [...UPGRADED, ['park', 'grandpark']]);
   for (const [from, to] of UPGRADED) {
     const spot = at(ROAD_ROW - 1, 0);
     const before = withTiles(newGame('duo'), [[ROAD_ROW - 1, 0, from]]);
@@ -726,7 +726,7 @@ test('windmills, water wheels, mines and farms can level up once, by their owner
     }
     assert.equal(working(state, state.tiles[spot]), to);
     assert.equal(stats(state, 0).jobs, BUILDINGS[to].jobs);
-    assert.ok(BUILDINGS[to].jobs > BUILDINGS[from].jobs && BUILDINGS[to].pay > BUILDINGS[from].pay);
+    assert.ok(BUILDINGS[to].jobs > BUILDINGS[from].jobs && BUILDINGS[to].pay >= BUILDINGS[from].pay);
     assert.match(problemWith({ ...state, current: 0, buildsLeft: 1, money: [999, 999] }, 'levelup', spot), /top level/);
     assert.match(problemWith({ ...before, current: 1 }, 'levelup', spot), /other player/);
     assert.match(problemWith({ ...before, money: [LEVEL_UP_COST - 1, 0] }, 'levelup', spot), /costs \$100/);
@@ -738,7 +738,7 @@ test('nothing else can level up, and upgraded buildings are not built from scrat
   for (const spot of [at(ROAD_ROW - 1, 0), at(ROAD_ROW - 1, 1), at(ROAD_ROW - 1, 2), at(ROAD_ROW, 0), at(0, RIVER_COL)]) {
     assert.match(problemWith(state, 'levelup', spot), /Only a windmill/);
   }
-  for (const [, to] of UPGRADED) assert.match(problemWith(state, to, at(ROAD_ROW - 1, 2)), /Pick something/);
+  for (const [, to] of Object.entries(NEXT_LEVEL)) assert.match(problemWith(state, to, at(ROAD_ROW - 1, 2)), /Pick something/);
   const started = must(act(state, 'windmill', at(ROAD_ROW - 1, 2)));
   assert.match(problemWith(started, 'levelup', at(ROAD_ROW - 1, 2)), /until this is finished/);
 });
