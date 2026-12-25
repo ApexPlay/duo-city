@@ -79,7 +79,7 @@
         </div>
       </details>
       </div>
-      <p id="version" class="version">Version 1.27.0</p>
+      <p id="version" class="version">Version 1.28.0</p>
     </div>
   </main>
 
@@ -93,14 +93,14 @@
       <p class="year-pill"><strong id="date"></strong> <span id="year"></span><span id="short-clock" class="short-clock" aria-hidden="true"></span></p>
       <span id="season" class="season-pill"></span>
       <div class="zoom-controls" role="group" aria-label="Map zoom">
-        <button type="button" id="zoom-out" class="quiet" aria-label="Zoom out" title="Zoom out (Shift and -)">−</button>
-        <button type="button" id="zoom-fit" class="quiet" title="Fit whole map (Shift and 0)">Fit</button>
-        <button type="button" id="zoom-in" class="quiet" aria-label="Zoom in" title="Zoom in (Shift and +)">+</button>
-        <button type="button" id="zoom-center" class="quiet" title="Center on main bridge (C)">Center</button>
+        <button type="button" id="zoom-out" class="quiet" aria-label="Zoom out" data-hint="Zoom out&#10;Shift and -">−</button>
+        <button type="button" id="zoom-fit" class="quiet" aria-label="Fit whole map" data-hint="Fit whole map&#10;Shift and 0"><svg class="bar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+        <button type="button" id="zoom-in" class="quiet" aria-label="Zoom in" data-hint="Zoom in&#10;Shift and +">+</button>
+        <button type="button" id="zoom-center" class="quiet" aria-label="Center on main bridge" data-hint="Center on main bridge&#10;Key C"><svg class="bar-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v3M8 12v3M1 8h3M12 8h3M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg></button>
       </div>
       <div id="rotate-controls" class="zoom-controls rotate-controls" role="group" aria-label="Rotate map">
-        <button type="button" id="rotate-left" class="quiet" aria-label="Rotate map left" title="Rotate map left (Q)">&#8634;</button>
-        <button type="button" id="rotate-right" class="quiet" aria-label="Rotate map right" title="Rotate map right (E)">&#8635;</button>
+        <button type="button" id="rotate-left" class="quiet" aria-label="Rotate map left" data-hint="Rotate map left&#10;Key Q">&#8634;</button>
+        <button type="button" id="rotate-right" class="quiet" aria-label="Rotate map right" data-hint="Rotate map right&#10;Key E">&#8635;</button>
       </div>
       <button type="button" id="bar-menu" class="quiet bar-menu" aria-expanded="false" title="More controls">Menu</button>
       <div id="bar-more" class="bar-more" role="group" aria-label="More controls">

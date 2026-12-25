@@ -2442,3 +2442,18 @@ const BADGES = {
 export function resourceBadge(kind) {
   return BADGES[kind] ? `<svg class="res-badge" viewBox="0 0 24 24" aria-hidden="true">${BADGES[kind]}</svg>` : '';
 }
+
+// Small one-colour signs for the numbers in the HUD. The stylesheet colours them by name.
+const SIGNS = {
+  money: '<circle cx="8" cy="8" r="7"/><path d="M10.4 5.4C9 4.200 5.900 4.500 5.900 6.300c0 2.200 4.400 1.200 4.400 3.400 0 1.900-3.200 2.100-4.700.8M8 3.300v9.400" fill="none" stroke="#fffdf6" stroke-width="1.4" stroke-linecap="round"/>',
+  people: '<circle cx="8" cy="4.600" r="3.300"/><path d="M1.800 15c0-4 2.600-6 6.200-6s6.200 2 6.200 6z"/>',
+  jobs: '<path d="M5.200 4V2.600C5.200 1.700 5.800 1 6.700 1h2.600c.9 0 1.500.7 1.500 1.600V4H14c.6 0 1 .4 1 1v3.200H1V5c0-.6.4-1 1-1zm1.500 0h2.600V2.500H6.700zM1 9.500h5.500V11h3V9.500H15V13c0 .6-.4 1-1 1H2c-.6 0-1-.4-1-1z"/>',
+  points: '<path d="m8 .9 2.200 4.600 5 .7-3.600 3.500.9 5L8 12.300l-4.500 2.400.9-5L.8 6.200l5-.7z"/>',
+  homes: '<path d="M8 1 .7 7.600h2V15H6.500v-4.500h3V15h3.800V7.600h2z"/>',
+  shops: '<path d="M2.200 1.500h11.600L15.500 6c0 1.200-1 2-2 2s-1.800-.8-1.800-.8S11 8 9.900 8 8 7.200 8 7.200 7.200 8 6.100 8s-1.800-.8-1.800-.8S3.500 8 2.500 8s-2-.8-2-2zM2 9.300h12V15H9.800v-4H6.400v4H2z"/>',
+  factories: '<path d="M11.300 1H14l.8 14H1V8l4-2.500V8l4-2.500V8l2-1.200z"/>',
+};
+
+export function sign(name) {
+  return `<svg class="sign sign-${name}" viewBox="0 0 16 16" aria-hidden="true">${SIGNS[name]}</svg>`;
+}

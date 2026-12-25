@@ -102,18 +102,10 @@
   .game > .panel .tool-tabs { display: flex; align-self: end; box-shadow: inset 0 -1px 0 var(--hair); }
 
   .game > .panel .tools { padding: 0; gap: .4rem; }
-  .game > .panel .tool {
-    flex: 1 1 0; min-width: 7.6rem; max-width: 12rem; height: 52px; padding: 0 .2rem 0 .5rem; text-align: left; line-height: 1.2;
-    display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: .35rem; align-content: center; align-items: center;
-  }
-  .game > .panel .tool svg { grid-row: 1 / span 3; width: 28px; height: 28px; margin: 0; }
-  .game > .panel .tool span, .game > .panel .tool small, .game > .panel .tool .state-note { grid-column: 2; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .game > .panel .tool span { font-size: .78rem; }
-  .game > .panel .tool small { font-size: .74rem; }
-  .game > .panel .tool .state-note { font-size: .7rem; line-height: 1.15; }
-  .game > .panel .tool .keycap { top: 3px; left: 4px; padding: 0 2px; border: 0; background: #fffdf6; font-size: .66rem; color: var(--soft); }
-  .game > .panel .tool .have { top: auto; bottom: 4px; right: 4px; }
-  .game > .panel .tool:has(.need-note) .have { top: 4px; bottom: auto; } /* the price still to save needs the whole line */
+  .game > .panel .tool { flex: 0 0 4.4rem; min-width: 0; height: 52px; padding: 2px 0 0; line-height: 1.1; }
+  .game > .panel .tool svg { width: 32px; height: 32px; margin: 0 auto; }
+  .game > .panel .tool small { font-size: .76rem; font-weight: 700; white-space: nowrap; }
+  .game > .panel .tool .keycap { top: 3px; left: 4px; padding: 0 2px; border: 0; background: none; font-size: .66rem; color: var(--soft); }
 
   .game > .panel .turn { gap: .4rem; }
   .game > .panel .turn button { min-height: 36px; height: 36px; font-size: .92rem; border-radius: 10px; }
@@ -122,7 +114,7 @@
   .game > .panel .demand { gap: .2rem .7rem; }
   .game > .panel .demand .mayor-face { width: 1.6rem; height: 1.6rem; }
   .game > .panel .demand-advice { font-size: .84rem; line-height: 1.2; }
-  .game > .panel .demand-label { font-size: .68rem; line-height: 1; letter-spacing: 0; }
+  .game > .panel .demand-item { min-height: 24px; }
 
   .game > .panel .clock { min-width: 0; }
   .game > .panel .clock-row { gap: .4rem; }
@@ -153,13 +145,8 @@
   .game > .panel .tool-tab { padding-inline: .6rem; }
 }
 
-/* A tab holds up to 7 cards: on a narrower laptop the side columns and the cards are tighter, so none is out of sight. */
 @media (min-width: 1100px) and (max-width: 1599px) and (min-height: 501px), (min-width: 1100px) and (max-width: 1599px) and (pointer: fine) {
   .game > .panel { grid-template-columns: 15rem minmax(0, 1fr) 15.5rem; column-gap: .8rem; }
-  .game > .panel .tools { gap: .25rem; }
-  .game > .panel .tool { min-width: 6.4rem; padding: 0 .1rem 0 .3rem; grid-template-columns: 22px minmax(0, 1fr); column-gap: .25rem; }
-  .game > .panel .tool svg { width: 22px; height: 22px; }
-  .game > .panel .tool span { font-size: .74rem; }
   .game > .panel .tool-tab { padding-inline: .7rem; }
 }
 
@@ -182,8 +169,11 @@
   .game > .panel .tool-tabs { gap: 0; }
   .game > .panel .tool-tab, .game > .panel .tool-tab.wanted { height: 40px; padding: 0 .2rem; }
   .game > .panel .tool-tab::after { content: none; }
-  .game > .panel .tool svg { width: 24px; height: 24px; }
-  .game > .panel .tool { line-height: 1.1; }
+  /* Five and a bit cards fit beside End year at 390px, and the next one peeks in. */
+  .game > .panel .tools { gap: .3rem; }
+  .game > .panel .tool { flex: 1 0 calc((100% - 1.5rem) / 5.4); min-width: 44px; max-width: 5rem; padding: 0; line-height: 1.1; }
+  .game > .panel .tool svg { width: 30px; height: 30px; }
+  .game > .panel .tool small { font-size: .74rem; font-weight: 700; }
   .game > .panel .turn { gap: .25rem; }
   .game > .panel .turn .quiet { height: 40px; }
   .game > .panel .turn .primary { margin-bottom: 2px; }
@@ -210,4 +200,44 @@
   .game > .panel .message, .hud-open > .panel .message { height: 62px; line-height: 15.5px; }
   .hud-toggle, .game > .panel .upgrade-btn { height: 40px; }
   .hud-open > .panel .msg-wrap, .hud-open > .panel .clock { padding-top: 0; border-top: 0; }
+}
+
+/* ===== Compact icons =====
+   Signs with numbers instead of words, and the hover text that carries the words (src/hint.js). */
+.sign { flex: none; width: 1rem; height: 1rem; fill: currentColor; }
+.sign-money { color: #96690a; } .sign-people { color: #35618f; } .sign-jobs { color: #7a4e2c; } .sign-points { color: #b06a08; }
+.sign-homes { color: #2f7d42; } .sign-shops { color: #a8690c; } .sign-factories { color: #44678c; }
+.bar-icon { display: block; width: 1.05rem; height: 1.05rem; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.hint-bubble {
+  position: fixed; left: 0; top: 0; z-index: 60; width: max-content; max-width: min(17rem, calc(100vw - 12px)); padding: .4rem .65rem;
+  border-radius: 10px; background: #2b3a2f; color: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .25);
+  font-size: .8rem; font-weight: 600; line-height: 1.35; white-space: pre-line; pointer-events: none;
+}
+.hint-bubble[hidden] { display: none; }
+.hint-bubble::first-line { font-weight: 800; color: #ffe9a3; }
+.game [data-hint] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* City card: level and builds on one line, the four numbers on the next. */
+.game > .players .tip-btn { display: inline-flex; align-items: center; gap: .25rem; min-height: 24px; border: 0; white-space: nowrap; }
+.game > .players .tip-wrap { position: static; }
+.game > .players .tip { left: 0; right: auto; min-width: 100%; max-width: 19rem; margin-top: .2rem; white-space: normal; }
+.game > .players .player dl div { display: block; }
+.game > .players .player dd { font-size: .88rem; }
+.game > .panel .demand-item { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1px .3rem; }
+.demand-item .sign { grid-row: 1 / span 2; width: 1.15rem; height: 1.15rem; }
+.demand-item .demand-value { font-size: .72rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.mini-demand .sign { width: .72rem; height: .72rem; }
+@media (min-width: 860px) and (min-height: 501px), (min-width: 860px) and (pointer: fine) {
+  .game > .players .player { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 .9rem; }
+  .game > .players .player-head, .game > .players .player dl { grid-column: 1 / -1; }
+  .game > .players .level-btn { margin: 0; }
+  .game > .players .builds-row { margin: 0; white-space: nowrap; }
+  .game > .players .player dl { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0 .9rem; }
+}
+@media (max-width: 859px), (max-height: 500px) and (pointer: coarse) {
+  .game > .players .player dl { grid-template-columns: repeat(4, auto); justify-content: space-between; }
+  .game > .players .tip-btn::after { inset: -4px -8px -14px; }
+  .game > .players .level-btn::after { inset: -14px -4px -4px; }
+  .game > .players .tip { right: 0; max-width: none; }
 }
