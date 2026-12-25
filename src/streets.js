@@ -49,7 +49,7 @@ const distance = (a, b) => Math.hypot(a.col - b.col, a.row - b.row);
 
 // The spot to admire a sight from: at the front, and on the dry side of a water wheel.
 function sightSpot(state, index) {
-  const riverOnRight = ['waterwheel', 'hydroplant'].includes(state.tiles[index].type) && index % COLS < COLS - 1 && isWater(index + 1);
+  const riverOnRight = ['waterwheel', 'hydroplant'].includes(state.tiles[index].type) && index % COLS < COLS - 1 && isWater(index + 1, state.map);
   return { x: riverOnRight ? 0.12 : 0.88, y: 0.86 };
 }
 

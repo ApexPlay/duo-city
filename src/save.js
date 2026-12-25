@@ -2,6 +2,7 @@
 
 import { BUILDINGS, COLS, LAND, MODES, ORES, PLANTS, ROWS, UPGRADES } from './game.js';
 import { newScoreLog } from './chart.js';
+import { LAYOUTS } from './maps.js';
 
 export const SAVE_VERSION = 1;
 const SIZE = COLS * ROWS;
@@ -40,11 +41,12 @@ export function unpack(text) {
     const { version, state: small, monthMs, scores, seen, eventYear } = JSON.parse(text);
     if (version !== SAVE_VERSION || !has(MODES, small.mode)) return null;
     const { players } = MODES[small.mode];
-    const state = { ...small };
+    // Games saved before the named maps had their own shape don't say which map they are on: all had the straight river.
+    const state = { ...small, map: small.map ?? null };
     for (const name of MAPS) state[name] = grow(small[name], FITS[name]);
     const whole = (n, below = Infinity) => Number.isInteger(n) && n >= 0 && n < below;
     const perCity = (list, fits) => Array.isArray(list) && list.length === players && list.every(fits);
-    const good = whole(state.year) && whole(state.month, 12) && whole(state.current, players) && whole(state.buildsLeft)
+    const good = (state.map === null || has(LAYOUTS, state.map)) && whole(state.year) && whole(state.month, 12) && whole(state.current, players) && whole(state.buildsLeft)
       && typeof state.over === 'boolean' && typeof state.endless === 'boolean'
       && perCity(state.money, Number.isFinite) && perCity(state.change, Number.isFinite)
       && perCity(state.levels, (level) => whole(level))
