@@ -62,7 +62,7 @@ test('a house with its road behind has a different picture, with a lamp at the e
   assert.ok(up.includes('#ffe6a0')); // The lamp.
 });
 
-const ISO_BUILDINGS = ['house', 'apartment', 'shop', 'market', 'bank', 'farm', 'greenhouse', 'school', 'library', 'clinic', 'townhall', 'factory',
+const ISO_BUILDINGS = ['house', 'duplex', 'cafe', 'bandstand', 'lumbermill', 'apartment', 'shop', 'market', 'bank', 'farm', 'greenhouse', 'school', 'library', 'clinic', 'townhall', 'factory',
   'mine', 'deepmine', 'windmill', 'megaturbine', 'waterwheel', 'hydroplant'];
 const FACES = ['front', 'side', 'up', 'left'];
 
@@ -155,5 +155,23 @@ test('houses come in four coats of paint, in both views', () => {
   for (const make of [(coat) => isoPicture('house', undefined, 4, 'front', 'side', coat).sprite, (coat) => tilePicture('house', undefined, 4, 'front', undefined, coat)]) {
     assert.equal(new Set([0, 1, 2, 3].map(make)).size, 4);
     assert.equal(make(2), make(2));
+  }
+});
+
+test('the look of a house comes from its tile: the same every time, and never the paint of the house beside it', async () => {
+  const { houseCoat } = await import('../src/art.js');
+  const seen = new Set();
+  for (let row = 0; row < 20; row++) for (let col = 0; col < 20; col++) {
+    const coat = houseCoat(col, row);
+    seen.add(coat);
+    assert.equal(coat, houseCoat(col, row));
+    assert.notEqual(coat & 3, houseCoat(col + 1, row) & 3);
+    assert.notEqual(coat & 3, houseCoat(col, row + 1) & 3);
+  }
+  assert.equal(seen.size, 32);
+  for (const coat of seen) for (const people of [2, 4, 6, 8]) for (const face of ['front', 'side', 'up', 'left']) {
+    const art = isoPicture('house', undefined, people, face, 'side', coat).sprite + tilePicture('house', undefined, people, face, undefined, coat);
+    assert.doesNotMatch(art, /NaN|undefined/);
+    assert.equal(art.match(/chimney-puff/g).length, 2);
   }
 });

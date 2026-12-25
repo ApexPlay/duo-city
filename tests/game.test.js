@@ -819,6 +819,9 @@ test('the dock numbers the tools of each tab from 1, and no number is a zoom key
   const tabs = [...src.matchAll(/\{ id: '(\w+)', label: '\w+', tools: \[([^\]]*)\]/g)];
   assert.equal(tabs.length, 4);
   for (const [, , list] of tabs) assert.ok(list.split(',').filter(Boolean).length <= 9);
+  assert.ok(src.includes('const TOOLS = TOOL_TABS.flatMap('), 'the cards stand in tab order');
+  const listed = tabs.flatMap(([, , list]) => list.split(',').map((x) => x.trim().replace(/'/g, '')).filter(Boolean));
+  assert.deepEqual(listed.sort(), [...Object.keys(BUILDINGS).filter((id) => !BUILDINGS[id].from), 'clear', 'levelup'].sort(), 'every tool is in one tab');
   const town = tabs.find((t) => t[1] === 'town')[2].split(',').map((x) => x.trim().replace(/'/g, ''));
   assert.equal(town.indexOf('bank') + 1, 5);
 });
@@ -865,4 +868,31 @@ test('the status tip follows the city, not the year it was set in', () => {
   const september = { ...withTiles(start, [[ROAD_ROW - 1, 2, 'house'], [ROAD_ROW + 1, 2, 'shop'], [ROAD_ROW + 1, 3, 'shop']]), month: 8 };
   assert.equal(statusTip({ ...september, month: 8 }), statusTip({ ...september, month: 8 }));
   assert.doesNotMatch(statusTip(september), /Happy/);
+});
+
+test('a duplex, cafe, bandstand and lumber mill follow their own rules', () => {
+  const spot = at(10, 10);
+  const base = { ...newGame('solo'), allUnlocked: false, levels: [2], money: [1000] };
+  const ready = (list) => { const s = withTiles(base, list); return { ...s, tiles: s.tiles.map((t) => (t ? { ...t, built: true } : t)) }; };
+  assert.equal(homeSize(ready([[10, 10, 'duplex']]), spot), 6);
+  // A cafe only helps the homes it touches, a bandstand reaches 3 tiles and no further.
+  assert.equal(homeSize(ready([[10, 10, 'house'], [10, 11, 'cafe']]), spot), 5);
+  assert.equal(homeSize(ready([[10, 10, 'house'], [11, 11, 'cafe']]), spot), 4);
+  assert.equal(homeSize(ready([[10, 10, 'house'], [13, 13, 'bandstand']]), spot), 5);
+  assert.equal(homeSize(ready([[10, 10, 'house'], [14, 10, 'bandstand']]), spot), 4);
+  // Two of a kind count, a third does not.
+  assert.equal(homeSize(ready([[10, 10, 'house'], [13, 10, 'bandstand'], [7, 10, 'bandstand'], [10, 7, 'bandstand']]), spot), 6);
+
+  const wood = (n, extra = {}) => {
+    const s = ready([[10, 11, 'road']]);
+    const plants = Array(s.tiles.length).fill(null);
+    [at(8, 8), at(9, 9), at(12, 12), at(11, 10)].slice(0, n).forEach((i) => { plants[i] = { kind: 'pines', ...extra }; });
+    plants[at(9, 10)] = { kind: 'flowers' };
+    return { ...s, plants };
+  };
+  assert.equal(problemWith(wood(4), 'lumbermill', spot), null);
+  assert.match(problemWith(wood(3), 'lumbermill', spot), /needs 4 trees within 2 tiles. Here: 3/);
+  for (const tool of ['duplex', 'bandstand', 'lumbermill']) {
+    assert.match(problemWith({ ...wood(4), levels: [1] }, tool, spot), /unlocks at city level 2/);
+  }
 });

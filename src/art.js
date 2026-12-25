@@ -337,23 +337,33 @@ function blk({ x, w, top, bot, look, roof = 'flat', h = 7, brick = false }) {
   return s;
 }
 
+const stack = (x, y, w, h) => chimney(x, y, w, h) + puff(r1(x + w / 2), r1(y - 2.4)); // A house's chimney and its smoke.
+
+// The yard of a house in the flat view: the same thing as in 2.5D, in front of the left corner.
+const YARDS_FLAT = {
+  clothesline: `<path fill="none" stroke="${INK}" stroke-width=".9" stroke-linecap="round" d="M.8 37.6V31M9.8 37.6V31M.8 31.6Q5.3 32.8 9.8 31.6"/><path fill="#fff" stroke="${INK}" stroke-width=".5" d="M2 32h2.6v3H2z"/><path fill="#e58b78" stroke="${INK}" stroke-width=".5" d="M5.8 32.2h2.4v2.5H5.8z"/>`,
+  mailbox: `<path stroke="${INK}" stroke-width="1.2" stroke-linecap="round" d="M5 38v-3.4"/><path fill="var(--city)" stroke="${INK}" stroke-width=".7" d="M2.8 34.8v-1.6q0-1.2 1.2-1.2h3.2v2.8z"/>`,
+  flowerbed: `<rect x="1.4" y="35.4" width="9" height="2.8" rx="1.2" fill="#96693f" stroke="${INK}" stroke-width=".7"/><path class="blooms" stroke="#f7cf55" stroke-width="1.7" stroke-linecap="round" d="M3 35.6h.01M7.4 35.6h.01"/><path class="blooms" stroke="#e5688a" stroke-width="1.7" stroke-linecap="round" d="M5.2 35.2h.01M9.2 35.4h.01"/>`,
+  choppingblock: `<path fill="#a87446" stroke="${INK}" stroke-width=".8" stroke-linejoin="round" d="M3 35.4v2.4q2 1 4 0v-2.4z"/><ellipse cx="5" cy="35.4" rx="2" ry=".8" fill="#f0cf9c" stroke="${INK}" stroke-width=".6"/><path stroke="#6b4a2c" stroke-width=".9" stroke-linecap="round" d="M5.4 35.2l2.8-3.2"/><path fill="#d5dde2" stroke="${INK}" stroke-width=".5" d="M4.4 35.2l1.8-1.6.8.8-1.4 1.4z"/>`,
+};
+
 function houseCottage(look = LOOKS.house[0]) {
   return `${blk({ x: 8, w: 17, top: 23, bot: 33.5, look, roof: 'pitch', h: 7 })}
-    ${chimney(19, 12, 3.2, 5.6)}${puff(20.6, 9.6)}
+    ${stack(look.swap ? 13.4 : 19, 12, 3.2, 5.6)}
     ${door(11, 26.4, 4.6, 7.1, TEAM)}${win(18.6, 26.2, 4.4, 4.2, true)}${sideWin(25, 1.6, 4.8, 27, 3.4)}
     ${bush(6.4, 32, 2.3)}`;
 }
 
 function houseFamily(look = LOOKS.house[0]) {
   return `${blk({ x: 6, w: 21, top: 21, bot: 34, look, roof: 'pitch', h: 8 })}
-    ${chimney(20.5, 9.4, 3.4, 6.4)}${puff(22.2, 7)}
+    ${stack(look.swap ? 12 : 20.5, 9.4, 3.4, 6.4)}
     ${win(8.6, 24.4, 4.6, 4.6)}${door(14.6, 26.2, 4.8, 7.8, TEAM)}${win(21, 24.4, 4.6, 4.6, true)}${sideWin(27, 1.6, 4.8, 25, 4.4)}
     ${bush(35.6, 33.2, 2.2, 'var(--leaf-dark, #3b763b)')}`;
 }
 
 function houseTownhouse(look = LOOKS.house[0]) {
   return `${blk({ x: 8, w: 19, top: 15, bot: 34.5, look, roof: 'pitch', h: 6.5 })}
-    ${chimney(22, 4.8, 3.2, 6.4)}${puff(23.6, 2.6)}
+    ${stack(look.swap ? 13 : 22, 4.8, 3.2, 6.4)}
     ${win(10.2, 18.6, 4.2, 4.6, true)}${win(15.4, 18.6, 4.2, 4.6)}${win(20.6, 18.6, 4.2, 4.6)}
     ${win(10.2, 27, 4.2, 4.6)}${door(15.4, 26.6, 4.6, 7.9, TEAM)}${win(20.8, 27, 4.2, 4.6, true)}
     ${sideWin(27, 1.6, 4.8, 19.6, 4.4)}${sideWin(27, 1.6, 4.8, 28, 4)}
@@ -363,7 +373,7 @@ function houseTownhouse(look = LOOKS.house[0]) {
 function houseVilla(look = LOOKS.house[0]) {
   return `${blk({ x: 4, w: 26, top: 17, bot: 35, look, roof: 'pitch', h: 8 })}
     ${rc(13.4, 9.6, 6.4, 5, look.wall, 1.1)}${win(14.9, 10.6, 3.4, 3.2, true)}${poly([[12.4, 9.8], [16.6, 6], [20.8, 9.8]], 'var(--city)', 1.2)}
-    ${chimney(25, 5.8, 3.2, 6.4)}${puff(26.6, 3.6)}
+    ${stack(look.swap ? 8.4 : 25, 5.8, 3.2, 6.4)}
     ${win(6.6, 20.4, 4.4, 4.4)}${win(14.6, 20.4, 4.4, 4.4, true)}${win(22.6, 20.4, 4.4, 4.4)}
     ${win(6.6, 28.4, 4.4, 4.6)}${win(22.6, 28.4, 4.4, 4.6)}${door(14.2, 27.4, 5, 7.6, TEAM)}
     ${rc(12.8, 26.4, 7.8, 1.7, '#f1ece0', 0.9)}${rc(13.2, 28, 1.1, 7, '#fbf8ef', 0.7)}${rc(19.1, 28, 1.1, 7, '#fbf8ef', 0.7)}
@@ -590,7 +600,44 @@ function guildIcon() {
     <path fill="#e6e9ea" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round" d="M20.5 12.6 25.2 9.4 30 15.6 26.4 18.4zM10.6 14.5q2.5-5.5 8.5-4l-.8 2.5 2 2.6-3.6 3.2-2.4-2.6z"/>`;
 }
 
+// Two front doors side by side, each half in its own paint.
+function duplex() {
+  const look = LOOKS.duplex;
+  return `${blk({ x: 4, w: 25, top: 18, bot: 34, look, roof: 'pitch', h: 7 })}
+    ${rc(16.5, 18.6, 12, 15, look.wall2, 0)}${stack(8, 8.4, 3.2, 6)}${stack(22, 8.4, 3.2, 6)}
+    ${win(6.4, 20.6, 4.2, 4)}${win(12, 20.6, 4.2, 4, true)}${win(18, 20.6, 4.2, 4)}${win(23.4, 20.6, 4.2, 4, true)}
+    ${win(5.8, 27.6, 4, 4.2, true)}${door(11.2, 26.6, 4.4, 7.4, TEAM)}${door(17.6, 26.6, 4.4, 7.4, TEAM)}${win(23.6, 27.6, 4, 4.2)}
+    ${sideWin(29, 1.4, 5, 21, 4.2)}`;
+}
+
+function cafe() {
+  return `${blk({ x: 5, w: 20, top: 18, bot: 34, look: LOOKS.cafe, roof: 'pitch', h: 7 })}
+    ${rc(7, 26.6, 9.4, 6, '#ffe6a0', 1.1)}${door(18, 26.4, 4.6, 7.6, TEAM)}${awn(5, 25, 22.4, 2.6, 6, TEAM)}
+    <g transform="translate(14 14.6) scale(.8)">${CUP}</g>
+    <path stroke="${INK}" stroke-width="1.2" d="M33 26.4V35.4M30.6 31.4h4.8"/>${poly([[28.4, 27], [33, 23], [37.6, 27]], TEAM, 1.1)}`;
+}
+
+function bandstand() {
+  return `${groundShadow(5, 35, 34.6)}${rc(6, 30, 28, 4.6, LOOKS.bandstand.base, 1.4)}
+    <path stroke="${INK}" stroke-width="2.6" d="M9 17V30M16.4 17V30M23.6 17V30M31 17V30"/><path stroke="${LOOKS.bandstand.wall}" stroke-width="1.3" d="M9 17V30M16.4 17V30M23.6 17V30M31 17V30"/>
+    <path fill="none" stroke="${LOOKS.bandstand.wall}" stroke-width="1" d="M9 26.6h7.4M23.6 26.6H31"/>
+    ${poly([[4.6, 17.6], [20, 6.4], [35.4, 17.6]], LOOKS.bandstand.roof, 1.5)}${poly([[14.6, 17.6], [20, 6.4], [25.4, 17.6]], TEAM, 0.8)}
+    <circle cx="20" cy="6" r="1.5" fill="#f7cf55" stroke="${INK}" stroke-width=".9"/>`;
+}
+
+function lumbermill() {
+  const logs = [[4, 32.6], [8.4, 32.6], [6.2, 28.8]];
+  return `${blk({ x: 11, w: 19, top: 19, bot: 34, look: LOOKS.lumbermill, roof: 'pitch', h: 7.5 })}
+    ${rc(14.6, 24.6, 9, 9.4, TEAM, 1.2)}<path stroke="#f3ead2" stroke-width="1" d="M14.6 24.6l9 9.4M23.6 24.6l-9 9.4"/>${sideWin(30, 1.4, 5, 24, 4.4)}
+    <g transform="translate(20 14.6) scale(.8)">${SAW}</g>
+    ${logs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#e6bd84" stroke="${INK}" stroke-width="1.1"/><circle cx="${x}" cy="${y}" r=".9" fill="none" stroke="#a4623f" stroke-width=".6"/>`).join('')}`;
+}
+
 const PICTURES = {
+  duplex: () => duplex(),
+  cafe: () => cafe(),
+  bandstand: () => bandstand(),
+  lumbermill: () => lumbermill(),
   house: () => houseFamily(),
   apartment,
   shop,
@@ -777,12 +824,12 @@ function cached(key, make) {
 
 // Buildings in the city are stretched up from their base, so roofs and chimneys rise above the
 // top of their cell (the road, park and bridge stay flat).
-const TALL = new Set(['house', 'apartment', 'shop', 'factory', 'school', 'library', 'clinic', 'townhall', 'bank', 'windmill', 'market']);
+const TALL = new Set(['house', 'apartment', 'shop', 'factory', 'school', 'library', 'clinic', 'townhall', 'bank', 'windmill', 'market', 'duplex', 'cafe', 'lumbermill']);
 const tall = (shapes) => `<g transform="translate(0 -10.8) scale(1 1.3)">${shapes}</g>`;
 
 export function housePicture(people = 4, coat = 0, extra = '') {
   const kind = people <= 2 ? 0 : people <= 4 ? 1 : people <= 6 ? 2 : 3;
-  return cached(`house${kind}-${coat}-${extra}`, () => [houseCottage, houseFamily, houseTownhouse, houseVilla][kind](LOOKS.house[coat]) + (FLAT_EXTRAS[extra]?.(kind) ?? ''));
+  return cached(`house${kind}-${coat}-${extra}`, () => [houseCottage, houseFamily, houseTownhouse, houseVilla][kind](houseLook(coat)) + YARDS_FLAT[houseLook(coat).yard] + (FLAT_EXTRAS[extra]?.(kind) ?? ''));
 }
 
 const buildingArt = (type, extra = '') => cached(`${type}-${extra}`, () => (extra === 'rooftop' ? apartment(true) : PICTURES[type]() + (FLAT_EXTRAS[extra]?.() ?? '')));
@@ -1400,15 +1447,28 @@ const turnedLayout = ({ doorLeft, at, front, flank }) => ({ doorLeft: !doorLeft,
 const TEAM = 'var(--city)';
 const TEAM_DARK = 'var(--city-dark)'; // The same on a wall in the shade.
 const LIT = 'var(--lit, #ffe6a0)'; // A window with the light on, day and night.
+// What stands in the yard of a house, next to the paint and the chimney (see houseLook).
+const YARDS = ['clothesline', 'mailbox', 'flowerbed', 'choppingblock'];
+// A house's coat is one number, 0 to 31: the paint (0 to 3), the yard (times 4) and the side of the chimney (16).
+const houseLook = (coat) => ({ ...LOOKS.house[coat & 3], yard: YARDS[(coat >> 2) & 3], swap: coat > 15 });
+// The coat of the house on a tile. The tile alone decides it, and houses side by side never have the same paint.
+export function houseCoat(col, row) {
+  const pick = (n, below) => Math.floor(rand(col, row, n) * below);
+  return ((col + row) & 1) | (pick(81, 2) << 1) | (pick(82, 4) << 2) | (pick(83, 2) << 4);
+}
 const LINE = { edge: 1.2, door: 1, part: 0.9, trim: 0.8, seam: 0.6, fine: 0.5 };
 const LOOKS = {
-  // The four coats of paint a house can have.
+  // The four coats of paint a house can have: cream and terracotta, sage and brown, warm white and slate, blush and rose.
   house: [
-    { wall: '#fdf0d2', roof: '#ec9a5c' },
-    { wall: '#fbe3d6', roof: '#c9828f' },
-    { wall: '#f6ecd8', roof: '#b5835c' },
-    { wall: '#f4f0cf', roof: '#93818c' },
+    { wall: '#fdeecb', roof: '#dd7a4e' },
+    { wall: '#bfd4a2', roof: '#a9744f' },
+    { wall: '#fbf5e6', roof: '#7f91a3' },
+    { wall: '#f8d3bd', roof: '#b96f78' },
   ],
+  duplex: { wall: '#b9d2da', wall2: '#f7e6c0', roof: '#8d6a72' },
+  cafe: { wall: '#f4c7b4', roof: '#7d5a4a' },
+  bandstand: { wall: '#fffaf0', roof: '#6f9f93', base: '#d9c9ab' },
+  lumbermill: { wall: '#c69a63', roof: '#5f7f63' },
   apartment: { wall: '#f6c9a4', roof: '#cdb58f' },
   shop: { wall: '#fbdf98', roof: '#2f9ba0' },
   market: { wall: '#fbdf98', roof: '#2f9ba0' },
@@ -1437,6 +1497,8 @@ const TOWN = {
   house2: { p: 6.8, H: 13, R: 5.6, floors: 2, cols: 3, home: true, balcony: true },
   house3: { p: 8.4, H: 11.4, R: 6, floors: 2, cols: 3, home: true, dormer: true },
   apartment: { p: 7.8, H: 20, floors: 4, cols: 3, balconies: true, garden: true, flag: true },
+  duplex: { p: 8.4, H: 11.4, R: 5.4, floors: 2, cols: 4, home: true, twin: true },
+  cafe: { p: 7.6, H: 9.8, R: 5, floors: 1, cols: 3, awning: true, cafe: true },
   shop: { p: 8.4, H: 11, floors: 2, cols: 3, awning: true },
   bank: { p: 8.3, H: 9.6, floors: 1, cols: 3, columns: true, coin: true, flag: true },
   school: { p: 8.8, H: 9.8, R: 5, floors: 2, cols: 4, tower: true, brick: true },
@@ -1534,13 +1596,14 @@ const chimneyIso = (lay, x, y, z0, z1, half = 1.2, wall = '#c98d72') => {
 
 // The garden round a building: the path to the road, then a fence or hedge with a gap for it, bushes and flowers.
 // The flowers go in winter and the bushes get snow.
-function plotIso(lay, p, doorU, home, hedge) {
+function plotIso(lay, p, doorU, home, hedge, yard) {
   const { hidden, at } = lay;
   const e = 11.7;
   const s = hidden ? -1 : 1;
   const strip = (u0, u1, a, b) => loop3([at(u0, a), at(u1, a), at(u1, b), at(u0, b)]);
-  let a = skin(strip(doorU - 1.5, doorU + 1.5, s * p, s * ISO_EDGE), '#ecdfc0', 0.5)
-    + lines3([0.35, 0.7].map((k) => { const d = s * (p + (ISO_EDGE - p) * k); return [at(doorU - 1.5, d), at(doorU + 1.5, d)]; }), '#b9a983', LINE.fine);
+  const kerb = ISO_EDGE + (50 - PAVE) * 0.256; // The path crosses the strip of grass and ends at the pavement.
+  let a = skin(strip(doorU - 1.5, doorU + 1.5, s * p, s * kerb), '#ecdfc0', 0.5)
+    + lines3([0.25, 0.5, 0.75].map((k) => { const d = s * (p + (kerb - p) * k); return [at(doorU - 1.5, d), at(doorU + 1.5, d)]; }), '#b9a983', LINE.fine);
   const gap = 2.6;
   const rails = hidden ? [[[-e, e], [e, e], [e, -e], [doorU + gap, -e]], [[doorU - gap, -e], [-e, -e]]] : [[[-e, e], [doorU - gap, e]], [[doorU + gap, e], [e, e], [e, -e]]];
   const run = (z) => rails.map((pts) => pts.map(([u, v]) => at(u, v, z)));
@@ -1552,7 +1615,10 @@ function plotIso(lay, p, doorU, home, hedge) {
   } else a += lines3(run(0.5), 'var(--leaf-dark, #3b763b)', 2.7) + lines3(run(1.1), 'var(--leaf-mid, #539547)', 1.7);
   const m = (p + e) / 2;
   const bushes = [at(-p + 0.6, m, 1), at(p - 0.4, m, 1), at(m, -p + 1.6, 1), at(m, 0.6, 1)].filter((q, i) => i > 1 || hidden || Math.abs([-p + 0.6, p - 0.4][i] - doorU) > 2.6);
-  const beds = [-0.62, -0.34, 0.34, 0.62].flatMap((k) => (hidden || Math.abs(k * p - doorU) > 1.9 ? [at(k * p, m + 0.2, 0.4)] : [])).concat([-0.4, 0.42, 0.74].map((k) => at(m + 0.2, k * p, 0.4)));
+  // What stands in the yard takes the place of the bushes and flowers there.
+  const taken = yard && yard !== 'mailbox';
+  if (taken) bushes.splice(-2);
+  const beds = [-0.62, -0.34, 0.34, 0.62].flatMap((k) => (hidden || Math.abs(k * p - doorU) > 1.9 ? [at(k * p, m + 0.2, 0.4)] : [])).concat((taken ? [] : [-0.4, 0.42, 0.74]).map((k) => at(m + 0.2, k * p, 0.4)));
   a += dots3(bushes, 'var(--leaf-dark, #3b763b)', 3.6) + dots3(bushes.map(([x, y, z]) => [x - 0.2, y, z + 0.5]), 'var(--leaf-light, #82ba5f)', 2.1)
     + dots3(bushes.map(([x, y, z]) => [x, y, z + 1]), '#f7fbff', 2.2, 'class="snow-cap" ')
     + dots3(beds, '#fff6e0', 1.7, 'class="blooms" ') + dots3(beds, 'var(--petal-color, #f4a4b4)', 1.2, 'class="blooms" ');
@@ -1564,6 +1630,41 @@ function plotIso(lay, p, doorU, home, hedge) {
       + `<rect x="${r1(mx - 1.4)}" y="${r1(my - 5)}" width="2.8" height="2.2" rx=".7" fill="${TEAM}" stroke="${INK}" stroke-width=".6"/>`;
   }
   return a;
+}
+
+// What stands in the yard of a house: beside the wall away from the road, where it can be seen at every turn of the map.
+// It is drawn after the walls because it is in front of them.
+function yardIso(lay, p, doorU, yard) {
+  const { at, front, hidden } = lay;
+  const side = turnedLayout(lay);
+  const m = (p + 11.4) / 2;
+  if (yard === 'clothesline') {
+    const [a, b, z] = [-p + 0.6, p - 1.4, 5];
+    const step = (b - a) / 7;
+    const cloth = (i, len) => rectOn(side, m, a + i * step, a + (i + 1.5) * step, z - 0.4 - len, z - 0.4);
+    const rope = [[at(m, a, 0), at(m, a, z)], [at(m, b, 0), at(m, b, z)], [at(m, a, z - 0.2), at(m, (a + b) / 2, z - 0.7), at(m, b, z - 0.2)]];
+    return lines3(rope, INK, 0.8) + skin(cloth(0.7, 2.6) + cloth(4.8, 2.6), side.front('#fffdf6'), 0.5) + skin(cloth(2.75, 2.1), side.front('#e58b78'), 0.5);
+  }
+  if (yard === 'mailbox') {
+    if (hidden) return ''; // A house with its road behind it has one at the end of the path already.
+    const box = [doorU + 2, 10.6, doorU + 3.6, 13];
+    const w = wallsIso(lay, box, 2.4, 4.4, TEAM);
+    const top = loop3([at(box[0], box[1], 4.4), at(box[2], box[1], 4.4), at(box[2], box[3], 4.4), at(box[0], box[3], 4.4)]);
+    return lines3([[at(doorU + 2.8, 11.8, 0), at(doorU + 2.8, 11.8, 2.4)]], INK, 1.2) + hull(w.d + top, 1) + w.art + flat3(top, '#fff6e2');
+  }
+  if (yard === 'flowerbed') {
+    const [a, b] = [-p + 1, p - 1.6];
+    const spots = [-0.5, 0.6].flatMap((dx) => [0, 1, 2, 3, 4].map((i) => at(m + dx, a + 0.8 + ((b - a - 1.6) * i) / 4, 1.2)));
+    return skin(loop3([at(m - 1.3, a), at(m + 1.3, a), at(m + 1.3, b), at(m - 1.3, b)]), '#96693f', 0.7)
+      + dots3(spots.map(([x, y]) => [x, y, 0.5]), 'var(--leaf-mid, #539547)', 1.9)
+      + ['#f7cf55', '#e5688a'].map((c, n) => dots3(spots.filter((_, i) => i % 2 === n), c, 1.5, 'class="blooms" ')).join('');
+  }
+  // A chopping block with an axe in it, and a stack of logs against the wall.
+  const [x, y] = P3(...at(m, p * 0.45, 1.5)).map(r1);
+  const logs = [[-0.75, 0.8], [-0.52, 0.8], [-0.29, 0.8], [-0.63, 2], [-0.4, 2]].map(([k, z]) => at(p + 1.2, k * p, z));
+  return dots3(logs, INK, 2.5) + dots3(logs, '#d9a86c', 1.7)
+    + `<path fill="${front('#a87446')}" stroke="${INK}" stroke-width=".8" d="M${r1(x - 1.6)} ${y}v1.6q1.6 1 3.2 0v-1.6z"/><ellipse cx="${x}" cy="${y}" rx="1.6" ry=".8" fill="#f0cf9c" stroke="${INK}" stroke-width=".6"/>`
+    + `<path stroke="#6b4a2c" stroke-width=".9" stroke-linecap="round" d="M${x} ${r1(y - 0.3)}l2.6-3"/><path fill="#d5dde2" stroke="${INK}" stroke-width=".5" stroke-linejoin="round" d="M${r1(x - 0.9)} ${r1(y - 0.1)}l1.5-1.9 1 .8-1.2 1.7z"/>`;
 }
 
 // The school's bell tower, astride the ridge. `low` is the height of the roof under its corners.
@@ -1596,14 +1697,16 @@ function isoBuilding(spec, look, face) {
   const fh = H / floors;
   const mid = (i, n) => -p + ((i + 0.5) * 2 * p) / n;
   const dc = Math.floor(cols / 2);
-  const doorU = spec.awning ? mid(cols - 1, cols) : mid(dc, cols);
+  const doors = spec.twin ? [dc - 1, dc] : [spec.awning ? cols - 1 : dc]; // Columns of windows that are doors instead.
+  const doorU = spec.twin ? 0 : mid(doors[0], cols);
 
   // Walls and roof share one outline.
   const walls = wallsIso(lay, box, 0, H, wall);
   const top = spec.saw ? sawIso(lay, box, H, wall, roof) : R ? pitchIso(spec.pediment ? lay : side, box, H, R, wall, roof) : deckIso(lay, box, H, roof, spec.awning);
-  let a = castIso(-p, -p, p, p, H * 0.7 + (R ?? 0)) + plotIso(lay, p, doorU, spec.home, spec.gardens) + footIso(-p, -p, p, p);
+  let a = castIso(-p, -p, p, p, H * 0.7 + (R ?? 0)) + plotIso(lay, p, doorU, spec.home, spec.gardens, look.yard) + footIso(-p, -p, p, p);
   if (spec.saw) a += stackIso(lay, -p * 0.5, -p * 0.62, H, 19, spec.clean) + (spec.shifts ? stackIso(lay, p * 0.4, -p * 0.62, H, 16) : '');
   a += hull(walls.d + top.d) + walls.art + flat3(rectOn(lay, p, -p, p, 0, 1.3) + rectOn(side, p, -p, p, 0, 1.3), 'rgba(50,40,40,.2)');
+  if (spec.twin) a += flat3(rectOn(lay, p, 0, p, 1.3, H), front(look.wall2)); // The other half of the house.
   if (spec.brick) {
     // A few bricks here and there instead of a full pattern.
     const bricks = (l) => [[-0.86, 0.5], [-0.3, 0.42], [0.4, 0.52], [0.8, 0.2], [-0.56, 0.9], [0.14, 0.93], [0.88, 0.8]].map(([u, z]) => rectOn(l, p, u * p - 0.8, u * p + 0.6, z * H, z * H + 0.7)).join('');
@@ -1619,14 +1722,14 @@ function isoBuilding(spec, look, face) {
   for (let f = 0; f < floors; f++) {
     const z = f * fh + fh * (f ? 0.22 : 0.26);
     for (let i = 0; i < cols; i++) {
-      if (f === 0 && (spec.awning || (i === dc && !hidden))) continue;
+      if (f === 0 && (spec.awning || (doors.includes(i) && !hidden))) continue;
       list.push([mid(i, cols), z, ww, wh, spec.shifts || (f + i) % 3 === 1]);
     }
     for (let i = 0; i < n2; i++) others.push([mid(i, n2), z, ww, wh, spec.shifts || (f + i) % 2 === 1]);
   }
   if (spec.awning) list.push(hidden ? [0, 1.7, 2 * p - 3, 3.9, true] : [-p + 5.9, 1.7, 9, 3.9, true]);
   a += windowsIso(side, p, others, { shutters: spec.home && cols > 2 }) + windowsIso(lay, p, list, { shutters: spec.home });
-  if (!hidden) a += doorIso(lay, p, doorU, spec.home ? 1.5 : 1.8, Math.min(6, fh * 0.8));
+  if (!hidden) a += doors.map((i) => doorIso(lay, p, mid(i, cols), spec.twin ? 1.3 : spec.home ? 1.5 : 1.8, Math.min(6, fh * 0.8))).join('');
 
   if (spec.balconies) {
     // Balconies in the owner's colour.
@@ -1658,11 +1761,14 @@ function isoBuilding(spec, look, face) {
     // A big open book on the ridge. Like the coin and the cross it stands in the middle, where a building in front cannot hide it.
     a += uprightIso(lay, 0, 0, H + R - 0.4, `<path fill="#fffdf4" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round" d="M0-1.4C-2-3-4.4-3-6.4-2.2V-8.6C-4.4-9.4-2-9.4 0-7.8 2-9.4 4.4-9.4 6.4-8.6V-2.2C4.4-3 2-3 0-1.4z"/><path fill="none" stroke="${INK}" stroke-width=".7" d="M0-7.8V-1.4M-4.8-6.8l3 .4M-4.8-4.8l3 .4M4.8-6.8l-3 .4M4.8-4.8l-3 .4"/>`);
   }
+  if (look.yard) a += yardIso(lay, p, doorU, look.yard);
   if (spec.home) {
     // Chimney on the far side of the ridge, and a round window in the gable.
-    a += chimneyOn(side, p, H, R);
+    a += chimneyOn(side, p, H, R, look.swap);
     a += `<path fill="${LIT}" stroke="${side.front('#fff8e8')}" stroke-width=".7" d="${loop3(disc((u, z) => side.at(u, p, z), H + R * 0.3, 1.2))}"/>`;
   }
+  if (spec.twin) a += chimneyOn(side, p, H, R, !look.swap); // One for each family.
+  if (spec.cafe) a += terraceIso(lay, p) + signIso(lay, 0, 0, H + R - 0.6, CUP);
   if (spec.dormer) {
     const d = [-2.4, 2, 2.4, p * 0.66];
     const z = H + R * 0.18;
@@ -1684,7 +1790,7 @@ function isoBuilding(spec, look, face) {
     const pots = [at(-4.4, 3.4, H + 1.6), at(0, 4.4, H + 1.6), at(4.4, 1.6, H + 1.6)];
     a += dots3(pots, 'var(--leaf-dark, #3b763b)', 3.4) + dots3(pots.map(([x, y, z]) => [x, y, z + 0.5]), 'var(--leaf-light, #82ba5f)', 2) + tankIso(at(1, -3.6, H + 0.7));
   }
-  if (spec.awning) {
+  if (spec.awning && !spec.cafe) {
     a += chimneyIso(lay, p * 0.6, -p * 0.55, H + 0.7, H + 5.2);
     // A giant shopping bag on the roof.
     a += signIso(lay, 0, 0, H + 0.9, `<path fill="none" stroke="${INK}" stroke-width="2.3" d="M-1.9-7V-8.6a1.9 1.9 0 0 1 3.8 0V-7"/><path fill="none" stroke="#fff6e2" stroke-width=".9" d="M-1.9-6.6V-8.6a1.9 1.9 0 0 1 3.8 0V-6.6"/><path fill="#f59ab5" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round" d="M-3.8-7H3.8L4.5 0H-4.5z"/><path fill="#fff6e2" d="M-4-4.7H4L4.2-2.6H-4.2z"/>`);
@@ -1692,7 +1798,85 @@ function isoBuilding(spec, look, face) {
   return a;
 }
 const signIso = (lay, x, y, z, body) => uprightIso(lay, x, y, z, body);
-const chimneyOn = (side, p, H, R) => chimneyIso(side, -p * 0.34, -p * 0.5, H + R * 0.45, H + R + 2.6);
+const chimneyOn = (side, p, H, R, swap) => chimneyIso(side, -p * 0.34, swap ? p * 0.5 : -p * 0.5, H + R * 0.45, H + R + 2.6);
+
+// Signs for the ridge: a steaming cup, and a saw blade.
+const CUP = `<path fill="none" stroke="${INK}" stroke-width="2.6" d="M4-6.6h1.6a2 2 0 0 1 0 4H3.6"/><path fill="none" stroke="#fffdf4" stroke-width="1.1" d="M4-6.6h1.6a2 2 0 0 1 0 4H3.6"/><path fill="#fffdf4" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round" d="M-4.6-8H4.4C4.4-3 3-.4-.1-.4S-4.6-3-4.6-8z"/><path stroke="#8a5a3c" stroke-width="1.4" d="M-3.6-7H3.4"/>`;
+const SAW = `<path fill="#dfe5e8" stroke="${INK}" stroke-width="1" stroke-linejoin="round" d="${Array.from({ length: 24 }, (_, i) => { const t = (i * Math.PI) / 12; const r = i % 2 ? 4.2 : 5.4; return `${i ? 'L' : 'M'}${r1(r * Math.cos(t))} ${r1(r * Math.sin(t) - 4.4)}`; }).join('')}z"/><circle cy="-4.4" r="1.5" fill="${TEAM}" stroke="${INK}" stroke-width=".9"/>`;
+
+// A cafe table under a parasol, beside the wall that shows from every side.
+function terraceIso({ at }, p) {
+  const [x, y] = [p + 2.6, -1.6];
+  const ring = (r, z) => Array.from({ length: 8 }, (_, i) => at(x + r * Math.cos((i * Math.PI) / 4), y + r * Math.sin((i * Math.PI) / 4), z));
+  const cone = ring(2.8, 6.2).map((q, i, all) => loop3([q, all[(i + 1) % 8], at(x, y, 8.6)]));
+  const stools = [at(x, y - 3.2, 1), at(x, y + 3.2, 1)];
+  return flat3(loop3(ring(2.6, 0)), SHADOW) + dots3(stools, INK, 2.8) + dots3(stools, '#c99a5f', 1.7)
+    + lines3([[at(x, y), at(x, y, 6.4)]], INK, 1.3) + hull(loop3(ring(1.7, 2.4)), 1) + flat3(loop3(ring(1.7, 2.4)), '#fffaf0')
+    + hull(cone.join(''), 1.1) + flat3(cone.join(''), '#fffaf0') + flat3(cone.filter((_, i) => i % 2).join(''), TEAM);
+}
+
+// A round bandstand: a low stage with steps to the road, eight posts and a pointed roof.
+function isoBandstand(face) {
+  const look = LOOKS.bandstand;
+  const lay = layout(face);
+  const { hidden, at } = lay;
+  const ring = (r, z) => Array.from({ length: 8 }, (_, i) => { const t = ((i + 0.5) * Math.PI) / 4; return [r * Math.cos(t), r * Math.sin(t), z]; });
+  const sides = (r, z0, z1) => ring(r, z0).map((q, i, all) => { const b = all[(i + 1) % 8]; return { near: q[0] + b[0] + q[1] + b[1] > 0.1, right: q[0] + b[0] > q[1] + b[1] + 0.1, d: loop3([q, b, [b[0], b[1], z1], [q[0], q[1], z1]]) }; }).filter((s) => s.near);
+  const [r, z, top, tip] = [7.8, 2.2, 12.6, 19.4];
+  const stage = sides(r, 0, z);
+  const floor = loop3(ring(r, z));
+  const posts = ring(r - 0.9, z).map((q) => [q, [q[0], q[1], top]]);
+  const front = (q) => q[0][0] + q[0][1] > 0;
+  const post = (list) => lines3(list, INK, 2) + lines3(list, look.wall, 1);
+  const rail = (list) => lines3(list.map(([a, b]) => [[a[0], a[1], z + 2.6], [b[0], b[1], z + 2.6]]), look.wall, 0.9);
+  const pairs = posts.map((q, i) => [q[0], posts[(i + 1) % 8][0]]);
+  const eave = ring(r + 1.4, top);
+  const roof = eave.map((q, i) => { const b = eave[(i + 1) % 8]; return { x: q[0] + b[0], y: q[1] + b[1], i, d: loop3([q, b, [0, 0, tip]]) }; });
+  // Only the sides of the roof that slope towards the eye are drawn. The rest are behind them.
+  const seen = roof.filter((s) => s.x + s.y > -18);
+  const right = seen.filter((s) => s.x > s.y + 0.1);
+  const pole = P3(0, 0, tip).map(r1);
+  let a = castIso(-r, -r, r, r, 9) + trackIso(lay, 0, 1.8, -r + 1, r - 1) + footIso(-r + 2, -r + 2, r - 1.6, r - 1.6);
+  a += hull(stage.map((s) => s.d).join('') + floor) + flat3(stage.filter((s) => !s.right).map((s) => s.d).join(''), look.base) + flat3(stage.filter((s) => s.right).map((s) => s.d).join(''), shaded(look.base)) + skin(floor, '#e9cf9f', 0.5);
+  if (!hidden) a += skin(rectOn(lay, r, -2, 2, 0, 1.1) + loop3([at(-2, r - 0.6, 1.1), at(2, r - 0.6, 1.1), at(2, r, 1.1), at(-2, r, 1.1)]), '#f3ead6', 0.5);
+  a += post(posts.filter((q) => !front(q))) + rail(pairs.filter(([p, q]) => p[0] + p[1] + q[0] + q[1] < 0));
+  // Two music stands wait on the stage.
+  a += lines3([[[-1, 3, z], [-1, 3, z + 3.6]], [[3, -1, z], [3, -1, z + 3.6]]], INK, 0.9) + dots3([[-1, 3, z + 3.8], [3, -1, z + 3.8]], INK, 2.2);
+  const steps = hidden ? -1 : lay.doorLeft ? 1 : 7; // The side with the steps has no rail.
+  const near = pairs.filter(([p, q], i) => i !== steps && p[0] + p[1] + q[0] + q[1] > 0);
+  a += lines3(near.map(([p, q]) => [[p[0], p[1], z + 2.6], [q[0], q[1], z + 2.6]]), INK, 1.9) + rail(near) + post(posts.filter(front));
+  a += hull(roof.map((s) => s.d).join('')) + flat3(roof.map((s) => s.d).join(''), look.roof) + flat3(seen.filter((s) => s.i % 2).map((s) => s.d).join(''), TEAM) + flat3(right.map((s) => s.d).join(''), 'rgba(40,30,40,.2)')
+    + flat3(loop3(ring(3, top + (tip - top) * 0.68)), '#f7fbff', 'class="snow-cap" ');
+  return a + `<circle cx="${pole[0]}" cy="${r1(pole[1] - 0.6)}" r="1.5" fill="#f7cf55" stroke="${INK}" stroke-width=".9"/>`;
+}
+
+// A plank shed with a saw blade on the ridge, and logs waiting beside it.
+function isoLumberMill(face) {
+  const look = LOOKS.lumbermill;
+  const lay = layout(face);
+  const side = turnedLayout(lay);
+  const { hidden, at, front, flank } = lay;
+  const [x0, x1, y0, y1] = [-3.6, 9, -8.4, 6];
+  const [H, R] = [8.4, 5.6];
+  const mid = (x0 + x1) / 2;
+  const box = [x0, y0, x1, y1];
+  const walls = wallsIso(lay, box, 0, H, look.wall);
+  const roof = pitchIso(side, [y0, x0, y1, x1], H, R, look.wall, look.roof);
+  let a = castIso(...footprint(at, ...box), 9) + trackIso(lay, mid, 2.3, y0, y1, '#dcc79a') + footIso(...footprint(at, ...box)) + hull(walls.d + roof.d) + walls.art;
+  const plank = (l, y, u0, u1) => [2.8, 5.6].map((h) => [l.at(u0, y, h), l.at(u1, y, h)]);
+  a += lines3(plank(lay, y1, x0, x1), dim(front(look.wall), 0.8), 0.5) + lines3(plank(side, x1, y0, y1), dim(flank(look.wall), 0.8), 0.5);
+  a += windowsIso(side, x1, [[-4.6, 3, 3, 3.4, true], [2.4, 3, 3, 3.4, false]]);
+  if (hidden) a += windowsIso(lay, y1, [[mid - 3, 3, 3, 3.4, false], [mid + 3, 3, 3, 3.4, true]]);
+  else a += skin(rectOn(lay, y1, mid - 3, mid + 3, 0, 6.8), front(TEAM), 0.6) + lines3([[at(mid - 3, y1), at(mid + 3, y1, 6.8)], [at(mid + 3, y1), at(mid - 3, y1, 6.8)]], front('#f3ead2'), 0.9);
+  a += roof.art + signIso(lay, mid, (y0 + y1) / 2, H + R, SAW);
+  // Logs: three below and two on top, all in the same few paths.
+  const logs = [[-11, 1.4], [-8.3, 1.4], [-5.6, 1.4], [-9.7, 3.8], [-7, 3.8]].map(([x, z]) => [at(x, -1, z), at(x, 9.4, z)]);
+  for (const row of [logs.slice(0, 3), logs.slice(3)]) {
+    const ends = row.map((l) => l[1]);
+    a += lines3(row, INK, 4) + lines3(row, '#9a6a42', 2.8) + dots3(ends, '#e6bd84', 2.5) + dots3(ends, '#a4623f', 0.9);
+  }
+  return a;
+}
 
 // A saw-tooth roof: three slopes with a long skylight in each, stepping along the door wall.
 function sawIso({ doorLeft, at, front }, [x0, y0, x1, y1], H, wall, roof) {
@@ -2214,6 +2398,7 @@ function busyIso(lay, p) {
 }
 
 const ISO_CUSTOM = {
+  bandstand: isoBandstand, lumbermill: isoLumberMill,
   market: isoMarket,
   farm: isoFarm, greenhouse: isoGreenhouse, mine: isoMine, deepmine: isoDeepMine, windmill: isoWindmill, megaturbine: isoMegaTurbine,
   waterwheel: (face, river) => isoMill('waterwheel', face, river), hydroplant: (face, river) => isoMill('hydroplant', face, river),
@@ -2224,7 +2409,7 @@ function isoBuildingArt(key, face, river, coat, extra) {
   const id = `${key}|${face}|${river}|${coat}|${extra}`;
   let art = isoCache.get(id);
   if (art === undefined) {
-    art = (ISO_CUSTOM[key] ? ISO_CUSTOM[key](face, river) : isoBuilding(extra ? { ...TOWN[key], [extra]: true } : TOWN[key], key.startsWith('house') ? LOOKS.house[coat] : LOOKS[key], face)).replace(ROOF, (roof, d) => `${roof}<path fill="url(#roof-wash)" d="${d}"/>`);
+    art = (ISO_CUSTOM[key] ? ISO_CUSTOM[key](face, river) : isoBuilding(extra ? { ...TOWN[key], [extra]: true } : TOWN[key], key.startsWith('house') ? houseLook(coat) : LOOKS[key], face)).replace(ROOF, (roof, d) => `${roof}<path fill="url(#roof-wash)" d="${d}"/>`);
     isoCache.set(id, art);
   }
   return art;

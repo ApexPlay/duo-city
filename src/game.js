@@ -27,6 +27,7 @@ export const MODES = {
 // months: how long it takes to build. Until then a building does nothing.
 // people: how many live in a home before parks, schools and factories change it.
 // boost: how many people a mill adds to homes in reach.
+// trees: how many trees must stand within EFFECT_RANGE when it is placed.
 // from: this is the upgraded version of that building, and can only be made with Level Up.
 // output: how many farms or mines an upgraded one counts as.
 export const LEVEL_UP_COST = 100;
@@ -46,6 +47,10 @@ export const BUILDINGS = {
   mine: { name: 'Mine', cost: 70, months: 5, jobs: 4, pay: 5, on: ['coal', 'iron'], help: 'Goes on coal or iron. 4 jobs that pay $5 a year each. A coal mine and an iron mine together earn a factory $60 a year extra.' },
   bank: { name: 'Bank', cost: 250, months: 5, jobs: 4, pay: 5, help: '4 jobs that pay $5 a year each. Homes nearby stay the same.' },
   waterwheel: { name: 'Water Wheel', cost: 80, months: 4, jobs: 2, pay: 6, boost: 2, riverside: true, help: 'Goes beside the river. Hydro power! 2 jobs that pay $6 a year each. Homes right next to it gain 2 people. Grinds wheat: $5 a year extra for each farm.' },
+  duplex: { name: 'Duplex', cost: 90, months: 4, people: 6, help: 'Two homes in one, for 6. Likes parks, dislikes factories.' },
+  cafe: { name: 'Cafe', cost: 80, months: 3, jobs: 2, pay: 6, boost: 1, help: '2 jobs ($6/yr). Homes right next to it gain 1 person.' },
+  bandstand: { name: 'Bandstand', cost: 60, months: 2, boost: 1, help: 'Music for the whole neighborhood: homes up to 3 tiles away gain 1 person.' },
+  lumbermill: { name: 'Lumber Mill', cost: 80, months: 4, jobs: 4, pay: 6, trees: 4, help: 'Goes where at least 4 trees stand within 2 tiles. 4 jobs that pay $6 a year each.' },
   megaturbine: { name: 'Mega Turbine', from: 'windmill', cost: LEVEL_UP_COST, months: 4, jobs: 2, pay: 8, boost: 2, help: '2 jobs that pay $8 a year each. Homes nearby gain 2 people. Grinds wheat: $5 a year extra for each farm.' },
   hydroplant: { name: 'Hydro Plant', from: 'waterwheel', cost: LEVEL_UP_COST, months: 5, jobs: 4, pay: 7, boost: 3, help: '4 jobs that pay $7 a year each. Homes right next to it gain 3 people. Grinds wheat: $5 a year extra for each farm.' },
   deepmine: { name: 'Deep Mine', from: 'mine', cost: LEVEL_UP_COST, months: 5, jobs: 7, pay: 6, output: 2, help: '7 jobs that pay $6 a year each. Digs up as much as 2 mines.' },
@@ -65,7 +70,7 @@ export const CLEAR_COST = 10;
 // Level Up (the tool) is unlocked too. Everything not listed here is there from level 1.
 export const CITY_LEVELS = [0, 12, 30, 60]; // people needed for levels 1, 2, 3, 4
 export const UNLOCKS = {
-  school: 2, library: 2, windmill: 2, mine: 2, waterwheel: 2,
+  school: 2, library: 2, windmill: 2, mine: 2, waterwheel: 2, duplex: 2, lumbermill: 2, bandstand: 2,
   factory: 3, apartment: 3, clinic: 3, townhall: 3, levelup: 3,
   bank: 4,
 };
@@ -157,6 +162,7 @@ export const WITHER_MONTHS = 12;
 export const GRIND_PAY = 5;
 const MILLS = ['windmill', 'waterwheel'];
 
+const MUSIC_RANGE = 3; // How far a bandstand is heard.
 const HOME_SWING = 2;
 // Schools, libraries and clinics each add this to nearby homes, up to MAX_EFFECTS of each kind.
 export const CIVIC = ['school', 'library', 'clinic', 'townhall'];
@@ -386,16 +392,22 @@ function spreadWither(state, changed, index, monthPart) {
 }
 
 // The tiles around this one where a building of this type changes homes.
-// A water wheel only reaches the tiles it touches, the others reach further.
+// A water wheel and a cafe only reach the tiles they touch, a bandstand reaches furthest.
 export function reach(type, index) {
   const kind = kindOf(type);
-  if (kind === 'waterwheel') return neighbors(index);
+  if (kind === 'waterwheel' || kind === 'cafe') return neighbors(index);
+  if (kind === 'bandstand') return around(index, MUSIC_RANGE);
   if (!['park', 'factory', ...CIVIC, 'windmill'].includes(kind)) return [];
+  return around(index, EFFECT_RANGE);
+}
+
+// Every tile up to `range` steps away, corners too.
+function around(index, range) {
   const col = index % COLS;
   const row = Math.floor(index / COLS);
   const found = [];
-  for (let r = Math.max(0, row - EFFECT_RANGE); r <= Math.min(ROWS - 1, row + EFFECT_RANGE); r++) {
-    for (let c = Math.max(0, col - EFFECT_RANGE); c <= Math.min(COLS - 1, col + EFFECT_RANGE); c++) {
+  for (let r = Math.max(0, row - range); r <= Math.min(ROWS - 1, row + range); r++) {
+    for (let c = Math.max(0, col - range); c <= Math.min(COLS - 1, col + range); c++) {
       if (r !== row || c !== col) found.push(r * COLS + c);
     }
   }
@@ -412,7 +424,7 @@ function nearby(state, index, kind) {
 
 const countNearby = (state, index, kind) => nearby(state, index, kind).length;
 
-// People added by the best mills in reach, up to a limit.
+// People added by the best parks, mills, cafes or bandstands in reach, up to a limit.
 function millBoost(state, index, kind) {
   return best(nearby(state, index, kind).map((type) => BUILDINGS[type].boost));
 }
@@ -437,7 +449,8 @@ export function homeSize(state, index) {
   const civic = CIVIC.reduce((sum, kind) => sum + Math.min(MAX_EFFECTS, countNearby(state, index, kind)), 0);
   return Math.max(0, BUILDINGS[tile.type].people + bonus(state, tile.owner, 'people', tile.type)
     + millBoost(state, index, 'park') - factoryHarm(state, index)
-    + civic * CIVIC_BOOST + millBoost(state, index, 'windmill') + millBoost(state, index, 'waterwheel'));
+    + civic * CIVIC_BOOST + millBoost(state, index, 'windmill') + millBoost(state, index, 'waterwheel')
+    + millBoost(state, index, 'cafe') + millBoost(state, index, 'bandstand'));
 }
 
 export function residents(state, index) {
@@ -452,6 +465,10 @@ function output(state, kind, matches = () => true) {
     return type && kindOf(type) === kind && matches(tile, index) ? sum + (BUILDINGS[type].output ?? 1) : sum;
   }, 0);
 }
+
+// How many trees that still stand are close enough for a lumber mill here.
+export const treesNear = (state, index) => around(index, EFFECT_RANGE)
+  .filter((n) => ['trees', 'pines'].includes(state.plants[n]?.kind) && wither(state, n) < 1).length;
 
 // Working coal and iron mines on the whole map (a deep mine counts as 2), and how many of this player's factories get both.
 // Cities share what they mine: each pair of mines supplies one factory in every city.
@@ -637,7 +654,7 @@ export function demand(state, player) {
   let factories = 0;
   state.tiles.forEach((tile) => {
     if (tile?.owner !== player) return;
-    if (kindOf(tile.type) === 'shop') shops++;
+    if (['shop', 'cafe'].includes(kindOf(tile.type))) shops++;
     if (tile.type === 'factory') factories++;
   });
   const clamp = (n) => Math.max(15, Math.min(100, Math.round(n)));
@@ -695,6 +712,7 @@ export function problemWith(state, tool, index) {
   if (!neighbors(index).some((n) => state.tiles[n]?.type === 'road')) {
     return building.on ? 'Build a road to this patch first.' : 'Build next to a road.';
   }
+  if (building.trees && treesNear(state, index) < building.trees) return `A ${building.name} needs ${building.trees} trees within ${EFFECT_RANGE} tiles. Here: ${treesNear(state, index)}.`;
   if (!canAfford(state, tool)) return `You need $${priceOf(state, tool)} for that.`;
   return null;
 }
@@ -744,6 +762,9 @@ export function milestones(state, player) {
     }
   }
   if (has('shop')) found.push({ id: 'shop', text: 'Town News: First shop opened for business!' });
+  if (has('cafe')) found.push({ id: 'cafe', text: 'Town News: The new cafe smells of fresh bread!' });
+  if (has('bandstand')) found.push({ id: 'bandstand', text: 'Town News: The band plays its first tune!' });
+  if (has('lumbermill')) found.push({ id: 'lumbermill', text: 'Town News: The lumber mill cuts its first planks!' });
   if (has('school')) found.push({ id: 'school', text: 'Town News: First school welcomed students!' });
   if (has('library')) found.push({ id: 'library', text: 'Town News: The new library lends its first book!' });
   if (has('townhall')) found.push({ id: 'townhall', text: 'Town News: The Town Hall clock strikes for the first time!' });

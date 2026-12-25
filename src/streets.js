@@ -4,7 +4,7 @@
 import { BUILDINGS, COLS, ROWS, isWater, jobsOf, residents, wither, working } from './game.js';
 
 // Places people like to stop and admire on the way home.
-export const SIGHTS = ['park', 'windmill', 'megaturbine', 'waterwheel', 'hydroplant', 'grandpark'];
+export const SIGHTS = ['park', 'windmill', 'megaturbine', 'waterwheel', 'hydroplant', 'grandpark', 'bandstand'];
 // A sight is nearby if stopping there makes the walk home at most this many tiles longer.
 export const MAX_DETOUR = 6;
 // The most walks worked out at once.
