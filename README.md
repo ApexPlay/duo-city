@@ -23,6 +23,9 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - Windmills and water wheels grind wheat: each one earns $5 a year extra for every farm on the map.
   With 2 players the cities share the wheat, whoever built the farm.
 - Two new civic buildings join the school: the Library (level 2) and the Clinic (level 3). Each gives nearby homes 1 more person and some jobs.
+- The Town Hall (Civic, level 3, $280) takes 8 months, has 4 jobs at $6 a year and gives nearby homes 1 more person. One for each city.
+- The Mayor's face sits beside the advice. After each turn a small **Mayor's Report** shows money earned, the change in people and the next goal. It never holds up the game, and **Report** under Menu turns it off.
+- Each building button shows how many you have built. **Map**, `2.5D`, `Day`, `SFX`, **Report**, **Finish game** and **New game** are under **Menu**.
 - Cities have levels. A city grows from level 1 to 4 as more people live in it (12, 30, and 60 people), and each level unlocks
   buildings: schools, windmills, mines, and water wheels at level 2; factories, apartments, and Level Up at level 3; banks at level 4.
   Locked buttons stay readable and say what they need.
@@ -78,7 +81,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - When a timed game ends, **Keep playing** carries on with the same city. The stars or the winner stay.
 - The city is saved on this device at the end of every turn and when you leave the page. **Continue** on the start screen opens it again, and a new game asks before replacing it.
 
-Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and `1` to `5` (`6` on the Work tab) pick a tool in the open tab, `U` picks Level Up, and `Backspace` picks Clear. Use the **Town / Work / Civic** tabs to switch tool groups and **Upgrades** for the skill tree, **End year / End turn** to finish early, and the header toggles for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
+Keys: arrows move around the map, Enter builds, `Z` (or `Ctrl+Z`) undoes, and `1` to `5` (`6` on the Work tab) pick a tool in the open tab, `U` picks Level Up, and `Backspace` picks Clear. Use the **Town / Work / Civic** tabs to switch tool groups and **Upgrades** for the skill tree, **End year / End turn** to finish early, and the toggles under **Menu** for `Flat` / `2.5D` or `SFX` / `Muted`. Tap any existing building to inspect it.
 
 ## Work on it
 

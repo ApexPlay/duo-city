@@ -37,7 +37,7 @@ export function pack({ state, ...rest }) {
 // The saved game, or null if the text is broken, or from a version of the game that saved differently.
 export function unpack(text) {
   try {
-    const { version, state: small, monthMs, scores, seen, eventYear } = JSON.parse(text);
+    const { version, state: small, monthMs, scores, seen, eventYear, yearBook } = JSON.parse(text);
     if (version !== SAVE_VERSION || !has(MODES, small.mode)) return null;
     const { players } = MODES[small.mode];
     const state = { ...small };
@@ -58,6 +58,7 @@ export function unpack(text) {
       scores: chart ? scores : newScoreLog(players),
       seen: Array.isArray(seen) ? seen : [],
       eventYear: eventYear ?? null,
+      ...(perCity(yearBook?.earned, Number.isFinite) && perCity(yearBook.people, Number.isFinite) ? { yearBook } : {}),
     };
   } catch {
     return null;

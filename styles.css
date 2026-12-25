@@ -2656,3 +2656,27 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
 @media (max-width: 600px), (max-width: 859px) and (max-height: 500px), (max-height: 500px) and (pointer: coarse) {
   .game > .bar.menu-open > .bar-more { flex-wrap: wrap; }
 }
+
+/* ===== The Mayor ===== */
+.mayor-face { flex: none; width: 2rem; height: 2rem; }
+.mayor-face svg { display: block; width: 100%; height: 100%; }
+.report {
+  position: absolute; z-index: 27; right: .75rem; bottom: calc(var(--hud-bottom, 9.6rem) + .75rem); width: 17.5rem; padding: .6rem .7rem .55rem;
+  display: grid; grid-template-columns: 2.6rem 1fr auto; gap: .1rem .55rem; align-items: center; color: var(--ink, #2f3a2c);
+  background: #fffaf0; border: 2px solid #d9c9a4; border-radius: 10px; box-shadow: 0 6px 18px rgb(44 36 24 / .22); cursor: pointer;
+}
+.report[hidden] { display: none; }
+.report .mayor-face { grid-row: span 2; width: 2.6rem; height: 2.6rem; }
+.report h2 { margin: 0; font-size: .92rem; }
+.report p { margin: 0; font-size: .82rem; line-height: 1.3; }
+.report .report-close { border: 0; background: none; font-size: 1.1rem; line-height: 1; min-width: 1.75rem; min-height: 1.75rem; color: inherit; cursor: pointer; }
+.report .report-sums { grid-column: 2 / -1; }
+.report .report-sums b + b, .report .report-sums b:nth-of-type(2) { margin-left: .5rem; }
+.report .report-goal { grid-column: 1 / -1; }
+.report .report-goal { margin-top: .25rem; padding-top: .3rem; border-top: 1.5px dashed #d9c9a4; }
+@media (prefers-reduced-motion: no-preference) { .report { animation: report-in 240ms ease-out; } }
+@keyframes report-in { from { opacity: 0; transform: translateY(10px); } }
+@media (max-width: 859px), (max-height: 500px) and (pointer: coarse) {
+  .report { left: calc(.4rem + env(safe-area-inset-left, 0px)); right: calc(.4rem + env(safe-area-inset-right, 0px)); bottom: calc(var(--hud-bottom, 12rem) + 2.6rem); width: auto; }
+  .report .report-close { min-width: 44px; min-height: 44px; margin: -.4rem -.4rem 0 0; }
+}

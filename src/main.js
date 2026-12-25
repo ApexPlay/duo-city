@@ -15,6 +15,7 @@ import { createHold } from './hold.js';
 import { addScore, chartSeries, growthChart, newScoreLog } from './chart.js';
 import { pack, unpack } from './save.js';
 import { createPeople } from './people.js';
+import { mayorMood, mayorPicture, nextGoal } from './town-talk.js';
 import { SPEEDS, SPEED_KEY, parseSpeed } from './speed.js';
 import { rotateCell, rotateLinks, rotatePoint, unrotateCell, unrotateDir, unrotatePoint } from './rotate.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted, setWind } from './sound.js';
@@ -35,7 +36,7 @@ const TOOL_NAMES = { clear: 'Clear', levelup: 'Level Up' };
 const TOOL_TABS = [
   { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank'] },
   { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel', 'levelup'] },
-  { id: 'civic', label: 'Civic', tools: ['park', 'school', 'library', 'clinic', 'clear'] },
+  { id: 'civic', label: 'Civic', tools: ['park', 'school', 'library', 'clinic', 'townhall', 'clear'] },
   { id: 'upgrades', label: 'Upgrades', tools: [] }, // Shows the skill tree instead.
 ];
 // A tool's number is its place in its tab, so the dock shows 1-5 (or 1-6) and the keys match it.
@@ -356,6 +357,8 @@ function open(game, saved = false) {
   weatherSeason = '';
   lastEventYear = game.eventYear;
   scoreLog = game.scores;
+  yearBook = game.yearBook?.earned?.length === state.money.length ? game.yearBook : newYearBook(state);
+  $('report').hidden = true;
   seenMilestones = new Set(game.seen);
   // Levels a saved city has already are old news.
   state.money.forEach((_, player) => {
@@ -389,7 +392,7 @@ function save() {
   if (!state || $('game').hidden) return;
   if (held && !history.length && state.year === START_YEAR && state.month === 0 && state.current === 0) return;
   try {
-    localStorage.setItem(SAVE_KEY, pack({ state, monthMs, scores: scoreLog, seen: [...seenMilestones], eventYear: lastEventYear }));
+    localStorage.setItem(SAVE_KEY, pack({ state, monthMs, scores: scoreLog, seen: [...seenMilestones], eventYear: lastEventYear, yearBook }));
   } catch { /* storage may be blocked or full */ }
 }
 
@@ -832,7 +835,10 @@ function nextMonth() {
   const before = state;
   state = advanceMonth(state);
   const opened = describeOpenings(before);
-  state.money.forEach((money, player) => showPayoutPop(player, money - before.money[player]));
+  state.money.forEach((money, player) => {
+    showPayoutPop(player, money - before.money[player]);
+    yearBook.earned[player] += money - before.money[player];
+  });
   if (!turnEnds) {
     // Undo must not turn back the clock or keep pay from a building that was taken back,
     // so the months also pass in the cities it can go back to.
@@ -864,10 +870,46 @@ function nextMonth() {
     }
     playTurn();
   }
+  if (state.over) $('report').hidden = true;
+  else showReport(before.current);
   render();
   save();
   if (state.over) showResult();
 }
+
+// What has happened since each city's last report: money earned (before anything was spent) and the people it had then.
+let yearBook = newYearBook();
+function newYearBook(from) {
+  return { earned: (from?.money ?? [0, 0]).map(() => 0), people: (from?.money ?? [0, 0]).map((_, player) => (from ? stats(from, player).people : 0)) };
+}
+
+// The Mayor's Report: a postcard in the corner after every turn. The game does not wait for it. It leaves by itself,
+// goes away with a tap, and can be turned off in the menu.
+const REPORT_KEY = 'metrocity-report';
+let reportsOn = true;
+try { reportsOn = localStorage.getItem(REPORT_KEY) !== 'off'; } catch { /* storage may be blocked */ }
+let reportTimer = 0;
+function showReport(player) {
+  const { people: now } = stats(state, player);
+  const grown = now - yearBook.people[player];
+  const earned = Math.round(yearBook.earned[player]);
+  yearBook.people[player] = now;
+  yearBook.earned[player] = 0;
+  if (!reportsOn) return;
+  const card = $('report');
+  card.dataset.player = player;
+  card.innerHTML = `<span class="mayor-face">${mayorPicture(mayorMood(state, player), newSeason())}</span>
+    <h2>Mayor's Report${state.mode === 'duo' ? ` · ${CITY_NAMES[player]}` : ` ${state.year - 1}`}</h2>
+    <button type="button" class="report-close" aria-label="Close the report">×</button>
+    <p class="report-sums"><b>+$${earned}</b> earned <b>${grown < 0 ? '−' : '+'}${Math.abs(grown)}</b> people</p>
+    <p class="report-goal"><b>Next:</b> ${nextGoal(state, player)}</p>`;
+  card.hidden = false;
+  clearTimeout(reportTimer);
+  reportTimer = setTimeout(() => { card.hidden = true; }, 9000);
+}
+
+// The season that began this month, or ''. The Mayor dresses up for that month.
+const newSeason = () => (SEASONS[state.month].id !== SEASONS[(state.month + 11) % 12].id ? SEASONS[state.month].id : '');
 
 function carryOn() {
   if (!state?.over) return;
@@ -1450,7 +1492,7 @@ function renderDemand() {
   const advice = state.over ? '' : demandAdvice({ homes, shops, factories }, locked);
   wantedTab = state.over ? null : urgentTab({ shops, factories }, locked);
   if ($('demand-pill').textContent !== advice) $('demand-pill').textContent = advice;
-  $('demand').innerHTML = `<div class="demand-top"><p class="demand-advice">${advice}</p>
+  $('demand').innerHTML = `<div class="demand-top"><span class="mayor-face" title="The Mayor">${mayorPicture(mayorMood(state, state.current), newSeason())}</span><p class="demand-advice">${advice}</p>
     <button type="button" class="demand-help" title="What do the bars mean?" aria-label="What do the bars mean?" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">?</button></div>` + bars.map(({ label, value, cls }) => `
     <div class="demand-item" title="${label} demand: ${value}%. ${DEMAND_NOTES[demandMood(value)]}">
       <span class="demand-label">${label}</span>
@@ -2181,6 +2223,14 @@ const closeBarMenu = () => {
 };
 document.addEventListener('pointerdown', (event) => {
   if (window.matchMedia('(min-width: 860px)').matches && !event.target.closest?.('#bar-menu, #bar-more')) closeBarMenu();
+});
+$('report').addEventListener('click', () => { $('report').hidden = true; });
+$('report-toggle').setAttribute('aria-pressed', String(reportsOn));
+$('report-toggle').addEventListener('click', () => {
+  reportsOn = !reportsOn;
+  try { localStorage.setItem(REPORT_KEY, reportsOn ? 'on' : 'off'); } catch { /* storage may be blocked */ }
+  $('report-toggle').setAttribute('aria-pressed', String(reportsOn));
+  if (!reportsOn) $('report').hidden = true;
 });
 $('bar-more').addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
