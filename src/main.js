@@ -481,7 +481,7 @@ function renameTown() {
       cityName = cleanName($('rename-input').value);
       render();
       save();
-      $('players').querySelector('.city-name')?.focus();
+      townButton.focus();
     },
   });
   const input = $('rename-input');
@@ -492,6 +492,22 @@ function renameTown() {
     event.preventDefault();
     $('dialog-ok').click();
   });
+}
+
+// The town's name in the top bar of a 1 player game. Tapping it renames the town.
+const townButton = document.createElement('button');
+townButton.type = 'button';
+townButton.title = 'Rename your town';
+townButton.addEventListener('click', renameTown);
+
+function renderTownName() {
+  if (state.mode === 'duo') {
+    $('bar-town').replaceChildren();
+    return;
+  }
+  const name = cityName || DEFAULT_NAME;
+  if (townButton.textContent !== name) townButton.textContent = name; // as text, never as markup
+  if (!townButton.isConnected) $('bar-town').append(townButton);
 }
 
 // Play from the start screen: asks first if a saved city would be replaced.
@@ -1777,7 +1793,6 @@ function showLevels(player) {
 
 function renderPlayers() {
   const focused = document.activeElement?.dataset?.tip;
-  const renaming = document.activeElement?.classList.contains('city-name');
   // With no last year, the cards say who is ahead.
   const points = state.money.map((_, player) => stats(state, player).score);
   const leader = state.endless && state.mode === 'duo' && points[0] !== points[1] ? Number(points[1] > points[0]) : null;
@@ -1795,8 +1810,6 @@ function renderPlayers() {
       : '';
     const active = player === state.current && !state.over;
     const name = state.mode === 'duo' ? CITY_NAMES[player] : DEFAULT_NAME;
-    // The town's own name is filled in as text below, never as markup.
-    const label = state.mode === 'duo' ? name : '<button type="button" class="city-name" title="Rename your town"></button>';
     // Stars won by the last year of a timed game are never lost.
     const starsEarned = Math.max(state.record?.stars ?? 0, STAR_GOALS.filter((g) => score >= g).length);
     const crown = starsEarned ? `<span class="crown" aria-label="${starsEarned} stars">${'★'.repeat(starsEarned)}</span>` : '';
@@ -1810,15 +1823,17 @@ function renderPlayers() {
     const more = state.mode === 'duo'
       ? `<button type="button" class="card-more" data-tip="more-${player}" aria-expanded="${cardsOpen}" aria-label="Jobs and points of ${name}"><span class="chevron" aria-hidden="true"></span></button>`
       : '';
-    return `
-      <section class="player${cardsOpen ? ' more-open' : ''}" data-player="${player}" ${active ? 'data-active' : ''} title="${[mines, wheat].map((h) => h.replace(/<[^>]+>/g, '')).filter(Boolean).join(' | ')}">
-        <div class="player-head">
+    // A 1 player card has no name of its own: the town's name is in the top bar. Only stars need a heading there.
+    const head = state.mode === 'duo' || crown ? `<div class="player-head">
           <div class="city-title">
-            <h2><span class="city-swatch" aria-hidden="true"></span>${label}${crown}</h2>
+            <h2>${state.mode === 'duo' ? `<span class="city-swatch" aria-hidden="true"></span>${name}` : ''}${crown}</h2>
             ${leader === player ? '<small class="city-level leads">Leads</small>' : ''}
           </div>
           <span class="status-tag">${tag}</span>
-        </div>${more}
+        </div>` : '';
+    return `
+      <section aria-label="${name}" class="player${cardsOpen ? ' more-open' : ''}" data-player="${player}" ${active ? 'data-active' : ''} title="${[mines, wheat].map((h) => h.replace(/<[^>]+>/g, '')).filter(Boolean).join(' | ')}">
+        ${head}${more}
         ${levelButton(player, people)}
         <p class="builds-row">${pips}<span>${builds}</span></p>
         <dl>
@@ -1829,14 +1844,11 @@ function renderPlayers() {
         </dl>${mines}${wheat}
       </section>`;
   }).join('');
-  const own = $('players').querySelector('.city-name');
-  if (own) own.textContent = cityName || DEFAULT_NAME;
-  if (renaming) own?.focus();
+  renderTownName();
   if (focused) $('players').querySelector(`[data-tip="${focused}"]`)?.focus();
 }
 
 $('players').addEventListener('click', (event) => {
-  if (event.target.closest('.city-name')) { renameTown(); return; }
   const levelBtn = event.target.closest('.level-btn');
   if (levelBtn) { showLevels(Number(levelBtn.closest('.player').dataset.player)); return; }
   const button = event.target.closest('.tip-btn');
