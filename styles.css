@@ -1045,11 +1045,12 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   height: 2.1%;
   border-radius: 3px;
 }
+/* No z-index in here: that would keep the page busy on every frame. main.js sets it (see placeCars). */
 @keyframes drive-iso {
-  from { translate: var(--x0) var(--y0); z-index: var(--z0); opacity: 0; }
+  from { translate: var(--x0) var(--y0); opacity: 0; }
   4% { opacity: 1; }
   96% { opacity: 1; }
-  to { translate: var(--x1) var(--y1); z-index: var(--z1); opacity: 0; }
+  to { translate: var(--x1) var(--y1); opacity: 0; }
 }
 
 /* The 64 by 64 diamond map is as big as the zoom says. JS sets --iso-w and --iso-h in pixels from the zoom. */
@@ -1924,7 +1925,7 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   filter: none;
 }
 
-/* Trees sway a little. Only some trees move, and only by a cheap rotation. */
+/* Trees sway a little. Only some trees move, and only by a cheap rotation. Not on the map: see the end of the file. */
 .tile .plants.sway { transform-origin: 50% 100%; }
 @media (prefers-reduced-motion: no-preference) {
   .tile:nth-child(3n) .plants.sway { animation: sway 5.5s ease-in-out infinite; }
@@ -2610,4 +2611,23 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
   15% { opacity: .95; }
   50% { transform: translate(1.2px, -5px) scale(1.5); opacity: .7; }
   100% { transform: translate(4.5px, -11px) scale(2.4); opacity: 0; }
+}
+
+/* Keeping the map quick. Tiles out of view (see cull in main.js) are taken out of the picture altogether, except
+   the one the keyboard is on. */
+.map .tile[data-off]:not([tabindex="0"]) { display: none; }
+/* Hundreds of swaying layers cost far more than a 1 degree lean shows. */
+.map .tile .plants.sway { animation: none; }
+/* The cars' tiny bounce and the pictures on the buttons would keep the page busy for something hardly seen. */
+.map .car:not(.semi)::before { animation: none; }
+.game .panel svg * { animation: none !important; }
+/* Turning and glinting things move in steps, which syncSpins (motion.js) lines up, so most frames change nothing. */
+.map .rotor { animation-timing-function: steps(40); }
+.map .rotor-sails, .map .blades { animation-timing-function: steps(48); }
+.map .rotor-wheel, .map .wheel { animation-timing-function: steps(72); }
+.map .pond-glint { animation-duration: 3s; animation-timing-function: steps(6); }
+/* Chimney smoke is drawn on a canvas (motion.js). The circles stay, unseen, to say where it starts. */
+.smoke-canvas { position: absolute; left: 0; top: 0; z-index: 199; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .map .chimney-puff circle { visibility: hidden; animation: none !important; }
 }
