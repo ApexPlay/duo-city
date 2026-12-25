@@ -202,6 +202,17 @@ export function route(state, from, to, { fromSight = false, toSight = false, sid
 // The homes to try for a workplace, closest walk first. A walk is never shorter than the straight
 // line between the two tiles, so homes are measured nearest-first and the search stops once the
 // walks found already fill every job and no home left to measure could come in ahead of them.
+// How long a walk is depends only on where the roads are, so the lengths are remembered until a road changes:
+// a big city would otherwise search every street again for every building and every month.
+let lengths = new Map();
+let lengthsFor = '';
+function walkLength(state, from, to) {
+  const pair = from * COLS * ROWS + to;
+  let length = lengths.get(pair);
+  if (length === undefined) lengths.set(pair, length = route(state, from, to)?.length ?? null);
+  return length ?? undefined;
+}
+
 function nearest(state, work, homes, jobs) {
   const col = work % COLS;
   const row = Math.floor(work / COLS);
@@ -212,7 +223,7 @@ function nearest(state, work, homes, jobs) {
   const queue = homes.map((home, order) => ({ home, order, lower: bound(home) })).sort((a, b) => a.lower - b.lower || a.order - b.order);
   const measured = [];
   for (let i = 0; i < queue.length; i++) {
-    const length = route(state, queue[i].home.index, work)?.length;
+    const length = walkLength(state, queue[i].home.index, work);
     if (length !== undefined) measured.push({ home: queue[i].home, order: queue[i].order, length });
     const next = i + 1 < queue.length ? queue[i + 1].lower : Infinity;
     let room = 0;
@@ -225,6 +236,11 @@ function nearest(state, work, homes, jobs) {
 // Who works where: one { home, work, nth } for each person with a job. Better paid jobs fill up
 // first, as in the rules, and go to whoever lives closest. `nth` counts people with the same walk.
 export function commutes(state) {
+  const roads = state.tiles.map((tile) => (tile?.type === 'road' ? 1 : 0)).join('');
+  if (roads !== lengthsFor) {
+    lengthsFor = roads;
+    lengths = new Map();
+  }
   const found = [];
   // The walks are just for show, so a huge city only works out this many, shared fairly.
   const share = Math.floor(MAX_WALKS / state.money.length);
