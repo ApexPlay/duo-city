@@ -6,6 +6,9 @@ import { LAYOUTS } from './maps.js';
 
 export const SAVE_VERSION = 1;
 const SIZE = COLS * ROWS;
+export const NAME_MAX = 24;
+// A town name as it is kept and shown: one tidy line, or '' for no name. It is only ever put on the page as text.
+export const cleanName = (name) => (typeof name === 'string' ? [...name.replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim() : '');
 const MAPS = ['tiles', 'land', 'mountains', 'plants'];
 
 // Most of the map is empty, so only the spots with something on them are written down.
@@ -28,7 +31,7 @@ const FITS = {
   plants: (plant) => has(PLANTS, plant?.kind),
 };
 
-// game: { state, monthMs, scores, seen, eventYear }. scores is the score log, seen the news already told.
+// game: { state, monthMs, scores, seen, eventYear, yearBook, name }. scores is the score log, seen the news already told.
 export function pack({ state, ...rest }) {
   const small = { ...state };
   for (const name of MAPS) small[name] = shrink(state[name]);
@@ -38,7 +41,7 @@ export function pack({ state, ...rest }) {
 // The saved game, or null if the text is broken, or from a version of the game that saved differently.
 export function unpack(text) {
   try {
-    const { version, state: small, monthMs, scores, seen, eventYear, yearBook } = JSON.parse(text);
+    const { version, state: small, monthMs, scores, seen, eventYear, yearBook, name } = JSON.parse(text);
     if (version !== SAVE_VERSION || !has(MODES, small.mode)) return null;
     const { players } = MODES[small.mode];
     // Games saved before the named maps had their own shape don't say which map they are on: all had the straight river.
@@ -60,6 +63,7 @@ export function unpack(text) {
       scores: chart ? scores : newScoreLog(players),
       seen: Array.isArray(seen) ? seen : [],
       eventYear: eventYear ?? null,
+      ...(cleanName(name) ? { name: cleanName(name) } : {}),
       ...(perCity(yearBook?.earned, Number.isFinite) && perCity(yearBook.people, Number.isFinite) ? { yearBook } : {}),
     };
   } catch {

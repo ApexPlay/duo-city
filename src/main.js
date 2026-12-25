@@ -14,9 +14,9 @@ import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
 import { buildPreview, buildingCounts, demandAdvice, homeSpot, spotFade, urgentTab } from './help.js';
 import { createHold } from './hold.js';
 import { addScore, chartSeries, growthChart, newScoreLog } from './chart.js';
-import { pack, unpack } from './save.js';
+import { NAME_MAX, cleanName, pack, unpack } from './save.js';
 import { createPeople } from './people.js';
-import { mayorMood, mayorPicture, nextGoal } from './town-talk.js';
+import { bubbleFor, demandFact, mayorMood, mayorPicture, neighbourLine, nextGoal, personCard, quoteFor } from './town-talk.js';
 import { createSmoke } from './motion.js';
 import { SPEEDS, SPEED_KEY, parseSpeed } from './speed.js';
 import { rotateCell, rotateLinks, rotatePoint, unrotateCell, unrotateDir, unrotatePoint } from './rotate.js';
@@ -259,7 +259,8 @@ peopleLayer.className = 'people-layer';
 peopleLayer.setAttribute('aria-hidden', 'true');
 $('map').append(peopleLayer);
 $('map').append($('cars')); // Also inside the map, after the tiles, so 2.5D buildings in front can cover cars and trucks.
-const people = createPeople(peopleLayer, roadIsClear, { frame: $('map-frame'), sprites: (index) => sprites[index] ?? '' });
+const people = createPeople(peopleLayer, roadIsClear, { frame: $('map-frame'), sprites: (index) => sprites[index] ?? '',
+  pickBubble: (person) => (state && !state.over ? bubbleFor(state, state.tiles[person.home]?.owner ?? 0, person) : null) });
 const smoke = createSmoke($('map'), {
   frame: $('map-frame'),
   game: $('game'),
@@ -387,15 +388,18 @@ const mapButtons = MAP_SEEDS.map((m) => {
   return button;
 });
 
-function start(mode, noEnd = endless) {
+function start(mode, noEnd = endless, name = $('town-name').value) {
   const seed = selectedMap.seed ?? Math.floor(Math.random() * 2 ** 32);
   const game = newGame(mode, seed, { endless: noEnd, map: selectedMap.seed === null ? null : selectedMap.id });
-  open({ state: game, monthMs: 0, scores: newScoreLog(game.money.length), seen: [], eventYear: null });
+  open({ state: game, monthMs: 0, scores: newScoreLog(game.money.length), seen: [], eventYear: null, name: cleanName(name) });
 }
 
 // Puts a new or a saved game on the screen.
 function open(game, saved = false) {
   state = game.state;
+  cityName = game.name ?? '';
+  $('town-name').value = '';
+  $('person-card').hidden = true;
   monthMs = Math.min(game.monthMs, MONTH_MS - 1);
   // A saved city waits for Resume, so nothing happens before the player has had a look.
   paused = saved && !state.over;
@@ -450,7 +454,7 @@ function save() {
   if (!state || $('game').hidden) return;
   if (held && !history.length && state.year === START_YEAR && state.month === 0 && state.current === 0) return;
   try {
-    localStorage.setItem(SAVE_KEY, pack({ state, monthMs, scores: scoreLog, seen: [...seenMilestones], eventYear: lastEventYear, yearBook }));
+    localStorage.setItem(SAVE_KEY, pack({ state, monthMs, scores: scoreLog, seen: [...seenMilestones], eventYear: lastEventYear, yearBook, name: cityName }));
   } catch { /* storage may be blocked or full */ }
 }
 
@@ -462,6 +466,32 @@ function continueGame() {
   }
   open(game, true);
   if (state.over) showResult();
+}
+
+let cityName = ''; // The name of the town in a 1 player game, or '' for none.
+const DEFAULT_NAME = 'Your city';
+
+function renameTown() {
+  ask({
+    title: 'Name your town',
+    body: `<input id="rename-input" class="name-input" maxlength="${NAME_MAX}" placeholder="${DEFAULT_NAME}" aria-label="Town name" autocomplete="off">`,
+    ok: 'Save',
+    cancel: 'Cancel',
+    onOk: () => {
+      cityName = cleanName($('rename-input').value);
+      render();
+      save();
+      $('players').querySelector('.city-name')?.focus();
+    },
+  });
+  const input = $('rename-input');
+  input.value = cityName;
+  input.select();
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    $('dialog-ok').click();
+  });
 }
 
 // Play from the start screen: asks first if a saved city would be replaced.
@@ -506,8 +536,9 @@ function showMenu() {
   $('save-note').hidden = !text || Boolean(game);
   if (game) {
     const year = game.state.year - START_YEAR + 1;
-    $('continue-note').textContent = game.state.over ? 'Your finished city'
+    const when = game.state.over ? 'Your finished city'
       : game.state.endless ? `Year ${year}, keep going` : `Year ${year} of ${MODES[game.state.mode].years}`;
+    $('continue-note').textContent = game.state.mode === 'solo' && game.name ? `${game.name} · ${when}` : when;
   }
   $(game ? 'continue' : 'play').focus({ preventScroll: true });
 }
@@ -702,6 +733,11 @@ function buy(id) {
 }
 
 function inspectTile(index) {
+  const thoughts = state.tiles[index] ? neighbourLine(state, index) : '';
+  return aboutTile(index) + (thoughts ? ` ${thoughts}` : '');
+}
+
+function aboutTile(index) {
   const tile = state.tiles[index];
   if (!tile) return 'Empty land.';
   const b = BUILDINGS[tile.type];
@@ -897,6 +933,8 @@ function nextMonth() {
     showPayoutPop(player, money - before.money[player]);
     yearBook.earned[player] += money - before.money[player];
   });
+  const levelled = state.levels.findIndex((level, player) => level > before.levels[player]);
+  if (levelled >= 0) people.wave(levelled);
   if (!turnEnds) {
     // Undo must not turn back the clock or keep pay from a building that was taken back,
     // so the months also pass in the cities it can go back to.
@@ -953,14 +991,19 @@ function showReport(player) {
   const earned = Math.round(yearBook.earned[player]);
   yearBook.people[player] = now;
   yearBook.earned[player] = 0;
+  people.wave(player);
   if (!reportsOn) return;
+  const quote = quoteFor(state, player);
   const card = $('report');
   card.dataset.player = player;
+  const town = state.mode === 'duo' ? CITY_NAMES[player] : cityName;
   card.innerHTML = `<span class="mayor-face">${mayorPicture(mayorMood(state, player), newSeason())}</span>
-    <h2>Mayor's Report${state.mode === 'duo' ? ` · ${CITY_NAMES[player]}` : ` ${state.year - 1}`}</h2>
+    <h2>Mayor's Report<span class="report-town"></span>${state.mode === 'duo' ? '' : ` ${state.year - 1}`}</h2>
     <button type="button" class="report-close" aria-label="Close the report">×</button>
     <p class="report-sums"><b>+$${earned}</b> earned <b>${grown < 0 ? '−' : '+'}${Math.abs(grown)}</b> people</p>
-    <p class="report-goal"><b>Next:</b> ${nextGoal(state, player)}</p>`;
+    <p class="report-goal"><b>Next:</b> ${nextGoal(state, player)}</p>
+    ${quote ? `<p class="report-quote">“${quote.text}” <span>${quote.name}</span></p>` : ''}`;
+  if (town) card.querySelector('.report-town').textContent = ` · ${town}`;
   card.hidden = false;
   clearTimeout(reportTimer);
   reportTimer = setTimeout(() => { card.hidden = true; }, 9000);
@@ -1031,6 +1074,7 @@ function describeOpenings(before) {
     const tile = state.tiles[index];
     return tile && isBuilt(state, tile) && !isBuilt(before, tile);
   });
+  state.money.forEach((_, player) => people.inspect(player, fresh.filter((index) => state.tiles[index].owner === player && state.tiles[index].type !== 'road')));
   return state.money.map((_, player) => {
     const names = fresh
       .filter((index) => state.tiles[index].owner === player)
@@ -1067,7 +1111,7 @@ function showResult() {
     body = `<p>${CITY_NAMES.map((name, i) => `${name}: ${scores[i]} points`).join('<br>')}</p>${chart}`;
   }
   ask({
-    title, body, ok: 'Play again', cancel: 'Look at the map', onOk: () => start(state.mode, state.endless),
+    title, body, ok: 'Play again', cancel: 'Look at the map', onOk: () => start(state.mode, state.endless, cityName),
     extra: 'Keep playing', onExtra: carryOn,
   });
 }
@@ -1596,20 +1640,21 @@ function renderDemand() {
     { label: 'Shops', value: shops, cls: 'd-shops' },
     { label: 'Factories', value: factories, cls: 'd-factories' },
   ];
-  const refocus = $('demand').contains(document.activeElement) && document.activeElement.classList.contains('demand-help');
+  const at = $('demand').contains(document.activeElement) ? document.activeElement : null;
+  const refocus = at?.classList.contains('demand-help') ? '.demand-help' : at?.dataset.kind && `[data-kind="${at.dataset.kind}"]`;
   const locked = ['shops', 'factories'].filter((kind) => lockedReason(state, kind === 'shops' ? 'shop' : 'factory'));
   const advice = state.over ? '' : demandAdvice({ homes, shops, factories }, locked);
   wantedTab = state.over ? null : urgentTab({ shops, factories }, locked);
   if ($('demand-pill').textContent !== advice) $('demand-pill').textContent = advice;
   $('demand').innerHTML = `<div class="demand-top"><span class="mayor-face" title="The Mayor">${mayorPicture(mayorMood(state, state.current), newSeason())}</span><p class="demand-advice">${advice}</p>
     <button type="button" class="demand-help" title="What do the bars mean?" aria-label="What do the bars mean?" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">?</button></div>` + bars.map(({ label, value, cls }) => `
-    <div class="demand-item" title="${label} demand: ${value}%. ${DEMAND_NOTES[demandMood(value)]}">
+    <button type="button" class="demand-item" data-kind="${label.toLowerCase()}" title="${label} demand: ${value}%. ${DEMAND_NOTES[demandMood(value)]} ${demandFact(state, state.current, label.toLowerCase())}">
       <span class="demand-label">${label}</span>
       <span class="demand-track" aria-hidden="true"><i class="demand-mark" style="left:50%"></i><i class="demand-mark" style="left:85%"></i><i class="demand-fill ${cls}" style="width:${value}%"></i></span>
-    </div>`).join('') + `
+    </button>`).join('') + `
     <p id="demand-legend" class="demand-legend" ${demandHelpOpen ? '' : 'hidden'}>${DEMAND_HELP}</p>`;
   $('demand').setAttribute('aria-label', `City demand: ${advice}. Homes ${homes}%, Shops ${shops}%, Factories ${factories}%`);
-  if (refocus) $('demand').querySelector('.demand-help').focus();
+  if (refocus) $('demand').querySelector(refocus).focus();
   // The folded phone panel keeps three tiny bars, so demand is never out of sight.
   $('mini-demand').innerHTML = bars.map(({ label, value, cls }) => `<span><i><i class="${cls}" style="height:${value}%"></i></i>${label[0]}</span>`).join('');
   $('hud-toggle').setAttribute('aria-label', `Demand and timer. ${demandHint({ homes, shops, factories })}`);
@@ -1732,6 +1777,7 @@ function showLevels(player) {
 
 function renderPlayers() {
   const focused = document.activeElement?.dataset?.tip;
+  const renaming = document.activeElement?.classList.contains('city-name');
   // With no last year, the cards say who is ahead.
   const points = state.money.map((_, player) => stats(state, player).score);
   const leader = state.endless && state.mode === 'duo' && points[0] !== points[1] ? Number(points[1] > points[0]) : null;
@@ -1748,7 +1794,9 @@ function renderPlayers() {
         grind.farms} ${state.mode === 'duo' ? 'shared ' : ''}${grind.farms === 1 ? 'farm' : 'farms'} <strong>+$${grind.income}/year</strong></p>`
       : '';
     const active = player === state.current && !state.over;
-    const name = state.mode === 'duo' ? CITY_NAMES[player] : 'Your city';
+    const name = state.mode === 'duo' ? CITY_NAMES[player] : DEFAULT_NAME;
+    // The town's own name is filled in as text below, never as markup.
+    const label = state.mode === 'duo' ? name : '<button type="button" class="city-name" title="Rename your town"></button>';
     // Stars won by the last year of a timed game are never lost.
     const starsEarned = Math.max(state.record?.stars ?? 0, STAR_GOALS.filter((g) => score >= g).length);
     const crown = starsEarned ? `<span class="crown" aria-label="${starsEarned} stars">${'★'.repeat(starsEarned)}</span>` : '';
@@ -1766,7 +1814,7 @@ function renderPlayers() {
       <section class="player${cardsOpen ? ' more-open' : ''}" data-player="${player}" ${active ? 'data-active' : ''} title="${[mines, wheat].map((h) => h.replace(/<[^>]+>/g, '')).filter(Boolean).join(' | ')}">
         <div class="player-head">
           <div class="city-title">
-            <h2><span class="city-swatch" aria-hidden="true"></span>${name}${crown}</h2>
+            <h2><span class="city-swatch" aria-hidden="true"></span>${label}${crown}</h2>
             ${leader === player ? '<small class="city-level leads">Leads</small>' : ''}
           </div>
           <span class="status-tag">${tag}</span>
@@ -1781,10 +1829,14 @@ function renderPlayers() {
         </dl>${mines}${wheat}
       </section>`;
   }).join('');
+  const own = $('players').querySelector('.city-name');
+  if (own) own.textContent = cityName || DEFAULT_NAME;
+  if (renaming) own?.focus();
   if (focused) $('players').querySelector(`[data-tip="${focused}"]`)?.focus();
 }
 
 $('players').addEventListener('click', (event) => {
+  if (event.target.closest('.city-name')) { renameTown(); return; }
   const levelBtn = event.target.closest('.level-btn');
   if (levelBtn) { showLevels(Number(levelBtn.closest('.player').dataset.player)); return; }
   const button = event.target.closest('.tip-btn');
@@ -1796,6 +1848,12 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && openTip) { openTip = null; renderPlayers(); }
 });
 $('demand').addEventListener('click', (event) => {
+  const item = event.target.closest('.demand-item');
+  if (item) {
+    message = `${item.querySelector('.demand-label').textContent}: ${demandFact(state, state.current, item.dataset.kind)}`;
+    render();
+    return;
+  }
   if (!event.target.closest('.demand-help')) return;
   demandHelpOpen = !demandHelpOpen;
   renderDemand();
@@ -2367,6 +2425,33 @@ $('report-toggle').addEventListener('click', () => {
   $('report-toggle').setAttribute('aria-pressed', String(reportsOn));
   if (!reportsOn) $('report').hidden = true;
 });
+// The card of a person in the street. A mouse shows it by hovering. A tap shows it only on a road tile, where there is
+// nothing to build, so a tap meant for a building spot is never taken.
+let cardTimer = 0;
+let lookAt = 0;
+function showPerson(person, x, y) {
+  const card = $('person-card');
+  clearTimeout(cardTimer);
+  card.hidden = !person;
+  if (!person) return;
+  const { name, role, line } = personCard(state, person);
+  card.innerHTML = `<b>${name}</b><small>${role}</small><span>${line}</span>`;
+  card.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - 188, x + 12)))}px, ${Math.round(Math.max(8, y - 74))}px)`;
+  cardTimer = setTimeout(() => { card.hidden = true; }, 3500);
+}
+$('map').addEventListener('pointermove', (event) => {
+  if (event.pointerType !== 'mouse' || event.buttons || event.timeStamp - lookAt < 120 || !state) return;
+  lookAt = event.timeStamp;
+  const person = people.personAt(event.clientX, event.clientY);
+  if (person || !$('person-card').hidden) showPerson(person, event.clientX, event.clientY);
+});
+$('map').addEventListener('click', (event) => {
+  const index = tiles.indexOf(event.target.closest('.tile'));
+  if (index < 0 || !isRoad(index) || !event.clientX) return;
+  const person = people.personAt(event.clientX, event.clientY, 8);
+  if (person) showPerson(person, event.clientX, event.clientY);
+});
+
 $('bar-more').addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
   event.stopPropagation();
