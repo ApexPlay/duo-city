@@ -61,7 +61,7 @@ export const LAYOUTS = {
     narrow: true,
     boats: false,
     mountains: 14,
-    plants: { trees: 540, pines: 340, flowers: 60 },
+    plants: { trees: 360, pines: 230, flowers: 60 },
     plantFits: (kind, col, row) => kind === 'flowers' || offRoad(row, 2),
   },
   crossing: {

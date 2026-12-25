@@ -104,7 +104,7 @@ test('each named map looks like its name', () => {
   const cols = list(creek, 'tiles').length && creek.tiles.flatMap((_, i) => (isWater(i, 'creek') ? [col(i)] : []));
   assert.ok(Math.max(...cols) - Math.min(...cols) >= 8);
   const woods = (state) => state.plants.filter((plant) => plant && plant.kind !== 'flowers').length;
-  assert.ok(woods(creek) > 800 && woods(valley) < 400 && woods(crossing) < 400);
+  assert.ok(woods(creek) > 550 && woods(valley) < 400 && woods(crossing) < 400);
   // Two roads that meet next to the bridge, with open ground around them.
   const { crossCol } = LAYOUTS.crossing;
   assert.ok(RIVER_COL - crossCol <= 4);
