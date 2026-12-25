@@ -55,11 +55,15 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
   | Builders' Guild (no last year only) | 4 | $1000, $2000, $4000 | Each step is 1 more build every turn |
 - Build a road across the river to place a bridge. Buildings cannot sit on water.
 - Town News highlights fun milestones as your city grows.
-- Every game has a new map with 3 patches of crops, 2 of coal and 2 of iron, scattered at least 3 tiles from the main road.
+- Pick a named map or a random one on the start screen. A random map has a straight river, one road, and new land every game.
+  - **Twin Valley:** two mountain ridges with passes, and pine woods along them.
+  - **Quiet Creek:** a narrow winding creek through a deep forest. It has no boats.
+  - **Busy Crossing:** a second road meets the main one near the bridge, with open room around it.
+- Every map has 18 patches of crops, 10 of coal and 10 of iron, scattered at least 3 tiles from the starting roads.
   Only a farm fits on crops, and only a mine on coal or iron. Both need a road next to them, and roads go around patches.
 - A coal mine and an iron mine together earn a factory $60 a year extra. Two factories need two of each mine.
   With 2 players the cities share: every pair of mines supplies one factory in each city, whoever built them.
-- Every map also has 6 small mountains. Nothing can be built on them, not even a road, until someone picks Clear and
+- A random map also has 42 mountains; named maps have their own number and places. Nothing can be built on them, not even a road, until someone picks Clear and
   demolishes them for $40. That works without a road, doesn't use up a build, and can't be undone. About 1 in 4 has
   copper ($10), silver ($20), or gold ($30) inside. Every patch can be reached without demolishing.
 - A demand meter shows whether your town wants more homes, shops, or factories. It counts what is still being built.

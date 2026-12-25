@@ -1,6 +1,7 @@
 // Draws the game and turns clicks and key presses into moves.
 // All rules live in game.js.
 
+import { firstRoads, layoutOf } from './maps.js';
 import {
   BUILDINGS, CITY_LEVELS, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UNLOCKS, UPGRADES, usesBuild,
   buildsPerTurn, houseUpgradePrice, isPark, jobsOf, priceOf, stepsOf, upgradeOwned, upgradePrice, upgradeRival,
@@ -92,7 +93,7 @@ let scoreLog = null;
 let seenMilestones = new Set();
 let newsTimer = null;
 let turnTimer = null;
-let selectedSeed = null;
+let selectedMap = MAP_SEEDS[0];
 let night = false;
 let selectedHouse = null;
 let boatsKey = '';
@@ -377,18 +378,18 @@ const mapButtons = MAP_SEEDS.map((m) => {
   button.type = 'button';
   button.className = 'map-opt';
   button.textContent = m.label;
-  button.setAttribute('aria-pressed', m.seed === selectedSeed);
+  button.setAttribute('aria-pressed', m === selectedMap);
   button.addEventListener('click', () => {
-    selectedSeed = m.seed;
-    mapButtons.forEach((b, i) => b.setAttribute('aria-pressed', MAP_SEEDS[i].seed === selectedSeed));
+    selectedMap = m;
+    mapButtons.forEach((b, i) => b.setAttribute('aria-pressed', MAP_SEEDS[i] === selectedMap));
   });
   $('map-picker').append(button);
   return button;
 });
 
 function start(mode, noEnd = endless) {
-  const seed = selectedSeed ?? Math.floor(Math.random() * 2 ** 32);
-  const game = newGame(mode, seed, { endless: noEnd });
+  const seed = selectedMap.seed ?? Math.floor(Math.random() * 2 ** 32);
+  const game = newGame(mode, seed, { endless: noEnd, map: selectedMap.seed === null ? null : selectedMap.id });
   open({ state: game, monthMs: 0, scores: newScoreLog(game.money.length), seen: [], eventYear: null });
 }
 
@@ -1161,6 +1162,7 @@ function renderCars() {
   const cars = [];
   traffic = [];
   const mainRow = Math.floor(ROWS / 2);
+  const { crossCol } = layoutOf(state.map);
 
   // Find contiguous horizontal runs (main road plus any player-built horizontal streets >= 3 tiles).
   const hRuns = [];
@@ -1209,11 +1211,14 @@ function renderCars() {
       const startR = r0 === 0 ? -0.05 : r0 + 0.25;
       const endR = r1 === ROWS - 1 ? ROWS + 0.05 : r1 + 0.75;
       const span = Math.max(2, endR - startR);
-      const rev = col % 2 === 1;
-      const laneC = col + (rev ? 0.39 : 0.61);
-      const dur = (span / ROWS) * (9 + (col % 3) * 1.8);
-      traffic.push({ col: col + (rev ? 0.39 : 0.61), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
-      cars.push(isoCar(`col-${col}-${r0}`, CAR_COLORS[(col + 1) % CAR_COLORS.length], [laneC, rev ? endR : startR], [laneC, rev ? startR : endR], dur, -(col * 1.4)));
+      const count = col === crossCol ? 4 : 1; // A map's own second road is as busy as the main road.
+      for (let i = 0; i < count; i++) {
+        const rev = (i + col) % 2 === 1;
+        const laneC = col + (rev ? 0.39 : 0.61);
+        const dur = (span / ROWS) * (9 + (col % 3) * 1.8 + i * 2.1);
+        traffic.push({ col: laneC, from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
+        cars.push(isoCar(`col-${col}-${r0}${i ? `-${i}` : ''}`, CAR_COLORS[(col + 1 + i) % CAR_COLORS.length], [laneC, rev ? endR : startR], [laneC, rev ? startR : endR], dur, -(col * 1.4 + i * 2.6)));
+      }
     });
   } else {
     hRuns.forEach(([row, c0, c1]) => {
@@ -1240,14 +1245,18 @@ function renderCars() {
       const sPct = `${(startR / ROWS) * 100}cqw`;
       const ePct = `${(endR / ROWS) * 100}cqw`;
       const span = Math.max(2, endR - startR);
-      const rev = col % 2 === 1;
-      const laneX = ((col + (rev ? 0.39 : 0.61)) / COLS) * 100;
-      const dur = span * (0.95 + (col % 3) * 0.15);
-      traffic.push({ col: col + (rev ? 0.39 : 0.61), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
-      const color = CAR_COLORS[(col + 1) % CAR_COLORS.length];
-      cars.push(
-        `<span ${vehicleAttrs(`col-${col}-${r0}`, 'car-v', rev ? 'top' : 'bottom')} style="--car-color:${color};--lane:${laneX}cqw;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-y ${dur.toFixed(2)}s linear -${(col * 1.4).toFixed(2)}s infinite"></span>`,
-      );
+      const count = col === crossCol ? Math.max(6, Math.round(span / 5.5)) : 1;
+      for (let i = 0; i < count; i++) {
+        const rev = (i + col) % 2 === 1;
+        const laneX = ((col + (rev ? 0.39 : 0.61)) / COLS) * 100;
+        const dur = span * (0.95 + ((col + i) % 3) * 0.15);
+        const delay = (i / count) * dur + col * 1.4;
+        traffic.push({ col: col + (rev ? 0.39 : 0.61), from: rev ? endR : startR, to: rev ? startR : endR, seconds: dur });
+        const color = CAR_COLORS[(col + 1 + i) % CAR_COLORS.length];
+        cars.push(
+          `<span ${vehicleAttrs(`col-${col}-${r0}${i ? `-${i}` : ''}`, 'car-v', rev ? 'top' : 'bottom')} style="--car-color:${color};--lane:${laneX}cqw;--start:${rev ? ePct : sPct};--end:${rev ? sPct : ePct};animation:drive-seg-y ${dur.toFixed(2)}s linear -${delay.toFixed(2)}s infinite"></span>`,
+        );
+      }
     });
   }
   $('cars').innerHTML = cars.join('');
@@ -1309,6 +1318,9 @@ function syncPeopleSoon() {
 function render() {
   $('game').dataset.player = state.current;
   $('game').dataset.mode = state.mode;
+  // The minimap key names a second city only when there is one.
+  $('key-p1').textContent = state.mode === 'duo' ? 'P1' : 'You';
+  $('key-p2').hidden = state.mode !== 'duo';
   $('game').dataset.view = view;
   $('game').dataset.theme = night ? 'night' : 'day';
   renderClock();
@@ -1329,7 +1341,7 @@ function render() {
   renderMinimap();
   checkNews();
   renderTabs();
-  const counts = buildingCounts(state, state.current);
+  const counts = buildingCounts(state, state.current, firstRoads(state.map).length);
   toolButtons.forEach((button, i) => {
     button.setAttribute('aria-pressed', TOOLS[i] === tool);
     button.disabled = state.over;
@@ -1439,10 +1451,10 @@ function sailboatSvg(stripe) {
 }
 
 function renderBoats() {
-  const key = view;
+  const key = `${view}:${state.map}`;
   if (key === boatsKey) return;
   boatsKey = key;
-  if (view === 'iso') {
+  if (view === 'iso' || layoutOf(state.map).boats === false) {
     $('boats').innerHTML = '';
     return;
   }
@@ -1853,7 +1865,20 @@ function renderTile(element, index) {
     col > 0 && isRoad(index - 1),
   ], turn);
   // Water wheels stand on the side where the river is.
-  const isoWater = isoRiver([false, col < COLS - 1 && isWater(index + 1), false, col > 0 && isWater(index - 1)], turn);
+  // The sides (up, right, down, left) that touch water. The river runs off the edge of the map, like the roads.
+  const wet = isWater(index, state.map);
+  const shores = [
+    row === 0 ? wet : isWater(index - COLS, state.map),
+    col < COLS - 1 && isWater(index + 1, state.map),
+    row === ROWS - 1 ? wet : isWater(index + COLS, state.map),
+    col > 0 && isWater(index - 1, state.map),
+  ];
+  // In a bend of a creek a wheel takes the side the flat view also shows.
+  const beside4 = shores[1] || shores[3] ? [false, shores[1], false, shores[3]] : shores;
+  const isoWater = isoRiver(beside4, turn);
+  // A bridge goes across the water, and in a bend the way its road goes.
+  const upDown = shores[0] || shores[2];
+  const deckTurn = !upDown || ((shores[1] || shores[3]) && (links[0] || links[2]) && !(links[1] || links[3])) ? 1 : 0;
   const [showRow, showCol] = view === 'iso' ? rotateCell(row, col, turn, COLS) : [row, col];
   // A mountain rises over the tiles behind it, so it shrinks when a road or building is there.
   // "Behind" is on screen, so these are picked in the turned map and looked up in the game.
@@ -1875,7 +1900,7 @@ function renderTile(element, index) {
   const classes = ['tile'];
   if (alt) classes.push('alt');
   const leftOf = beside(index, view === 'iso' ? unrotateDir(3, turn) : 3);
-  if (leftOf >= 0 && isWater(leftOf)) classes.push('river-left'); // Turns water wheels to the river.
+  if (leftOf >= 0 && isWater(leftOf, state.map)) classes.push('river-left'); // Turns water wheels to the river.
   if (allowed) {
     classes.push('allowed');
     if (fadeKey[0] !== state.tiles || fadeKey[1] !== state.current) { fadeKey = [state.tiles, state.current]; fadeOf = spotFade(state, state.current); }
@@ -1920,9 +1945,13 @@ function renderTile(element, index) {
   }
 
   const mountain = Boolean(state.mountains[index]);
-  const wet = isWater(index);
-  const upstream = wet && !tile ? beside(index, view === 'iso' ? unrotateDir(turn % 2 ? 3 : 0, turn) : 0) : -1;
-  const shaded = upstream >= 0 && isWater(upstream) && isRoad(upstream);
+  const { narrow } = layoutOf(state.map);
+  const flows = view === 'iso' ? rotateLinks(shores, turn) : shores; // The ways the water goes on to, as seen on screen.
+  // A bridge throws its shadow on the water just in front of it: on screen that bridge is above or to the left.
+  const shade = wet && !tile ? [0, 3].find((side) => {
+    const next = flows[side] ? beside(index, view === 'iso' ? unrotateDir(side, turn) : side) : -1;
+    return next >= 0 && isWater(next, state.map) && isRoad(next);
+  }) ?? -1 : -1;
   const shown = atWork ?? tile?.type; // While it levels up, the old building is still there.
   const offered = tool === 'levelup' ? NEXT_LEVEL[tile?.type] : tool;
   // Under construction: a faint plan of the building, with the finished part drawn over it.
@@ -1933,9 +1962,9 @@ function renderTile(element, index) {
   const edged = isPark(tile) && !waiting && tile.withers !== undefined;
   let nextHtml;
   if (view === 'iso') {
-    const ground = wet ? waterIso(index, turn % 2 === 1, shaded) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index, quiet) : meadowIso(index, quiet);
+    const ground = wet ? waterIso(index, flows, narrow, shade) : mountain ? mountainIso(index, builtBehind) : kind ? landIso(kind) : tile ? '' : plant ? plantsIso(plant, index, quiet) : meadowIso(index, quiet);
     const art = tile ? cached('iso', isoPicture, shown, isoLinks, size, isoFace, isoWater, coatOf(shown, index), extraOf(shown, state.upgrades[tile.owner])) : { ground: '', sprite: '' };
-    const bridge = wet && tile?.type === 'road' && !waiting ? BRIDGE_ISO[turn % 2] : null;
+    const bridge = wet && tile?.type === 'road' && !waiting ? BRIDGE_ISO[(turn + deckTurn) % 2] : null;
     const lamp = tile?.type === 'road' && !waiting && !wet && (row + col) % 4 === 0 ? lampIso(isoLinks) : '';
     const body = waiting ? site(art.ground + art.sprite, art.sprite) : (bridge ? bridge.under : '') + art.ground + art.sprite + (bridge ? bridge.over : '') + lamp;
     const ghostArt = showGhost ? cached('iso', isoPicture, offered, isoLinks, 4, isoFace, isoWater, coatOf(offered, index), extraOf(offered, state.upgrades[state.current])) : null;
@@ -1947,7 +1976,7 @@ function renderTile(element, index) {
   } else {
     if (wet) classes.push('water');
     sprites[index] = '';
-    const ground = wet ? waterPicture(index, shaded) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index, quiet) : meadow(index, quiet);
+    const ground = wet ? waterPicture(index, flows, narrow, shade) : mountain ? mountainPicture(index) : kind ? land(kind) : tile ? '' : plant ? plants(plant, index, quiet) : meadow(index, quiet);
     const art = tile ? (wet && tile.type === 'road' ? bridgeDeck(links) : cached('flat', tilePicture, shown, links, size, face, '', coatOf(shown, index), extraOf(shown, state.upgrades[tile.owner]))) : '';
     const picked = waiting ? site(art, art) : art;
     const ghost = showGhost
@@ -1966,8 +1995,8 @@ function renderTile(element, index) {
   }
 
   const labelTile = tile
-    ? (isWater(index) && tile.type === 'road' ? 'Bridge' : BUILDINGS[shown].name)
-    : (isWater(index) ? 'River water' : mountain ? 'Mountain' : kind ? LAND[kind].name : plant ? PLANTS[plant].name : 'Empty land');
+    ? (wet && tile.type === 'road' ? 'Bridge' : BUILDINGS[shown].name)
+    : (wet ? 'River water' : mountain ? 'Mountain' : kind ? LAND[kind].name : plant ? PLANTS[plant].name : 'Empty land');
   let label = labelTile;
   if (tile && kind) label += ` on ${LAND[kind].name.toLowerCase()}`;
   else if (kind && !mountain && !wet) label += `, ${landTip(kind).split(': ')[1].slice(0, -1)}`;
@@ -2072,7 +2101,7 @@ function renderMinimap() {
       const [row, col] = view === 'iso' ? rotateCell(row0, col0, turn, COLS) : [row0, col0]; // The minimap turns with the 2.5D map.
       const tile = state.tiles[i];
       let color = colors.grass;
-      if (isWater(i)) color = tile?.type === 'road' ? colors.road : colors.water;
+      if (isWater(i, state.map)) color = tile?.type === 'road' ? colors.road : colors.water;
       else if (tile) {
         if (tile.type === 'road') color = colors.road;
         else if (isPark(tile)) color = colors.park;

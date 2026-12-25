@@ -71,6 +71,8 @@ There is nothing to install. Node 22 or newer is enough.
 ## Where things go
 
 - `src/game.js` holds all rules and numbers, as pure functions. No DOM, timers, or randomness.
+- `src/maps.js` holds the size of the land, the water, the first roads, and what differs on each named map, as pure data.
+  Never change the water, ridges or seed of a released map: saved cities keep only its id. Add a new id instead.
 - `src/main.js` draws the state and turns input into moves. It holds no rules.
 - `src/hud.js` holds the short texts of the phone HUD (demand hint, small clock), as pure functions. The phone layout itself is the last section of `styles.css`.
 - `src/help.js` holds the starting view spot, the build preview and the demand sentence, as pure functions; `src/hold.js` is press and hold on touch screens. Their styles are in `help.css`.
