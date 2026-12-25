@@ -2,8 +2,9 @@
 // Every action returns { ok, state } or { ok: false, reason } and never changes
 // the state it was given, which is what makes undo and testing simple.
 
-export const COLS = 64;
-export const ROWS = 64;
+import { COLS, MAIN_ROAD, RIVER_COL, ROWS, firstRoads, isWater, layoutOf } from './maps.js';
+
+export { COLS, RIVER_COL, ROWS, isWater };
 export const BUILDS_PER_TURN = 3;
 // Roads cost money but don't count: they can be laid even when no builds are left.
 export const usesBuild = (tool) => tool !== 'road';
@@ -107,15 +108,10 @@ export const stepsOf = (state, player, id) => state.upgrades[player].filter((own
 export function buildsPerTurn(state, player = state.current) {
   return BUILDS_PER_TURN + state.upgrades[player].reduce((sum, id) => sum + (UPGRADES[id].builds ?? 0), 0);
 }
-export const RIVER_COL = Math.floor(COLS * 0.56);
-
-export function isWater(index) {
-  return index % COLS === RIVER_COL;
-}
 
 // Dry land right next to the river.
-export function isRiverside(index) {
-  return !isWater(index) && neighbors(index).some(isWater);
+export function isRiverside(index, map = null) {
+  return !isWater(index, map) && neighbors(index).some((n) => isWater(n, map));
 }
 
 // Patches of land that only one kind of building fits on. count: how many are on each map.
@@ -172,8 +168,6 @@ export const STAR_GOALS = [300, 600, 900];
 // People to reach in a game with no last year.
 export const ENDLESS_GOALS = [100, 200, 400, 800];
 
-const mainRoad = Math.floor(ROWS / 2);
-
 // Small repeatable number generator (mulberry32): the same seed always gives the same map.
 function generator(seed) {
   let a = seed >>> 0;
@@ -189,13 +183,15 @@ const stepsBetween = (a, b) =>
   Math.abs((a % COLS) - (b % COLS)) + Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS));
 
 // Scatters single tiles of crops, coal and iron over the dry land away from the main road.
-export function makeLand(seed) {
+export function makeLand(seed, map = null) {
+  const { patchFits = () => true, ridges } = layoutOf(map);
   const pick = generator(seed);
   const kinds = Object.entries(LAND).flatMap(([kind, { count }]) => Array(count).fill(kind));
   for (;;) {
     const land = Array(COLS * ROWS).fill(null);
     let spots = land.map((_, index) => index)
-      .filter((index) => !isWater(index) && Math.abs(Math.floor(index / COLS) - mainRoad) >= PATCH_DISTANCE);
+      .filter((index) => !isWater(index, map) && Math.abs(Math.floor(index / COLS) - MAIN_ROAD) >= PATCH_DISTANCE
+        && !ridges?.has(index) && patchFits(index % COLS, Math.floor(index / COLS)));
     for (const kind of kinds) {
       if (!spots.length) break;
       const spot = spots[pick(spots.length)];
@@ -208,8 +204,8 @@ export function makeLand(seed) {
 }
 
 // Can every patch get a road next to it without demolishing a mountain?
-function patchesReachable(land, mountains) {
-  const roads = new Set(Array.from({ length: COLS }, (_, col) => mainRoad * COLS + col));
+function patchesReachable(land, mountains, map) {
+  const roads = new Set(firstRoads(map));
   for (const road of roads) {
     neighbors(road).filter((n) => !land[n] && !mountains[n]).forEach((n) => roads.add(n));
   }
@@ -217,30 +213,38 @@ function patchesReachable(land, mountains) {
 }
 
 // Puts mountains on empty dry land, never touching each other. ore: what is hidden inside, if anything.
-export function makeMountains(seed, land) {
+export function makeMountains(seed, land, map = null) {
+  const { ridges = [], mountains: count = MOUNTAINS.count, mountainFits = () => true } = layoutOf(map);
   const pick = generator(seed + 1);
   const ores = Object.keys(ORES);
+  const ore = () => (pick(ORE_ODDS) === 0 ? ores[pick(ores.length)] : null);
+  const roads = new Set(firstRoads(map));
   for (;;) {
     const mountains = Array(COLS * ROWS).fill(null);
+    for (const spot of ridges) mountains[spot] = { ore: ore() };
     let spots = land.map((_, index) => index)
-      .filter((index) => !land[index] && !isWater(index) && Math.floor(index / COLS) !== mainRoad);
-    for (let i = 0; i < MOUNTAINS.count; i++) {
+      .filter((index) => !land[index] && !isWater(index, map) && !roads.has(index) && !mountains[index]
+        && mountainFits(index % COLS, Math.floor(index / COLS)));
+    for (let i = 0; i < count; i++) {
       const spot = spots[pick(spots.length)];
-      mountains[spot] = { ore: pick(ORE_ODDS) === 0 ? ores[pick(ores.length)] : null };
+      mountains[spot] = { ore: ore() };
       spots = spots.filter((index) => stepsBetween(index, spot) > 1);
     }
-    if (patchesReachable(land, mountains)) return mountains;
+    if (patchesReachable(land, mountains, map)) return mountains;
   }
 }
 
 // Scatters plants over the grass that is left. Each is { kind }, plus `withers`, the time it begins to wither, once a factory is near.
-export function makePlants(seed, land, mountains) {
+export function makePlants(seed, land, mountains, map = null) {
+  const { plants: counts = {}, plantFits = () => true } = layoutOf(map);
+  const roads = new Set(firstRoads(map));
   const pick = generator(seed ^ 0x5eed);
   const plants = Array(COLS * ROWS).fill(null);
-  const spots = plants.map((_, index) => index)
-    .filter((index) => !isWater(index) && !land[index] && !mountains[index] && Math.floor(index / COLS) !== mainRoad);
+  const free = plants.map((_, index) => index)
+    .filter((index) => !isWater(index, map) && !land[index] && !mountains[index] && !roads.has(index));
   for (const [kind, { count }] of Object.entries(PLANTS)) {
-    for (let i = 0; i < count && spots.length; i++) {
+    const spots = free.filter((index) => !plants[index] && plantFits(kind, index % COLS, Math.floor(index / COLS)));
+    for (let i = 0; i < (counts[kind] ?? count) && spots.length; i++) {
       plants[spots.splice(pick(spots.length), 1)[0]] = { kind };
     }
   }
@@ -248,18 +252,18 @@ export function makePlants(seed, land, mountains) {
 }
 
 // Without a seed the land is all empty grass.
-// endless: the game has no last year.
-export function newGame(mode, seed = null, { endless = false } = {}) {
+// endless: the game has no last year. map: the id of a named map, see LAYOUTS in maps.js.
+export function newGame(mode, seed = null, { endless = false, map = null } = {}) {
   const { players } = MODES[mode];
-  const land = seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed);
-  const mountains = seed === null ? Array(COLS * ROWS).fill(null) : makeMountains(seed, land);
+  const land = seed === null ? Array(COLS * ROWS).fill(null) : makeLand(seed, map);
+  const mountains = seed === null ? Array(COLS * ROWS).fill(null) : makeMountains(seed, land, map);
   const tiles = Array(COLS * ROWS).fill(null);
-  for (let col = 0; col < COLS; col++) {
-    tiles[mainRoad * COLS + col] = { type: 'road', owner: null };
-  }
+  for (const index of firstRoads(map)) tiles[index] = { type: 'road', owner: null };
   return {
     mode,
     endless,
+    // Which named map this is (see maps.js), or null for a random one.
+    map,
     // Like the bare land, a game without a seed has every building unlocked, which keeps tests simple.
     allUnlocked: seed === null,
     // The best level each city has reached. A city keeps it, even if its people later move away. See refreshLevels.
@@ -277,7 +281,7 @@ export function newGame(mode, seed = null, { endless = false } = {}) {
     // What is in the ground. It stays there under a building.
     land,
     mountains,
-    plants: seed === null ? Array(COLS * ROWS).fill(null) : makePlants(seed, land, mountains),
+    plants: seed === null ? Array(COLS * ROWS).fill(null) : makePlants(seed, land, mountains, map),
     over: false,
   };
 }
@@ -679,8 +683,8 @@ export function problemWith(state, tool, index) {
   const locked = lockedReason(state, tool);
   if (locked) return locked;
   if (tile) return 'That spot is taken.';
-  if (building.riverside && !isRiverside(index)) return 'Water wheels go on land right beside the river.';
-  if (isWater(index) && tool !== 'road') return 'Build a road here for a bridge.';
+  if (building.riverside && !isRiverside(index, state.map)) return 'Water wheels go on land right beside the river.';
+  if (isWater(index, state.map) && tool !== 'road') return 'Build a road here for a bridge.';
   const kind = state.land[index];
   if (building.on && !building.on.includes(kind)) {
     return tool === 'farm' ? 'Farms go on crops.' : 'Mines go on coal or iron.';
@@ -745,7 +749,7 @@ export function milestones(state, player) {
   if (has('waterwheel')) found.push({ id: 'waterwheel', text: 'Town News: Hydro power from the river is online!' });
   if (open.some((type) => BUILDINGS[type].from)) found.push({ id: 'levelup', text: 'Town News: The first building has leveled up!' });
   if (grinding(state, player).income) found.push({ id: 'wheat', text: 'Town News: The first wheat is ground into flour!' });
-  if (state.tiles.some((t, i) => t?.type === 'road' && isWater(i) && i !== Math.floor(ROWS / 2) * COLS + RIVER_COL)) {
+  if (state.tiles.some((t, i) => t?.type === 'road' && isWater(i, state.map) && i !== MAIN_ROAD * COLS + RIVER_COL)) {
     found.push({ id: 'bridge', text: 'Town News: A new bridge crosses the river!' });
   }
   return found;
@@ -856,9 +860,9 @@ export function result(state) {
 
 export const MAP_SEEDS = [
   { id: 'random', label: 'Random', seed: null },
-  { id: 'valley', label: 'Twin Valley', seed: 1900 },
-  { id: 'creek', label: 'Quiet Creek', seed: 2026 },
-  { id: 'crossing', label: 'Busy Crossing', seed: 777 },
+  { id: 'valley', label: 'Twin Valley', seed: 279 },
+  { id: 'creek', label: 'Quiet Creek', seed: 338 },
+  { id: 'crossing', label: 'Busy Crossing', seed: 338 },
 ];
 
 export const EVENTS = [

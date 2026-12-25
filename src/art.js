@@ -602,15 +602,19 @@ const PICTURES = {
 // `laid` lays the same drawing on the 2.5D diamond, so both views always agree. =====
 const laid = (shapes) => `<g transform="matrix(.5 .25 -.5 .25 50 0)">${shapes}</g>`;
 
-// The river runs up and down. The curve is straight where it leaves the tile, so it always meets the next one.
-function waterShapes(index) {
+const CREEK_SLIM = 11; // How much closer to the middle each bank of a creek is.
+const UP_DOWN = [true, false, true, false];
+
+// A river tile that runs up and down. The curve is straight where it leaves the tile, so it always meets the next one.
+function straightWater(index, narrow) {
+  const slim = narrow ? CREEK_SLIM : 0;
   const bend = (rand(index, 60) - .5) * 9;
   // Each layer runs a little further past the tile than the one below, so no lower color shows through at the join.
-  const line = (x, b, out) => `M${x} ${-out}C${x} 26 ${f(x + b)} 26 ${f(x + b)} 50S${x} 74 ${x} ${100 + out}`;
-  const band = (x, b, fill, out) => `<path fill="${fill}" d="${line(x, b, out)}H${100 - x}C${100 - x} 74 ${f(100 - x + b)} 74 ${f(100 - x + b)} 50S${100 - x} 26 ${100 - x} ${-out}z"/>`;
+  const line = (x0, b, out, x = x0 + slim) => `M${x} ${-out}C${x} 26 ${f(x + b)} 26 ${f(x + b)} 50S${x} 74 ${x} ${100 + out}`;
+  const band = (x, b, fill, out) => `<path fill="${fill}" d="${line(x, b, out)}H${100 - x - slim}C${100 - x - slim} 74 ${f(100 - x - slim + b)} 74 ${f(100 - x - slim + b)} 50S${100 - x - slim} 26 ${100 - x - slim} ${-out}z"/>`;
   const at = (n, from, span) => f(from + rand(index, 61, n) * span);
   const flow = (x, y, len) => `M${x} ${y}q3 ${len / 2} 0 ${len}`;
-  const ice = (side, a, b) => { const X = (x, k) => f((side > 0 ? x : 100 - x) + bend * k); return `M${X(13, 0)} -1H${X(17, 0)}C${X(17, 0)} 14 ${X(+a, .8)} 18 ${X(+a, .9)} 34S${X(+b, 1)} 52 ${X(+b, .9)} 68S${X(17, 0)} 88 ${X(17, 0)} 101H${X(13, 0)}C${X(13, 0)} 74 ${X(13, 1)} 74 ${X(13, 1)} 50S${X(13, 0)} 26 ${X(13, 0)} -1z`; };
+  const ice = (side, a, b) => { const X = (x, k) => f((side > 0 ? x + slim : 100 - x - slim) + bend * k); return `M${X(13, 0)} -1H${X(17, 0)}C${X(17, 0)} 14 ${X(+a, .8)} 18 ${X(+a, .9)} 34S${X(+b, 1)} 52 ${X(+b, .9)} 68S${X(17, 0)} 88 ${X(17, 0)} 101H${X(13, 0)}C${X(13, 0)} 74 ${X(13, 1)} 74 ${X(13, 1)} 50S${X(13, 0)} 26 ${X(13, 0)} -1z`; };
   return `${band(5, bend * .5, 'var(--sand, #ead9a8)', 1)}${band(14, bend, 'var(--river-edge, #7cc4dc)', 2)}${band(22, bend, 'var(--river-fill, #4f9fc6)', 3)}
     <path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".28" d="${flow(at(1, 30, 12), at(2, 6, 20), 22)}${flow(at(3, 56, 14), at(4, 40, 24), 26)}"/>
     <path class="pond-glint" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="${flow(at(5, 40, 16), at(6, 24, 50), 14)}"/>
@@ -619,12 +623,39 @@ function waterShapes(index) {
 
 // The soft shadow of a bridge on the water just in front of it.
 const BRIDGE_SHADE = '<path fill="#1e3c4c" opacity=".16" d="M14 0H86V20H14z"/><path fill="#1e3c4c" opacity=".2" d="M14 0H86V11H14z"/>';
+const CREEK_SHADE = '<path fill="#1e3c4c" opacity=".16" d="M25 0H75V20H25z"/><path fill="#1e3c4c" opacity=".2" d="M25 0H75V11H25z"/>';
+
+// A river tile that turns from the top to the right: quarter rings around the top right corner.
+function bentWater(index, narrow) {
+  const slim = narrow ? CREEK_SLIM : 0;
+  const band = (x0, fill, out, x = x0 + slim) => `<path fill="${fill}" d="M${x} ${-out}V0A${100 - x} ${100 - x} 0 0 0 100 ${100 - x}H${100 + out}V${x}H100A${x} ${x} 0 0 1 ${100 - x} 0V${-out}z"/>`;
+  const snowy = (x) => `M${x} -1V0A${100 - x} ${100 - x} 0 0 0 100 ${100 - x}H101`;
+  return `${band(5, 'var(--sand, #ead9a8)', 1)}${band(14, 'var(--river-edge, #7cc4dc)', 2)}${band(22, 'var(--river-fill, #4f9fc6)', 3)}
+    <path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".28" d="M44 12Q48 34 62 45"/>
+    <path class="pond-glint" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="M70 60q8 5 16 5"/>
+    <path class="snow-cap" fill="none" stroke="var(--grass-light, #fbfdfe)" stroke-width="7" d="${snowy(16 + slim)}${snowy(84 - slim)}"/>`;
+}
+
+// links: which sides (up, right, down, left) the water goes on to, as seen in the picture.
+// shade: the side (0 up, 3 left) where a bridge throws its shadow on the water, or -1.
+function waterShapes(index, links = UP_DOWN, narrow = false, shade = -1) {
+  const [up, right, down, left] = links;
+  const shadow = shade < 0 ? '' : narrow ? CREEK_SHADE : BRIDGE_SHADE;
+  if ((up || down) && (right || left)) {
+    const quarter = up ? (right ? 0 : 3) : right ? 1 : 2;
+    const shapes = bentWater(index, narrow);
+    const ring = quarter ? `<g transform="rotate(${quarter * 90} 50 50)">${shapes}</g>` : shapes;
+    return ring + (shadow && shade === 3 ? `<g transform="matrix(0 1 1 0 0 0)">${shadow}</g>` : shadow);
+  }
+  const shapes = straightWater(index, narrow) + shadow;
+  return right || left ? `<g transform="matrix(0 1 1 0 0 0)">${shapes}</g>` : shapes;
+}
 
 // Reeds on the bank of a few river tiles, upright at [x, y].
 const reeds = (x, y) => `<path fill="none" stroke="var(--tuft-color, #6f9a4a)" stroke-width="1.8" stroke-linecap="round" d="M${x - 4} ${y}q-1-6-3-9M${x} ${y}v-12M${x + 4} ${y}q0-6 3-10"/><path stroke="#8a5a34" stroke-width="3" stroke-linecap="round" d="M${x} ${y - 11}v-3.5M${x + 6.6} ${y - 9.6}l.6-2.6"/>`;
 
-export function waterPicture(index = 0, shaded = false) {
-  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="water-svg">${waterShapes(index)}${shaded ? BRIDGE_SHADE : ''}${rand(index, 62) < .16 ? reeds(11, 60) : ''}</svg>`;
+export function waterPicture(index = 0, links = UP_DOWN, narrow = false, shade = -1) {
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="water-svg">${waterShapes(index, links, narrow, shade)}${!narrow && rand(index, 62) < .16 ? reeds(11, 60) : ''}</svg>`;
 }
 
 // ----- Roads -----
@@ -1224,10 +1255,11 @@ export function bridgeIso(links = [false, true, false, true]) {
 }
 
 // The river runs from the upper right to the lower left, so its banks are on the other two sides.
-// `turned` is for the map turned a quarter: the river then runs the other way (upper left to lower right), so the picture is mirrored.
-export function waterIso(index = 0, turned = false, shaded = false) {
+// `links` are the sides the water goes on to on screen. Running left to right it is the same picture, mirrored.
+export function waterIso(index = 0, links = UP_DOWN, narrow = false, shade = -1) {
+  const turned = !links[0] && !links[2];
   const [x, y] = isoPlace(9, 60);
-  const shapes = laid(waterShapes(index) + (shaded ? BRIDGE_SHADE : '')) + (rand(index, 62) < .16 ? reeds(x, y) : '');
+  const shapes = laid(waterShapes(index, turned ? UP_DOWN : links, narrow, shade)) + (!narrow && rand(index, 62) < .16 ? reeds(x, y) : '');
   return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">${turned ? `<g transform="matrix(-1 0 0 1 100 0)">${shapes}</g>` : shapes}</svg>`;
 }
 

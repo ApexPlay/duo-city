@@ -47,7 +47,7 @@ let id = 0;
 const calls = new Map();
 const errors = [];
 // main.js keeps its state private, so the test page gets a hook appended to it.
-const HOOK = `\n;window.__duo = { get state() { return state; }, set state(v) { state = v; }, render, setSeed(v) { selectedSeed = v; },
+const HOOK = `\n;window.__duo = { get state() { return state; }, set state(v) { state = v; }, render, setMap(v) { selectedMap = MAP_SEEDS.find(({ id }) => id === v); },
   toggleView, toggleNight, centerOnBridge, setTilePx, sizeIso, isoPoint, ISO, COLS, ROWS, get view() { return view; }, get night() { return night; } };\n`;
 ws.addEventListener('message', async (e) => {
   const m = JSON.parse(e.data);
@@ -82,7 +82,7 @@ await send('Fetch.enable', { patterns: [{ urlPattern: '*src/main.js*', requestSt
 await size(1366, 768, false);
 await send('Page.navigate', { url: `http://localhost:${port}/` });
 await wait(2500);
-await run("__duo.setSeed(1900); document.querySelector('.mode[data-mode=duo]').click()");
+await run("__duo.setMap('valley'); document.querySelector('.mode[data-mode=duo]').click()");
 await wait(800);
 
 // Build the town with the game's own act(), ignoring money and the per-turn build limit.
