@@ -527,25 +527,20 @@ button:disabled { cursor: default; opacity: .5; }
   box-shadow: 0 1px 0 var(--line);
 }
 .tool svg { width: 2.2rem; height: 2.2rem; margin: 0 auto; display: block; }
-.tool span, .tool small { display: block; font-size: .78rem; }
-.tool span { font-weight: 700; margin-top: .1rem; }
+.tool small { display: block; font-size: .78rem; }
 .tool small { color: var(--soft); font-variant-numeric: tabular-nums; }
 .tool[aria-pressed="true"] {
   border-color: var(--city);
   background: var(--city-soft);
   box-shadow: 0 3px 0 var(--city);
 }
-.tool[aria-pressed="true"] span { color: var(--city); }
 .tool.locked { border-style: dotted; background: #e6e6e2; }
 .tool.locked svg { filter: grayscale(1); opacity: .3; }
-.tool.locked span, .tool.locked small { color: #5c5f59; }
+.tool.locked small { color: #4a4d47; font-weight: 800; }
 .tool.too-costly { border-style: dashed; background: #e6e6e2; }
 .tool.too-costly svg { filter: grayscale(1); opacity: .45; }
-.tool.too-costly span, .tool.too-costly small { color: #5c5f59; }
 
-.tool .lock-note { display: block; font-size: .68rem; font-weight: 800; color: #4a4d47; }
 .tool.too-costly small { color: #9b1c1c; font-weight: 800; }
-.tool .need-note { display: block; font-size: .66rem; font-weight: 800; color: #9b1c1c; }
 
 .turn { display: flex; align-items: stretch; gap: .55rem; }
 .clock {
@@ -1123,12 +1118,10 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 @media (min-width: 56rem) {
   .tools { grid-template-columns: repeat(4, 1fr); gap: .32rem; }
   .tool svg { width: 2rem; height: 2rem; }
-  .tool span, .tool small { font-size: .72rem; }
+  .tool small { font-size: .72rem; }
 }
 
 /* Coal and iron mines, and mills with wheat, below a city's numbers */
-.mines-row { margin-top: .25rem; font-size: .82rem; color: var(--soft); }
-.mines-row strong { color: #2f6b31; }
 
 /* End-of-game score growth sparkline */
 .growth-chart {
@@ -1646,7 +1639,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
   padding: .3rem .38rem;
 }
 .game > .panel .tool svg { width: 28px; height: 28px; }
-.game > .panel .tool span { font-size: .74rem; }
 .game > .panel .tool small { font-size: .68rem; }
 
 /* Keep turn handoff banner centered over the visible screen */
@@ -2022,8 +2014,6 @@ dialog::backdrop { background: rgb(39 48 34 / .48); }
 /* ===== v1.17.1 touch-ups: compact HUD, phone header, night, backdrop ===== */
 .bar-menu { display: none; }
 
-/* Player cards: the mine and mill lines live in the card's tooltip, so less of the map is covered. */
-.game > .players .mines-row { display: none; }
 .game > .players .player:not([data-active]) .builds-row { display: none; }
 .game > .players .player { padding: .22rem .55rem; }
 .game > .players .player dl { margin-top: .2rem; padding-top: .2rem; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
@@ -2183,7 +2173,6 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
 .tool:focus-visible { box-shadow: 0 3px 0 var(--line), var(--focus-ring); }
 .tool[aria-pressed="true"]:focus-visible { box-shadow: 0 3px 0 var(--city), var(--focus-ring); }
 .tool:disabled, .tool.locked, .tool.too-costly { box-shadow: none; transform: none; }
-.tool .lock-note, .tool .need-note { font-size: .75rem; }
 
 /* Upgrades and the Level Up button */
 .upgrade { border-radius: 14px; transition: transform 90ms ease, background-color 120ms ease, box-shadow 90ms ease; }
@@ -2452,7 +2441,6 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
     display: flex; flex-direction: column; justify-content: center; line-height: 1.15; white-space: nowrap;
   }
   .game > .panel .tool svg { width: 26px; height: 26px; margin: 0 auto; }
-  .game > .panel .tool .state-note { font-size: .7rem; margin: 0; }
   .keycap { display: none; }
 
   /* Upgrades take the same one row as the cards, so changing tabs never moves the panel. */
@@ -2567,7 +2555,6 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
 .level-more { color: var(--soft); font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
 .level-bar { display: block; height: 5px; margin-top: 3px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .level-bar i { display: block; height: 100%; border-radius: 999px; background: var(--city); }
-.phone-only { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The "City levels" dialog */
@@ -2585,7 +2572,6 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
 .level-pairs strong { display: block; color: var(--ink); }
 
 @media (max-width: 859px), (max-height: 500px) and (pointer: coarse) {
-  .phone-only { display: inline; }
   .game > .players .player { grid-template-columns: max-content minmax(0, 1fr) auto; }
   .game > .players .city-title { min-width: max-content; }
   .game > .players .level-btn { grid-column: 2; justify-self: start; width: auto; max-width: 100%; margin: 0; font-size: .76rem; white-space: nowrap; }

@@ -8,10 +8,11 @@ import {
   act, advanceMonth, buyUpgrade, finishGame, keepPlaying, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working, moneyShort, statusTip, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
-  ISO, bridgeDeck, bridgeIso, extraOf, houseCoat, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
+  ISO, bridgeDeck, bridgeIso, extraOf, houseCoat, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, sign, waterIso, waterPicture,
 } from './art.js';
 import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
 import { buildPreview, buildingCounts, demandAdvice, homeSpot, spotFade, urgentTab } from './help.js';
+import { createHints } from './hint.js';
 import { createHold } from './hold.js';
 import { addScore, chartSeries, growthChart, newScoreLog } from './chart.js';
 import { NAME_MAX, cleanName, pack, unpack } from './save.js';
@@ -33,6 +34,7 @@ const UNDO_STEPS = 30;
 const LENGTH_KEY = 'metrocity-length';
 const EXTRA_KEYS = { u: 'levelup', Backspace: 'clear' }; // Level Up and Clear also keep their own keys.
 const TOOL_NAMES = { clear: 'Clear', levelup: 'Level Up' };
+const toolName = (id) => TOOL_NAMES[id] ?? BUILDINGS[id].name;
 const TOOL_TABS = [
   { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank', 'duplex', 'cafe'] },
   { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel', 'lumbermill', 'levelup'] },
@@ -278,6 +280,10 @@ if ('ResizeObserver' in window) {
 $('game').style.setProperty('--cols', COLS);
 $('game').style.setProperty('--rows', ROWS);
 
+const hints = createHints($('game'));
+// A key is only worth naming where there may be a keyboard.
+const HAS_KEYS = !window.matchMedia('(pointer: coarse)').matches;
+
 const tabButtons = TOOL_TABS.map((tab) => {
   const button = document.createElement('button');
   button.type = 'button';
@@ -298,13 +304,13 @@ const tabButtons = TOOL_TABS.map((tab) => {
 });
 
 const toolButtons = TOOLS.map((id, i) => {
-  const name = TOOL_NAMES[id] ?? BUILDINGS[id].name;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tool';
   button.dataset.tool = id;
-  button.title = `${helpFor(id)} (key ${toolNumber(id)})`;
-  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${toolNumber(id)}</kbd>${picture(id)}<span>${name}</span><small>${id === 'clear' ? `$${CLEAR_COST} or $${MOUNTAINS.cost}` : `$${costOf(id)}`}</small><i class="have" aria-hidden="true" hidden></i>`;
+  button.dataset.hintKey = `tool-${id}`;
+  // Only the picture and the price: the name and the rest are in the hover text, see renderTool.
+  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${toolNumber(id)}</kbd>${picture(id)}<small></small><i class="have" aria-hidden="true" hidden></i>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
   return button;
@@ -590,6 +596,7 @@ function pickTool(id) {
   activeTab = TAB_OF[id] ?? activeTab;
   const locked = id !== 'clear' && !state.over && lockedReason(state, id);
   message = locked ? `${locked} You have ${stats(state, state.current).people}.` : helpFor(id);
+  message = `${toolName(id)}, ${toolPrice(id)}. ${message}`; // The cards show no names, so this line does.
   render();
   // On a phone the cards scroll sideways: bring one picked with a key into view.
   const row = $('tools').getBoundingClientRect();
@@ -1404,38 +1411,10 @@ function render() {
   renderTabs();
   const counts = buildingCounts(state, state.current, firstRoads(state.map).length);
   toolButtons.forEach((button, i) => {
-    button.setAttribute('aria-pressed', TOOLS[i] === tool);
-    button.disabled = state.over;
-    // Still pickable, so players can read what it does while they save up.
-    const locked = !state.over && TOOLS[i] !== 'clear' && lockedReason(state, TOOLS[i]);
-    button.classList.toggle('locked', Boolean(locked));
-    if (locked) button.setAttribute('aria-description', locked);
-    const tooCostly = !state.over && !locked && !canAfford(state, TOOLS[i]);
-    button.classList.toggle('too-costly', tooCostly);
-    const short = tooCostly ? moneyShort(state, TOOLS[i]) : 0;
-    if (tooCostly) button.setAttribute('aria-description', `Not enough money yet: need $${short} more`);
-    else if (!locked) button.removeAttribute('aria-description');
-    // Upgrades can change what a city pays.
-    button.querySelector('small').textContent = TOOLS[i] === 'clear'
-      ? `$${priceOf(state, 'clear')} or $${MOUNTAINS.cost}`
-      : `$${priceOf(state, TOOLS[i])}`;
-    // A lock and the level on locked buttons; a "need $X more" line when only money is missing.
-    let note = button.querySelector('.state-note');
-    if (!locked && !tooCostly) {
-      if (note) note.hidden = true;
-    } else {
-      if (!note) {
-        note = document.createElement('span');
-        button.append(note);
-      }
-      note.hidden = false;
-      note.className = `state-note ${locked ? 'lock-note' : 'need-note'}`;
-      note.innerHTML = locked ? `\u{1F512} Level ${unlockLevel(TOOLS[i])}` : `need $${short}<i class="wide-only"> more</i>`;
-    }
-    button.title = `${helpFor(TOOLS[i])}${locked ? ` (needs city level ${unlockLevel(TOOLS[i])})` : ''}${tooCostly ? ` (need $${short} more)` : ''} (key ${toolNumber(TOOLS[i])})`;
-    renderHave(button, TOOLS[i], counts[TOOLS[i]]);
+    renderTool(button, TOOLS[i], counts[TOOLS[i]]);
   });
   renderUpgrades();
+  hints.refresh();
   $('undo').disabled = !history.length;
   const endBtn = $('end-turn');
   // Once the game is over, this button carries it on.
@@ -1632,15 +1611,38 @@ function checkNews() {
   }
 }
 
-// The small count in a card's corner: "3", or "3+1" with one still being built. Nothing while there are none.
-function renderHave(button, id, { built = 0, coming = 0 } = {}) {
+// Upgrades can change what a city pays.
+const toolPrice = (id) => (id === 'clear' ? `$${priceOf(state, id)} or $${MOUNTAINS.cost}` : `$${priceOf(state, id)}`);
+
+// A build card is a picture and its price, or a lock and the level it needs. All its words are in the hover text.
+function renderTool(button, id, { built = 0, coming = 0 } = {}) {
+  button.setAttribute('aria-pressed', id === tool);
+  button.disabled = state.over;
+  // Still pickable, so players can read what it does while they save up.
+  const locked = !state.over && id !== 'clear' && Boolean(lockedReason(state, id));
+  const tooCostly = !state.over && !locked && !canAfford(state, id);
+  button.classList.toggle('locked', locked);
+  button.classList.toggle('too-costly', tooCostly);
+  const face = locked ? `\u{1F512} <i class="wide-only">Level </i>${unlockLevel(id)}`
+    : id === 'clear' ? `$${priceOf(state, id)}+` : toolPrice(id);
+  const small = button.querySelector('small');
+  if (small.innerHTML !== face) small.innerHTML = face;
+
+  // The count in the corner: "3", or "3+1" with one still being built. Nothing while there are none.
   const have = button.querySelector('.have');
   const html = !built && !coming ? '' : `${built || ''}${coming ? `<em>+${coming}</em>` : ''}`;
   if (have.innerHTML !== html) have.innerHTML = html;
   have.hidden = !html;
-  if (!html) return;
-  const words = `You have ${built}${coming ? `, and ${coming} being built` : ''}`;
-  button.title += `. ${id === 'road' ? `${built} added to the map` : id === 'levelup' ? `${built} levelled up${coming ? `, ${coming} on the way` : ''}` : words}.`;
+
+  const count = !html ? ''
+    : id === 'road' ? `${built} added to the map.`
+      : id === 'levelup' ? `${built} levelled up${coming ? `, ${coming} on the way` : ''}.`
+        : `You have ${built}${coming ? `, and ${coming} being built` : ''}.`;
+  const need = locked ? `Needs city level ${unlockLevel(id)}.` : tooCostly ? `You need $${moneyShort(state, id)} more.` : '';
+  const title = `${toolName(id)}, ${toolPrice(id)}`;
+  button.dataset.hint = [title, need, helpFor(id), count, HAS_KEYS ? `Key ${toolNumber(id)}` : ''].filter(Boolean).join('\n');
+  button.setAttribute('aria-label', title);
+  button.setAttribute('aria-description', [need, helpFor(id), count].filter(Boolean).join(' '));
 }
 
 let demandHelpOpen = false;
@@ -1664,16 +1666,17 @@ function renderDemand() {
   wantedTab = state.over ? null : urgentTab({ shops, factories }, locked);
   if ($('demand-pill').textContent !== advice) $('demand-pill').textContent = advice;
   $('demand').innerHTML = `<div class="demand-top"><span class="mayor-face" title="The Mayor">${mayorPicture(mayorMood(state, state.current), newSeason())}</span><p class="demand-advice">${advice}</p>
-    <button type="button" class="demand-help" title="What do the bars mean?" aria-label="What do the bars mean?" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">?</button></div>` + bars.map(({ label, value, cls }) => `
-    <button type="button" class="demand-item" data-kind="${label.toLowerCase()}" title="${label} demand: ${value}%. ${DEMAND_NOTES[demandMood(value)]} ${demandFact(state, state.current, label.toLowerCase())}">
-      <span class="demand-label">${label}</span>
+    <button type="button" class="demand-help" data-hint-key="demand-help" data-hint="What do the bars mean?" aria-label="What do the bars mean?" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">?</button></div>` + bars.map(({ label, value, cls }) => `
+    <button type="button" class="demand-item" data-kind="${label.toLowerCase()}" data-hint-key="demand-${label.toLowerCase()}" data-hint="${label} demand: ${value}%\n${DEMAND_NOTES[demandMood(value)]}\n${demandFact(state, state.current, label.toLowerCase())}">
+      ${sign(label.toLowerCase())}<span class="sr-only demand-label">${label}</span><span class="demand-value">${value}%</span>
       <span class="demand-track" aria-hidden="true"><i class="demand-mark" style="left:50%"></i><i class="demand-mark" style="left:85%"></i><i class="demand-fill ${cls}" style="width:${value}%"></i></span>
     </button>`).join('') + `
     <p id="demand-legend" class="demand-legend" ${demandHelpOpen ? '' : 'hidden'}>${DEMAND_HELP}</p>`;
   $('demand').setAttribute('aria-label', `City demand: ${advice}. Homes ${homes}%, Shops ${shops}%, Factories ${factories}%`);
   if (refocus) $('demand').querySelector(refocus).focus();
+  hints.refresh();
   // The folded phone panel keeps three tiny bars, so demand is never out of sight.
-  $('mini-demand').innerHTML = bars.map(({ label, value, cls }) => `<span><i><i class="${cls}" style="height:${value}%"></i></i>${label[0]}</span>`).join('');
+  $('mini-demand').innerHTML = bars.map(({ label, value, cls }) => `<span><i><i class="${cls}" style="height:${value}%"></i></i>${sign(label.toLowerCase())}</span>`).join('');
   $('hud-toggle').setAttribute('aria-label', `Demand and timer. ${demandHint({ homes, shops, factories })}`);
 }
 
@@ -1733,11 +1736,15 @@ const tipLines = (parts, empty) => parts.length
   ? `<ul>${parts.map(({ label, amount }) => `<li><span>${label}</span> <b>+${amount}</b></li>`).join('')}</ul>`
   : `<p>${empty}</p>`;
 
-function tipFor(id, text, html) {
+function tipFor(id, label, text, html) {
   return `<span class="tip-wrap${openTip === id ? ' open' : ''}">
-    <button type="button" class="tip-btn" data-tip="${id}" aria-describedby="tip-${id}" aria-expanded="${openTip === id}">${text}</button>
+    <button type="button" class="tip-btn" data-tip="${id}" aria-label="${label}" aria-describedby="tip-${id}" aria-expanded="${openTip === id}">${text}</button>
     <span class="tip" role="tooltip" id="tip-${id}">${html}</span></span>`;
 }
+
+// One number of a city card: a sign and the number, with the name and where it comes from in the hover text.
+const stat = (kind, player, name, amount, face, label, html) => `<div><dt class="sr-only">${name}</dt><dd>${
+  tipFor(`${kind}-${player}`, label, face, `<strong>${name}: ${amount}</strong>${html}`)}</dd></div>`;
 
 // The level of a city and how far the next one is. The whole line is a button that explains levels.
 function levelButton(player, people) {
@@ -1745,15 +1752,13 @@ function levelButton(player, people) {
   const need = CITY_LEVELS[level]; // undefined at the top level
   const left = Math.max(1, need - people);
   const word = left === 1 ? 'person' : 'people';
-  const more = need === undefined
-    ? 'Top level'
-    : `<span class="wide-only">${left} more ${word} for Level ${level + 1}</span><span class="phone-only">${left} ${word} to go</span>`;
+  const more = need === undefined ? 'Top level' : `${left} to go`;
   const from = CITY_LEVELS[level - 1];
   const share = need === undefined ? 100 : Math.max(0, Math.min(100, Math.round(((people - from) / (need - from)) * 100)));
   const label = need === undefined
     ? `City level ${level}, the top level. How levels work`
     : `City level ${level}. ${left} more ${word} for level ${level + 1}. How levels work`;
-  return `<button type="button" class="level-btn" data-tip="level-${player}" aria-label="${label}" title="How levels work">
+  return `<button type="button" class="level-btn" data-tip="level-${player}" aria-label="${label}" data-hint-key="level-${player}" data-hint="${need === undefined ? `City level ${level}\nThis is the top level.` : `City level ${level}\n${left} more ${word} for Level ${level + 1}.`}\nClick or tap to see how levels work.">
     <span class="level-line"><strong>Level ${level}</strong><span class="level-more">${more}</span></span>
     <span class="level-bar"><i style="width:${share}%"></i></span></button>`;
 }
@@ -1802,12 +1807,12 @@ function renderPlayers() {
     const parts = incomeBreakdown(state, player);
     const { coal, iron, supplied } = supply(state, player);
     const mines = coal + iron
-      ? `<p class="mines-row">${state.mode === 'duo' ? 'Shared mines' : 'Mines'}: ${coal} coal, ${iron} iron${supplied ? ` <strong>+$${supplied * SUPPLY_BONUS}/year</strong>` : ''}</p>`
+      ? `<p>${state.mode === 'duo' ? 'Shared mines' : 'Mines'}: ${coal} coal, ${iron} iron${supplied ? ` <b>+$${supplied * SUPPLY_BONUS}</b>` : ''}</p>`
       : '';
     const grind = grinding(state, player);
     const wheat = grind.income
-      ? `<p class="mines-row">Grinding wheat: ${grind.mills} ${grind.mills === 1 ? 'mill' : 'mills'}, ${
-        grind.farms} ${state.mode === 'duo' ? 'shared ' : ''}${grind.farms === 1 ? 'farm' : 'farms'} <strong>+$${grind.income}/year</strong></p>`
+      ? `<p>Grinding wheat: ${grind.mills} ${grind.mills === 1 ? 'mill' : 'mills'}, ${
+        grind.farms} ${state.mode === 'duo' ? 'shared ' : ''}${grind.farms === 1 ? 'farm' : 'farms'} <b>+$${grind.income}</b></p>`
       : '';
     const active = player === state.current && !state.over;
     const name = state.mode === 'duo' ? CITY_NAMES[player] : DEFAULT_NAME;
@@ -1819,7 +1824,7 @@ function renderPlayers() {
       ? `<span class="pips" aria-hidden="true">${pipsHtml(state.buildsLeft)}</span>`
       : '';
     const builds = active
-      ? `${state.buildsLeft}<i class="wide-only"> of ${buildsPerTurn(state)} builds</i> left`
+      ? `${state.buildsLeft}<i class="sr-only"> of ${buildsPerTurn(state)} builds</i> left`
       : state.over ? 'All done' : 'Next up';
     const more = state.mode === 'duo'
       ? `<button type="button" class="card-more" data-tip="more-${player}" aria-expanded="${cardsOpen}" aria-label="Jobs and points of ${name}"><span class="chevron" aria-hidden="true"></span></button>`
@@ -1833,20 +1838,22 @@ function renderPlayers() {
           <span class="status-tag">${tag}</span>
         </div>` : '';
     return `
-      <section aria-label="${name}" class="player${cardsOpen ? ' more-open' : ''}" data-player="${player}" ${active ? 'data-active' : ''} title="${[mines, wheat].map((h) => h.replace(/<[^>]+>/g, '')).filter(Boolean).join(' | ')}">
+      <section aria-label="${name}" class="player${cardsOpen ? ' more-open' : ''}" data-player="${player}" ${active ? 'data-active' : ''}>
         ${head}${more}
         ${levelButton(player, people)}
-        <p class="builds-row">${pips}<span>${builds}</span></p>
+        <p class="builds-row"${active ? ` data-hint-key="builds-${player}" data-hint="Builds\n${buildsLabel()}."` : ''}>${pips}<span>${builds}</span></p>
         <dl>
-          <div><dt>Money</dt><dd>${tipFor(`money-${player}`, `$${money} <small>+$${income}/year</small>`, `<strong>Each year you earn</strong>${tipLines(parts.money, 'No income yet. Build homes and jobs.').replaceAll('<b>+', '<b>+$')}`)}</dd></div>
-          <div><dt>People</dt><dd>${people}</dd></div>
-          <div><dt>Jobs</dt><dd>${jobs}</dd></div>
-          <div><dt>Points</dt><dd>${tipFor(`points-${player}`, `${score}`, `<strong>Points come from</strong>${tipLines(parts.score, 'No points yet.')}`)}</dd></div>
-        </dl>${mines}${wheat}
+          ${stat('money', player, 'Money', `$${money}`, `${sign('money')}$${money} <small>+$${income}</small>`, `Money: $${money}, and $${income} more each year`,
+            `<p>Each year you earn $${income}.</p>${tipLines(parts.money, 'Build homes and jobs to earn money.').replaceAll('<b>+', '<b>+$')}${mines}${wheat}`)}
+          ${stat('people', player, 'People', people, sign('people') + people, `People: ${people}`, '<p>Everyone who lives in your city. Homes bring more.</p>')}
+          ${stat('jobs', player, 'Jobs', jobs, sign('jobs') + jobs, `Jobs: ${jobs}`, '<p>Places to work. Shops, factories and farms bring more.</p>')}
+          ${stat('points', player, 'Points', score, sign('points') + score, `Points: ${score}`, tipLines(parts.score, 'No points yet.'))}
+        </dl>
       </section>`;
   }).join('');
   renderTownName();
   if (focused) $('players').querySelector(`[data-tip="${focused}"]`)?.focus();
+  hints.refresh();
 }
 
 $('players').addEventListener('click', (event) => {
