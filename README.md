@@ -23,6 +23,9 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - Windmills and water wheels grind wheat: each one earns $5 a year extra for every farm on the map.
   With 2 players the cities share the wheat, whoever built the farm.
 - Two new civic buildings join the school: the Library (level 2) and the Clinic (level 3). Each gives nearby homes 1 more person and some jobs.
+- Four more buildings: a **Duplex** (level 2, $90, 4 months) has room for 6. A **Cafe** (level 1, $80, 3 months) has 2 jobs at $6 a year and adds
+  1 person to each home it touches. A **Bandstand** (level 2, $60, 2 months) adds 1 person to homes up to 3 tiles away. A **Lumber Mill**
+  (level 2, $80, 4 months) has 4 jobs at $6 a year and needs at least 4 trees within 2 tiles when it is placed.
 - The Town Hall (Civic, level 3, $280) takes 8 months, has 4 jobs at $6 a year and gives nearby homes 1 more person. One for each city.
 - The Mayor's face sits beside the advice. After each turn a small **Mayor's Report** shows money earned, the change in people, the next goal and a few words from a townsperson. It never holds up the game, and **Report** under Menu turns it off.
 - A Mayor in a top hat walks each town, visits newly finished buildings and waves on a new level and at the end of a year.
@@ -30,7 +33,7 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
 - A 1 player town can be named on the start screen (optional, up to 24 characters). Tap the name in the top bar to change it.
 - Each building button shows how many you have built. **Map**, `2.5D`, `Day`, `SFX`, **Report**, **Finish game** and **New game** are under **Menu**.
 - Cities have levels. A city grows from level 1 to 4 as more people live in it (12, 30, and 60 people), and each level unlocks
-  buildings: schools, windmills, mines, and water wheels at level 2; factories, apartments, and Level Up at level 3; banks at level 4.
+  buildings: schools, windmills, mines, water wheels, duplexes, bandstands, and lumber mills at level 2; factories, apartments, and Level Up at level 3; banks at level 4.
   Locked buttons stay readable and say what they need.
 - Tap the level on your city card to see what each level opens and how to level up a building.
 - Level up your finished windmills, water wheels, mines, farms, shops, and parks for $100 and one build each. The old building keeps

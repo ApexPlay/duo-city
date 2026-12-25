@@ -8,7 +8,7 @@ import {
   act, advanceMonth, buyUpgrade, finishGame, keepPlaying, canAfford, cityLevel, costOf, currentEvent, demand, grinding, incomeBreakdown, harmsGreenery, homeSize, isBuilt, isHome, isWater, lockedReason, milestones, monthsLeft, newGame, plantAt, problemWith, progress, reach, residents, result, stats, supply, upgradeHouse, whenFinished, wither, working, moneyShort, statusTip, unlockLevel, landTip, nextFactorySupplied,
 } from './game.js';
 import {
-  ISO, bridgeDeck, bridgeIso, extraOf, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
+  ISO, bridgeDeck, bridgeIso, extraOf, houseCoat, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
 import { buildPreview, buildingCounts, demandAdvice, homeSpot, spotFade, urgentTab } from './help.js';
@@ -31,16 +31,17 @@ const SAVE_KEY = 'metrocity-save';
 // Roads are free of the build limit, so Undo needs a limit of its own to keep a month quick to work out.
 const UNDO_STEPS = 30;
 const LENGTH_KEY = 'metrocity-length';
-// Upgraded buildings have no button of their own: the Level Up tool makes them.
-const TOOLS = [...Object.keys(BUILDINGS).filter((id) => !BUILDINGS[id].from), 'clear', 'levelup'];
 const EXTRA_KEYS = { u: 'levelup', Backspace: 'clear' }; // Level Up and Clear also keep their own keys.
 const TOOL_NAMES = { clear: 'Clear', levelup: 'Level Up' };
 const TOOL_TABS = [
-  { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank'] },
-  { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel', 'levelup'] },
-  { id: 'civic', label: 'Civic', tools: ['park', 'school', 'library', 'clinic', 'townhall', 'clear'] },
+  { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank', 'duplex', 'cafe'] },
+  { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel', 'lumbermill', 'levelup'] },
+  { id: 'civic', label: 'Civic', tools: ['park', 'school', 'library', 'clinic', 'townhall', 'bandstand', 'clear'] },
   { id: 'upgrades', label: 'Upgrades', tools: [] }, // Shows the skill tree instead.
 ];
+// Upgraded buildings have no button of their own: the Level Up tool makes them.
+// The cards stand in the order of the tabs, so their numbers run from left to right.
+const TOOLS = TOOL_TABS.flatMap((t) => t.tools);
 // A tool's number is its place in its tab, so the dock shows 1-5 (or 1-6) and the keys match it.
 const toolNumber = (id) => {
   const tab = TOOL_TABS.find((t) => t.tools.includes(id));
@@ -127,8 +128,8 @@ function beside(index, dir) {
 }
 // picture() takes the upgrade's extra where the others take the river.
 const ghostPicture = (type, links, size, face, river, coat, extra) => picture(type, links, size, face, extra);
-// The coat of paint of a house, 0 to 3. It depends on the tile alone, so a house keeps its colours.
-const coatOf = (type, index) => (type === 'house' ? (Math.imul(index + 1, 0x9e3779b1) >>> 13) & 3 : 0);
+// The look of a house. Only its tile decides it, so a house looks the same after a turn of the map or a reload.
+const coatOf = (type, index) => (type === 'house' ? houseCoat(index % COLS, Math.floor(index / COLS)) : 0);
 function cached(kind, make, type, links, size, face = 'front', river = '', coat = 0, extra = '') {
   // Only roads draw differently for each set of links; a building depends on its facing alone.
   const key = `${kind}|${type}|${type === 'road' ? links.map(Number).join('') : '-'}|${size}|${face}|${river}|${coat}|${extra}`;
