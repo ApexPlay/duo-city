@@ -10,7 +10,7 @@ import {
   ISO, bridgeDeck, bridgeIso, extraOf, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
-import { buildPreview, demandAdvice, homeSpot, spotFade } from './help.js';
+import { buildPreview, buildingCounts, demandAdvice, homeSpot, spotFade, urgentTab } from './help.js';
 import { createHold } from './hold.js';
 import { addScore, chartSeries, growthChart, newScoreLog } from './chart.js';
 import { pack, unpack } from './save.js';
@@ -226,6 +226,8 @@ const tabButtons = TOOL_TABS.map((tab) => {
   button.addEventListener('click', () => {
     activeTab = tab.id;
     if (tab.id === 'upgrades') sortUpgrades();
+    message = tabMessage(tab.id);
+    $('message').textContent = message;
     renderTabs();
     $('tools').scrollLeft = 0;
     $('upgrades').scrollLeft = 0;
@@ -241,7 +243,7 @@ const toolButtons = TOOLS.map((id, i) => {
   button.className = 'tool';
   button.dataset.tool = id;
   button.title = `${helpFor(id)} (key ${toolNumber(id)})`;
-  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${toolNumber(id)}</kbd>${picture(id)}<span>${name}</span><small>${id === 'clear' ? `$${CLEAR_COST} or $${MOUNTAINS.cost}` : `$${costOf(id)}`}</small>`;
+  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${toolNumber(id)}</kbd>${picture(id)}<span>${name}</span><small>${id === 'clear' ? `$${CLEAR_COST} or $${MOUNTAINS.cost}` : `$${costOf(id)}`}</small><i class="have" aria-hidden="true" hidden></i>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
   return button;
@@ -449,6 +451,14 @@ function showMenu() {
   $(game ? 'continue' : 'play').focus({ preventScroll: true });
 }
 
+// What the info box says after switching tabs. The picked building still goes down on the next tap, so it is named.
+const TAB_PROMPT = { town: 'Pick a road, home, shop or bank to place.', work: 'Pick a workplace to build.', civic: 'Pick a civic building to place.', upgrades: 'Pick an upgrade for your city.' };
+function tabMessage(tab) {
+  if (!state || state.over) return message;
+  if (TAB_OF[tool] === tab) return helpFor(tool);
+  return `${TAB_PROMPT[tab]} ${TOOL_NAMES[tool] ?? BUILDINGS[tool].name} is still picked.`;
+}
+
 function nameOf(type) {
   return BUILDINGS[type].name.toLowerCase();
 }
@@ -482,6 +492,10 @@ function pickTool(id) {
 function renderTabs() {
   tabButtons.forEach((button, i) => {
     button.setAttribute('aria-selected', TOOL_TABS[i].id === activeTab);
+    const wanted = TOOL_TABS[i].id === wantedTab;
+    button.classList.toggle('wanted', wanted && TOOL_TABS[i].id !== activeTab);
+    if (wanted) button.title = $('demand-pill').textContent;
+    else button.removeAttribute('title');
   });
   const allowedTools = new Set(TOOL_TABS.find((t) => t.id === activeTab)?.tools ?? []);
   toolButtons.forEach((button, i) => {
@@ -1176,6 +1190,7 @@ function render() {
   renderMinimap();
   checkNews();
   renderTabs();
+  const counts = buildingCounts(state, state.current);
   toolButtons.forEach((button, i) => {
     button.setAttribute('aria-pressed', TOOLS[i] === tool);
     button.disabled = state.over;
@@ -1206,6 +1221,7 @@ function render() {
       note.innerHTML = locked ? `\u{1F512} Level ${unlockLevel(TOOLS[i])}` : `need $${short}<i class="wide-only"> more</i>`;
     }
     button.title = `${helpFor(TOOLS[i])}${locked ? ` (needs city level ${unlockLevel(TOOLS[i])})` : ''}${tooCostly ? ` (need $${short} more)` : ''} (key ${toolNumber(TOOLS[i])})`;
+    renderHave(button, TOOLS[i], counts[TOOLS[i]]);
   });
   renderUpgrades();
   $('undo').disabled = !history.length;
@@ -1404,7 +1420,19 @@ function checkNews() {
   }
 }
 
+// The small count in a card's corner: "3", or "3+1" with one still being built. Nothing while there are none.
+function renderHave(button, id, { built = 0, coming = 0 } = {}) {
+  const have = button.querySelector('.have');
+  const html = !built && !coming ? '' : `${built || ''}${coming ? `<em>+${coming}</em>` : ''}`;
+  if (have.innerHTML !== html) have.innerHTML = html;
+  have.hidden = !html;
+  if (!html) return;
+  const words = `You have ${built}${coming ? `, and ${coming} being built` : ''}`;
+  button.title += `. ${id === 'road' ? `${built} added to the map` : id === 'levelup' ? `${built} levelled up${coming ? `, ${coming} on the way` : ''}` : words}.`;
+}
+
 let demandHelpOpen = false;
+let wantedTab = null; // The tab that glows while the demand hint says to build shops or factories soon.
 const DEMAND_HELP = 'Each bar shows how much your city wants that building next, from 15 to 100. '
   + 'Homes: high when there are more jobs than people. '
   + 'Shops and Factories: high when there are more people than jobs, or when you have fewer of that kind than the other. '
@@ -1420,13 +1448,14 @@ function renderDemand() {
   const refocus = $('demand').contains(document.activeElement) && document.activeElement.classList.contains('demand-help');
   const locked = ['shops', 'factories'].filter((kind) => lockedReason(state, kind === 'shops' ? 'shop' : 'factory'));
   const advice = state.over ? '' : demandAdvice({ homes, shops, factories }, locked);
+  wantedTab = state.over ? null : urgentTab({ shops, factories }, locked);
   if ($('demand-pill').textContent !== advice) $('demand-pill').textContent = advice;
-  $('demand').innerHTML = `<p class="demand-advice">${advice}</p>` + bars.map(({ label, value, cls }) => `
+  $('demand').innerHTML = `<div class="demand-top"><p class="demand-advice">${advice}</p>
+    <button type="button" class="demand-help" title="What do the bars mean?" aria-label="What do the bars mean?" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">?</button></div>` + bars.map(({ label, value, cls }) => `
     <div class="demand-item" title="${label} demand: ${value}%. ${DEMAND_NOTES[demandMood(value)]}">
       <span class="demand-label">${label}</span>
       <span class="demand-track" aria-hidden="true"><i class="demand-mark" style="left:50%"></i><i class="demand-mark" style="left:85%"></i><i class="demand-fill ${cls}" style="width:${value}%"></i></span>
     </div>`).join('') + `
-    <button type="button" class="demand-help" title="What do the bars mean?" aria-label="What do the bars mean?" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">?</button>
     <p id="demand-legend" class="demand-legend" ${demandHelpOpen ? '' : 'hidden'}>${DEMAND_HELP}</p>`;
   $('demand').setAttribute('aria-label', `City demand: ${advice}. Homes ${homes}%, Shops ${shops}%, Factories ${factories}%`);
   if (refocus) $('demand').querySelector('.demand-help').focus();
@@ -2144,6 +2173,20 @@ $('bar-menu').addEventListener('click', () => {
   const bar = document.querySelector('.game > .bar');
   const open = bar.classList.toggle('menu-open');
   $('bar-menu').setAttribute('aria-expanded', String(open));
+});
+// On a computer the menu is a small drop-down: a click elsewhere or Escape closes it.
+const closeBarMenu = () => {
+  document.querySelector('.game > .bar').classList.remove('menu-open');
+  $('bar-menu').setAttribute('aria-expanded', 'false');
+};
+document.addEventListener('pointerdown', (event) => {
+  if (window.matchMedia('(min-width: 860px)').matches && !event.target.closest?.('#bar-menu, #bar-more')) closeBarMenu();
+});
+$('bar-more').addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  event.stopPropagation();
+  closeBarMenu();
+  $('bar-menu').focus();
 });
 $('view-toggle').addEventListener('click', toggleView);
 $('night-toggle').addEventListener('click', toggleNight);

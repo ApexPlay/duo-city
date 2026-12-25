@@ -676,6 +676,19 @@ function roadShapes(links) {
     ${middle ? `<path fill="none" stroke="#f6eed6" stroke-width="2.6" stroke-dasharray="12 13" stroke-dashoffset="-6.5" opacity=".75" d="${middle}"/>` : ''}`;
 }
 
+// Winter footprints: two rows of steps along each pavement of a straight road. One path, shown only in winter.
+const PRINTS = (() => {
+  const row = (y, from) => `M${from} ${y}h.01`;
+  let d = '';
+  for (const y of [22, 78]) for (let x = 4; x < 100; x += 8) d += row(y + ((x - 4) % 16 ? 1.7 : -1.7), x + (y > 50 ? 3 : 0));
+  return d;
+})();
+const footprints = (links) => {
+  const along = links[1] && links[3] && !links[0] && !links[2];
+  if (!along && !(links[0] && links[2] && !links[1] && !links[3])) return '';
+  return `<path class="snow-cap" fill="none" stroke="#54687a" stroke-opacity=".5" stroke-width="2.3" stroke-linecap="round"${along ? '' : ' transform="matrix(0 1 1 0 0 0)"'} d="${PRINTS}"/>`;
+};
+
 const road = (links) => `<g transform="scale(.4)">${roadShapes(links)}</g>`;
 
 // A bridge from bank to bank: its stone side stands in the water, and low walls with four posts line the road.
@@ -1185,7 +1198,7 @@ export function isoSlab(cols, rows) {
 
 // A road tile, laid on the diamond.
 function roadIso(links) {
-  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">${laid(roadShapes(links))}</svg>`;
+  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">${laid(roadShapes(links) + footprints(links))}</svg>`;
 }
 
 // A street lamp on the far pavement of a straight road. At night its light falls on the ground (.lamp-glow).

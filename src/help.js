@@ -2,7 +2,7 @@
 // Pure functions. Every number comes from the rules in game.js.
 import {
   BUILDINGS, COLS, MOUNTAINS, NEXT_LEVEL, RIVER_COL, ROWS,
-  act, harmsGreenery, homeSize, incomeBreakdown, isHome, jobsOf, priceOf, whenFinished,
+  act, harmsGreenery, homeSize, incomeBreakdown, isBuilt, isHome, jobsOf, kindOf, priceOf, whenFinished, working,
 } from './game.js';
 import { demandMood } from './hud.js';
 
@@ -85,6 +85,30 @@ export function buildPreview(state, tool, index) {
   else lines.push('No change in money for now');
   if (tool === 'factory' && harmsGreenery(state, index)) lines.push('Parks and trees next to it will wither');
   return { title, lines };
+}
+
+// How many of each building this city has: `built` ones at work and `coming` ones still going up.
+// A levelled-up building counts as the kind it was, and once more under `levelup`.
+// Roads are shared and stay for good, so `road` is how many were added to the first `startRoads`.
+export function buildingCounts(state, player, startRoads = COLS) {
+  const counts = { road: { built: -startRoads, coming: 0 } };
+  const of = (id) => (counts[id] ??= { built: 0, coming: 0 });
+  for (const tile of state.tiles) {
+    if (!tile) continue;
+    if (tile.type === 'road') { counts.road.built++; continue; }
+    if (tile.owner !== player) continue;
+    const done = isBuilt(state, tile);
+    if (BUILDINGS[tile.type].from) of('levelup')[done ? 'built' : 'coming']++;
+    of(kindOf(tile.type))[working(state, tile) ? 'built' : 'coming']++;
+  }
+  counts.road.built = Math.max(0, counts.road.built);
+  return counts;
+}
+
+// The tab to point at while the demand hint says "soon": Work for factories, Town when it is only shops.
+export function urgentTab(demand, locked = []) {
+  const urgent = (kind) => !locked.includes(kind) && demandMood(demand[kind]) === 'high';
+  return urgent('factories') ? 'work' : urgent('shops') ? 'town' : null;
 }
 
 const WANTS = { homes: 'People need homes', shops: 'People want shops', factories: 'Workers need factories' };
