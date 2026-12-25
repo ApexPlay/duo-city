@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const scripts = readdirSync('src').map((name) => join('src', name));
-const shipped = ['index.html', 'styles.css', 'help.css', 'favicon.svg', ...scripts];
+const shipped = ['index.html', 'styles.css', 'help.css', 'bars.css', 'favicon.svg', ...scripts];
 const problems = [];
 
 for (const file of scripts) {

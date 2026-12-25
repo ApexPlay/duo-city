@@ -2703,7 +2703,6 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
 
 /* ===== Town name, townspeople and demand facts ===== */
 .name-input { width: 100%; min-height: 3rem; padding: .45rem .7rem; font: inherit; font-weight: 700; text-align: center; color: inherit; background: var(--card-warm); border: 1.5px solid var(--line); border-radius: 14px; }
-.city-name { padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .demand-item { padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: help; }
 .report h2 { overflow-wrap: anywhere; }
 .report .report-quote { grid-column: 1 / -1; font-style: italic; } .report .report-quote span { font-style: normal; opacity: .75; white-space: nowrap; }

@@ -1,0 +1,213 @@
+/* ===== Slim bars =====
+   The top bar and the bottom dock, after styles.css: solid paper, hairlines instead of boxes in boxes, and one
+   raised button (End year). Solid on purpose: a see-through blur costs frame time and changes contrast by season. */
+.game > .bar, .game > .panel {
+  --paper: #faf6ea; --hair: #ddd3ba;
+  background: var(--paper); backdrop-filter: none; border-color: var(--hair); border-width: 0; box-shadow: 0 0 6px rgb(30 38 34 / .2);
+}
+.game > .players .player, .game > .news { background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: none; }
+
+/* --- Top bar --- */
+.game > .bar { min-height: 40px; padding-block: calc(1px + env(safe-area-inset-top, 0px)) 1px; gap: 0 .6rem; flex-wrap: nowrap; border-radius: 0; }
+.game > .bar .brand { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; }
+.game > .bar .brand h1 { font-size: 1.02rem; }
+/* The town's name takes the place of the game's name. The slot takes text or one button, up to 24 letters. */
+.town-slot { min-width: 0; max-width: 17rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.02rem; font-weight: 800; }
+.town-slot:empty { display: none; }
+.town-slot > button {
+  display: block; max-width: 100%; min-height: 36px; padding: 0 .3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; cursor: pointer;
+}
+.town-slot > button:hover { background: var(--card-warm); }
+.town-slot > button:focus-visible { outline: 2px solid var(--city-dark); outline-offset: -2px; box-shadow: none; }
+.game > .bar .brand:has(.town-slot:not(:empty)) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.game > .bar .year-pill, .game > .bar .season-pill { margin: 0; padding: 0; border: 0; background: none; font-size: .86rem; font-weight: 600; color: var(--soft); white-space: nowrap; }
+.game > .bar .season-pill { margin: 0 auto 0 -.35rem; }
+.game > .bar .season-pill::before { content: "· "; }
+.game > .bar .zoom-controls { gap: 0; padding: 0; border: 0; background: none; }
+.game > .bar .zoom-controls + .zoom-controls, .game > .bar .bar-menu { position: relative; }
+.game > .bar .zoom-controls button, .game > .bar .bar-menu {
+  min-width: 36px; min-height: 36px; padding: 0 .55rem; border: 0; border-radius: 9px; background: none; box-shadow: none; font-size: .86rem; font-weight: 700; color: var(--ink);
+}
+.game > .bar .rotate-controls button { font-size: 1.05rem; }
+.game > .bar .zoom-controls button:hover:not(:disabled), .game > .bar .bar-menu:hover { background: #efe7d2; transform: none; }
+.game > .bar .zoom-controls button:active:not(:disabled), .game > .bar .bar-menu:active { background: #e4dac0; transform: none; box-shadow: none; }
+.game > .bar .bar-menu[aria-expanded="true"] { background: var(--sel-bg); color: var(--city-dark); }
+.game > .bar .zoom-controls button:focus-visible, .game > .bar .bar-menu:focus-visible { box-shadow: var(--focus-ring); z-index: 1; }
+
+/* Everything behind Menu: flat rows, a filled one is on. */
+.game > .bar .bar-more .quiet { min-height: 40px; border: 1px solid var(--hair); border-radius: 9px; background: #fffdf6; box-shadow: none; font-size: .88rem; transform: none; }
+.game > .bar .bar-more .quiet:hover { background: #efe7d2; }
+.game > .bar .bar-more .quiet[aria-pressed="true"] { background: var(--sel-bg); border-color: var(--city); color: var(--city-dark); box-shadow: none; }
+.game > .bar .bar-more .night-toggle[aria-pressed="true"] { background: #fff1c2; border-color: #a87508; color: #6b4a00; }
+.game > .bar .bar-more .quiet:focus-visible { box-shadow: var(--focus-ring); }
+
+/* --- Bottom dock --- */
+.game > .panel { border-radius: 0; }
+.game > .panel .message, .game > .panel .demand, .game > .panel .clock { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+
+.game > .panel .tool-tabs { gap: .15rem; }
+.game > .panel .tool-tab, .game > .panel .tool-tab.wanted {
+  min-height: 36px; padding: 0 .9rem; border: 0; border-radius: 9px 9px 0 0; background: none; box-shadow: inset 0 -1px 0 var(--hair); color: var(--soft); font-size: .88rem; transform: none;
+}
+.game > .panel .tool-tab:hover:not([aria-selected="true"]) { background: #efe7d2; color: var(--ink); }
+.game > .panel .tool-tab[aria-selected="true"] { background: none; color: var(--city-dark); box-shadow: inset 0 -3px 0 var(--city); }
+.game > .panel .tool-tab:focus-visible { outline: 2px solid var(--city-dark); outline-offset: -3px; }
+/* The tab the Mayor asks for: a still amber dot, not a glow. */
+.game > .panel .tool-tab.wanted { color: #6b4a00; }
+.game > .panel .tool-tab.wanted::before { position: static; display: inline-block; width: .5rem; height: .5rem; margin-right: .35rem; border-radius: 50%; background: #dc8a12; box-shadow: none; opacity: 1; animation: none; }
+
+.game > .panel .tool { border: 1px solid var(--hair); border-radius: 10px; background: #fffdf6; box-shadow: none; transform: none; }
+.game > .panel .tool:hover:not(:disabled) { background: #f4edda; }
+.game > .panel .tool.locked, .game > .panel .tool.too-costly { background: #eceae2; border-style: dashed; border-color: #bdb6a2; }
+.game > .panel .tool[aria-pressed="true"] { background: var(--sel-bg); border: 1px solid var(--city); box-shadow: inset 0 0 0 1px var(--city); }
+.game > .panel .tool:focus-visible { outline: 2px solid var(--city-dark); outline-offset: -4px; }
+
+.game > .panel .turn .quiet { border: 1px solid var(--hair); background: none; box-shadow: none; }
+.game > .panel .turn .quiet:hover:not(:disabled) { background: #efe7d2; }
+.game > .panel .turn .quiet:focus-visible, .game > .panel .turn .primary:focus-visible { outline: 2px solid var(--city-dark); outline-offset: 2px; }
+.game > .panel .turn .primary { border-radius: 10px; box-shadow: 0 2px 0 var(--city-dark); }
+.game > .panel .turn .primary:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.game > .panel #end-turn.not-ready, .game > .panel #end-turn:disabled { background: #e6e2d3; color: #4d5247; box-shadow: none; }
+/* A still ring instead of a pulse: the pulse repainted the dock for as long as the turn waited. */
+.game > .panel .turn .primary.ready-pulse { animation: none; box-shadow: 0 2px 0 var(--city-dark), 0 0 0 3px color-mix(in srgb, var(--city) 28%, transparent); }
+
+.game > .panel .turn .primary:not(.not-ready):not(:disabled) .pip { border-color: rgb(255 255 255 / .75); }
+
+.game > .panel .speed { border: 1px solid var(--hair); border-radius: 9px; background: none; }
+.game > .panel .speed button { border-color: var(--hair); }
+.game > .panel .speed button[aria-checked="true"] { box-shadow: none; }
+.game > .panel .pause-btn { border: 1px solid var(--hair); border-radius: 9px; background: none; box-shadow: none; transform: none; }
+.game > .panel .pause-btn[aria-pressed="true"] { background: #fff1c2; border-color: #a87508; }
+/* The date is in the top bar, so the months are only a thin line. */
+.game > .panel .months { margin-top: .3rem; }
+.game > .panel .months span { height: 5px; border-radius: 2px; font-size: 0; line-height: 0; background: var(--hair); }
+.game > .panel .months .past { background: #9c9279; }
+.game > .panel .months .now { background: var(--city); }
+
+/* Upgrades: one row that scrolls sideways at every size, so opening the tab never lifts the dock over the map. */
+.game > .panel .upgrades { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: auto hidden; scrollbar-width: thin; scrollbar-color: var(--line-dark) transparent; }
+.game > .panel .upgrade-root, .game > .panel .upgrade-list li::before { display: none; }
+.game > .panel .upgrade-list { display: flex; gap: .4rem; }
+.game > .panel .upgrade { box-shadow: none; border-width: 1px; border-radius: 10px; }
+
+/* Laptop: two rows, cards with the picture beside the name. */
+@media (min-width: 860px) and (min-height: 501px), (min-width: 860px) and (pointer: fine) {
+  .game > .panel {
+    grid-template-columns: 17rem minmax(0, 1fr) 16.5rem; grid-template-rows: 42px auto; gap: .3rem 1.1rem; align-items: center;
+    padding: .2rem .75rem calc(.4rem + env(safe-area-inset-bottom, 0px));
+  }
+  .game > .panel .message { min-height: 0; max-height: 42px; overflow: hidden auto; scrollbar-width: thin; align-items: safe center; font-size: .78rem; line-height: 14px; }
+  .game > .panel .tool-tabs { display: flex; align-self: end; box-shadow: inset 0 -1px 0 var(--hair); }
+
+  .game > .panel .tools { padding: 0; gap: .4rem; }
+  .game > .panel .tool {
+    flex: 1 1 0; min-width: 7.6rem; max-width: 12rem; height: 52px; padding: 0 .2rem 0 .5rem; text-align: left; line-height: 1.2;
+    display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: .35rem; align-content: center; align-items: center;
+  }
+  .game > .panel .tool svg { grid-row: 1 / span 3; width: 28px; height: 28px; margin: 0; }
+  .game > .panel .tool span, .game > .panel .tool small, .game > .panel .tool .state-note { grid-column: 2; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .game > .panel .tool span { font-size: .78rem; }
+  .game > .panel .tool small { font-size: .74rem; }
+  .game > .panel .tool .state-note { font-size: .7rem; line-height: 1.15; }
+  .game > .panel .tool .keycap { top: 3px; left: 4px; padding: 0 2px; border: 0; background: #fffdf6; font-size: .66rem; color: var(--soft); }
+  .game > .panel .tool .have { top: auto; bottom: 4px; right: 4px; }
+  .game > .panel .tool:has(.need-note) .have { top: 4px; bottom: auto; } /* the price still to save needs the whole line */
+
+  .game > .panel .turn { gap: .4rem; }
+  .game > .panel .turn button { min-height: 36px; height: 36px; font-size: .92rem; border-radius: 10px; }
+  .game > .panel .turn .quiet { padding-inline: .9rem; }
+
+  .game > .panel .demand { gap: .2rem .7rem; }
+  .game > .panel .demand .mayor-face { width: 1.6rem; height: 1.6rem; }
+  .game > .panel .demand-advice { font-size: .84rem; line-height: 1.2; }
+  .game > .panel .demand-label { font-size: .68rem; line-height: 1; letter-spacing: 0; }
+
+  .game > .panel .clock { min-width: 0; }
+  .game > .panel .clock-row { gap: .4rem; }
+  .game > .panel #countdown { flex: 1; min-width: 0; font-size: .8rem; line-height: 1.15; }
+  .game > .panel .speed button { min-width: 36px; min-height: 36px; padding: 0; }
+  .game > .panel .pause-btn { min-height: 38px; min-width: 4.4rem; padding: 0 .5rem; }
+  .game > .panel .clock-hint { margin: .1rem 0 0; font-size: .74rem; line-height: 1.15; }
+  .game > .panel .clock:has(.clock-hint:not([hidden])) .months { display: none; }
+
+  .game > .panel .upgrade-list li { flex: 0 0 19rem; }
+  .game > .panel .upgrade-list li.fork-item { flex-basis: 27rem; }
+  .game > .panel .upgrade { min-height: 0; height: 52px; padding: 0 .6rem; line-height: 1.15; }
+  .game > .panel .upgrade svg { width: 1.9rem; height: 1.9rem; }
+  .game > .panel .upgrade span span { font-size: .75rem; }
+  .game > .panel .fork { padding: 0; border: 0; background: none; box-shadow: none; }
+  .game > .panel .fork-top { height: 13px; margin: 0 .2rem 1px; font-size: .74rem; }
+  .game > .panel .fork-halves { gap: .3rem; }
+  .game > .panel .fork .upgrade { height: 38px; min-height: 0; padding: 0 .4rem; }
+  .game > .panel .fork .upgrade svg { width: 1.6rem; height: 1.6rem; }
+  .game > .panel .fork .upgrade strong { font-size: .8rem; }
+  .game > .panel .fork .upgrade span span { font-size: .7rem; }
+
+  .game > .players, .game > .news { top: 2.9rem; }
+  .report { bottom: 7.6rem; }
+}
+@media (min-width: 860px) and (max-width: 1099px) {
+  .game > .panel { grid-template-columns: 14rem minmax(0, 1fr) 15.5rem; column-gap: .8rem; }
+  .game > .panel .tool-tab { padding-inline: .6rem; }
+}
+
+/* A tab holds up to 7 cards: on a narrower laptop the side columns and the cards are tighter, so none is out of sight. */
+@media (min-width: 1100px) and (max-width: 1599px) and (min-height: 501px), (min-width: 1100px) and (max-width: 1599px) and (pointer: fine) {
+  .game > .panel { grid-template-columns: 15rem minmax(0, 1fr) 15.5rem; column-gap: .8rem; }
+  .game > .panel .tools { gap: .25rem; }
+  .game > .panel .tool { min-width: 6.4rem; padding: 0 .1rem 0 .3rem; grid-template-columns: 22px minmax(0, 1fr); column-gap: .25rem; }
+  .game > .panel .tool svg { width: 22px; height: 22px; }
+  .game > .panel .tool span { font-size: .74rem; }
+  .game > .panel .tool-tab { padding-inline: .7rem; }
+}
+
+/* Phone and small tablet: the same rows as before, each a little lower. */
+@media (max-width: 859px), (max-height: 500px) and (pointer: coarse) {
+  .game > .bar { padding-block: env(safe-area-inset-top, 0px) 0; }
+  .game > .bar .zoom-controls button, .game > .bar .bar-menu, .game > .bar .bar-more .quiet { min-width: 44px; min-height: 44px; }
+  .game > .bar .year-pill { font-size: .82rem; }
+  .town-slot > button { min-height: 44px; }
+  .game > .players .player:not(:has(.city-title)) .level-btn { grid-column: 1 / 3; }
+  .game > .bar .year-pill #year { display: none; }
+  .game > .panel .pause-btn { min-height: 44px; }
+
+  .game > .panel { grid-template-rows: auto 40px 4rem; gap: .25rem .45rem; padding-top: .2rem; padding-bottom: calc(.35rem + env(safe-area-inset-bottom, 0px)); }
+  .hud-open > .panel { grid-template-rows: auto auto auto 40px 4rem; row-gap: .35rem; padding-top: .45rem; }
+  .game > .panel .message { height: 40px; font-size: .82rem; line-height: 18px; }
+  .hud-open > .panel .message { min-height: 40px; }
+  .hud-toggle { height: 40px; padding: 0 .5rem 0 .1rem; border: 0; border-right: 1px solid var(--hair); border-radius: 0; background: none; }
+  .game > .panel .upgrade-btn { height: 40px; min-height: 0; }
+  .game > .panel .tool-tabs { gap: 0; }
+  .game > .panel .tool-tab, .game > .panel .tool-tab.wanted { height: 40px; padding: 0 .2rem; }
+  .game > .panel .tool-tab::after { content: none; }
+  .game > .panel .tool svg { width: 24px; height: 24px; }
+  .game > .panel .tool { line-height: 1.1; }
+  .game > .panel .turn { gap: .25rem; }
+  .game > .panel .turn .quiet { height: 40px; }
+  .game > .panel .turn .primary { margin-bottom: 2px; }
+  .hud-open > .panel .clock { padding-top: .35rem; border-top: 1px solid var(--hair); }
+  .hud-open > .panel .msg-wrap { padding-top: .35rem; border-top: 1px solid var(--hair); }
+  .report { bottom: calc(10rem + 2.6rem); }
+}
+@media (max-width: 600px) {
+  .game .map-frame, .game[data-view="iso"] .map-frame { padding-bottom: 10.8rem; }
+}
+/* The unfolded phone menu: camera on one line, switches in an even grid below. */
+@media (max-width: 600px), (max-width: 859px) and (max-height: 500px), (max-height: 500px) and (pointer: coarse) {
+  .game > .bar .year-pill { margin-right: auto; }
+  .game > .bar.menu-open { flex-wrap: wrap; padding-bottom: .5rem; }
+  .game > .bar .brand { max-width: calc(100% - 14rem); } /* leaves room for the longest date, the clock and Menu */
+  .game > .bar.menu-open > .season-pill:not(.brand):not(.year-pill):not(.bar-menu) { display: none; }
+  .game > .bar.menu-open > .bar-more:not(.brand):not(.year-pill):not(.bar-menu) { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; order: 3; }
+  .game > .bar .bar-more .quiet { padding-inline: .3rem; }
+  .game > .bar.menu-open > .rotate-controls { margin-left: auto; }
+}
+@media (max-width: 859px) and (max-height: 500px), (max-height: 500px) and (pointer: coarse) {
+  .game > .panel { grid-template-rows: 40px 4rem; }
+  .hud-open > .panel { grid-template-rows: auto 40px 4rem; }
+  .game > .panel .message, .hud-open > .panel .message { height: 62px; line-height: 15.5px; }
+  .hud-toggle, .game > .panel .upgrade-btn { height: 40px; }
+  .hud-open > .panel .msg-wrap, .hud-open > .panel .clock { padding-top: 0; border-top: 0; }
+}
