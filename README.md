@@ -24,7 +24,10 @@ Run `npm start` (Node 22 or newer, nothing to install) and open http://localhost
   With 2 players the cities share the wheat, whoever built the farm.
 - Two new civic buildings join the school: the Library (level 2) and the Clinic (level 3). Each gives nearby homes 1 more person and some jobs.
 - The Town Hall (Civic, level 3, $280) takes 8 months, has 4 jobs at $6 a year and gives nearby homes 1 more person. One for each city.
-- The Mayor's face sits beside the advice. After each turn a small **Mayor's Report** shows money earned, the change in people and the next goal. It never holds up the game, and **Report** under Menu turns it off.
+- The Mayor's face sits beside the advice. After each turn a small **Mayor's Report** shows money earned, the change in people, the next goal and a few words from a townsperson. It never holds up the game, and **Report** under Menu turns it off.
+- A Mayor in a top hat walks each town, visits newly finished buildings and waves on a new level and at the end of a year.
+- Now and then a small bubble floats over somebody. Point at a person (or tap one on a road) to see who they are. A clicked building says what residents think of it, and tapping a demand bar gives the real numbers behind it.
+- A 1 player town can be named on the start screen (optional, up to 24 characters). Tap the name on the city card to change it.
 - Each building button shows how many you have built. **Map**, `2.5D`, `Day`, `SFX`, **Report**, **Finish game** and **New game** are under **Menu**.
 - Cities have levels. A city grows from level 1 to 4 as more people live in it (12, 30, and 60 people), and each level unlocks
   buildings: schools, windmills, mines, and water wheels at level 2; factories, apartments, and Level Up at level 3; banks at level 4.

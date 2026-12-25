@@ -1,8 +1,27 @@
-// How the year-end report and the advisor's face are worked out. Everything comes from the real state of the game: no
-// text promises an effect the rules do not have. No browser needed, so all of it is tested.
-import { CITY_LEVELS, ENDLESS_GOALS, STAR_GOALS, cityLevel, stats } from './game.js';
+// What the Mayor and the townspeople say. Everything here is worked out from the real state of the game: no text
+// promises an effect the rules do not have. No browser needed, so all of it is tested.
+import {
+  BUILDINGS, CITY_LEVELS, CIVIC, COLS, ENDLESS_GOALS, STAR_GOALS, cityLevel, demand, isHome, isPark, kindOf, reach,
+  residents, stats, whenFinished, wither, working,
+} from './game.js';
+import { MAX_WALKS, commutesCached, route } from './streets.js';
+
+const FIRST = ['Ada', 'Bram', 'Cleo', 'Dov', 'Edda', 'Finn', 'Greta', 'Hugo', 'Ines', 'Jory', 'Kaya', 'Leif', 'Mina', 'Nico', 'Oona', 'Pim', 'Rosa', 'Sven', 'Tilda', 'Wim'];
+const LAST = ['Applewhite', 'Birchley', 'Copperfold', 'Dunmere', 'Elmsworth', 'Fernhollow', 'Gullsby', 'Honeywick', 'Inkpen', 'Larkmoor', 'Millbrook', 'Nettlebee', 'Oatley', 'Pennywhistle', 'Quillby', 'Rookford', 'Snowdrift', 'Thimbleton'];
+
+function hash(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+// The same person always has the same name.
+export function townName(key) {
+  const h = hash(key);
+  return `${FIRST[h % FIRST.length]} ${LAST[(h >>> 8) % LAST.length]}`;
+}
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const the = (type) => `the ${BUILDINGS[type].name}`;
 
 // How the Mayor looks: 'worried' when more than 4 people have no job (the same line as the "people have no job" tip),
 // 'happy' when nobody waits for work and the city has moved up from level 1, else 'calm'.
@@ -10,6 +29,22 @@ export function mayorMood(state, player) {
   const { people, jobs } = stats(state, player);
   if (people > jobs + 4) return 'worried';
   return people > 0 && people <= jobs && cityLevel(state, player) > 1 ? 'happy' : 'calm';
+}
+
+// One line of real numbers for a demand bar: how it is now, and what is still being built.
+export function demandFact(state, player, kind) {
+  const now = stats(state, player);
+  const later = stats(whenFinished(state), player);
+  const idle = now.people - now.jobs;
+  if (kind === 'homes') {
+    const coming = later.people - now.people;
+    const line = idle < 0 ? `${plural(-idle, 'job')} with nobody to do ${idle === -1 ? 'it' : 'them'}.`
+      : now.people === 0 ? 'Nobody lives here yet.' : 'Every job is filled.';
+    return line + (coming > 0 ? ` Room for ${coming} more people is being built.` : '');
+  }
+  const coming = later.jobs - now.jobs;
+  const line = idle > 0 ? `${plural(idle, 'person', 'people')} looking for work.` : now.people ? 'Everybody has work.' : 'Nobody needs work yet.';
+  return line + (coming > 0 ? ` ${plural(coming, 'job')} on the way.` : '');
 }
 
 // The one thing to aim for next. City levels count people, so a level goal always asks for people.
@@ -27,6 +62,91 @@ export function nextGoal(state, player) {
     if (goal) return `Grow to ${goal} people. ${goal - people} to go.`;
   }
   return jobs > people ? `Build homes: ${plural(jobs - people, 'job')} still free.` : 'Add homes and jobs together to keep growing.';
+}
+
+const mine = (state, player) => state.tiles.flatMap((tile, index) => (tile?.owner === player && working(state, tile) ? [index] : []));
+// Working buildings of a kind that reach this tile, without withered parks.
+const near = (state, index, kind) => reach(kind, index).filter((n) => kindOf(working(state, state.tiles[n])) === kind && wither(state, n) < 1).length;
+
+// What a townsperson says in the yearly report. `pick` is any number, such as the year: the same one gives the same quote.
+export function quoteFor(state, player, pick = state.year) {
+  const { people, jobs } = stats(state, player);
+  if (!people) return null;
+  const own = mine(state, player);
+  const has = (kind) => own.some((index) => kindOf(state.tiles[index].type) === kind);
+  const lines = [];
+  if (people > jobs + 4) lines.push('Wish there were more places to work.', 'Still looking for a job. Maybe next year!');
+  if (jobs > people) lines.push('We could use more hands at work.');
+  if (people === jobs) lines.push('Everybody on my street has a job.');
+  if (own.some((index) => isHome(state.tiles[index]) && near(state, index, 'park'))) lines.push('Love having a park close to home.');
+  if (own.some((index) => isHome(state.tiles[index]) && near(state, index, 'factory'))) lines.push('The factory is a bit close to my house.');
+  if (own.some((index) => isPark(state.tiles[index]) && wither(state, index) === 1)) lines.push('Our poor park has withered.');
+  if (has('library')) lines.push('I borrowed three books from the library.');
+  if (has('clinic')) lines.push('Good to have a clinic in town.');
+  if (has('school')) lines.push('The children love their school.');
+  if (has('townhall')) lines.push('I set my watch by the Town Hall clock.');
+  if (!has('park')) lines.push('A park would be lovely.');
+  if (!lines.length) lines.push('I like it here.');
+  const h = hash(`${pick}:${player}`);
+  return { text: lines[h % lines.length], name: townName(`quote${h}`) };
+}
+
+const LONG = 12; // Tiles of pavement.
+const walkOf = (state, home, work) => {
+  const walk = route(state, home, work);
+  return !walk ? null : walk.length > LONG ? 'Long walk to work' : walk.length < 5 ? 'Short walk to work' : null;
+};
+
+// What people think of a finished building, or '' when there is nothing to say. Added to the text of a clicked building.
+export function neighbourLine(state, index) {
+  const tile = state.tiles[index];
+  const type = working(state, tile);
+  if (!type) return '';
+  const kind = kindOf(type);
+  const walks = commutesCached(state);
+  if (isHome(tile)) {
+    const likes = ['park', ...CIVIC].filter((k) => near(state, index, k)).map(the);
+    const parts = [];
+    if (near(state, index, 'factory')) parts.push('Too close to a Factory');
+    if (likes.length) parts.push(`Close to ${likes.slice(0, 2).join(' and ')}`);
+    const trip = walks.find((walk) => walk.home === index);
+    const walk = trip && walkOf(state, index, trip.work);
+    if (walk) parts.push(walk);
+    return parts.length ? `Residents say: ${parts.slice(0, 2).join(' · ')}.` : '';
+  }
+  if (kind === 'park' || CIVIC.includes(kind)) {
+    if (wither(state, index) === 1) return '';
+    const homes = reach(kind, index).filter((n) => residents(state, n) > 0).length;
+    return homes ? `${plural(homes, 'home')} close enough to enjoy it.` : 'No homes close enough to enjoy it yet.';
+  }
+  // The list of walks stops at MAX_WALKS, so in a big city a missing worker proves nothing.
+  if (!BUILDINGS[type].jobs || walks.length >= Math.floor(MAX_WALKS / state.money.length)) return '';
+  const staff = walks.filter((walk) => walk.work === index).length;
+  return staff ? `${plural(staff, 'neighbour')} walk${staff === 1 ? 's' : ''} to work here.` : '';
+}
+
+// The card of somebody in the street. person: { key, home, work, at, goal, target, mayor }.
+export function personCard(state, person) {
+  const nameAt = (index) => (state.tiles[index] ? BUILDINGS[state.tiles[index].type].name : 'town');
+  if (person.mayor) {
+    return { name: 'The Mayor', role: 'Runs the city', line: person.at === 'sight' ? `Inspecting the ${nameAt(person.sight)}` : `Off to see the ${nameAt(person.target)}` };
+  }
+  const line = person.at === 'sight' ? `Enjoying the ${nameAt(person.sight)}`
+    : person.goal === 'work' ? `Heading to the ${nameAt(person.work)}`
+      : person.goal === 'sight' ? `Off to the ${nameAt(person.target)}` : 'Walking home from work';
+  return { name: townName(person.key), role: `Works at the ${nameAt(person.work)}`, line };
+}
+
+// Which bubble fits somebody in the street now, or null: a coin on the way home from a shop or bank job, a sparkle by a
+// school, library or clinic, a heart by a park, and a briefcase while many people have no job.
+export function bubbleFor(state, player, person) {
+  if (person.mayor) return null;
+  const work = kindOf(state.tiles[person.work]?.type);
+  if (person.at === 'sight') return kindOf(state.tiles[person.sight]?.type) === 'park' ? 'heart' : 'sparkle';
+  if (person.goal === 'home' && ['shop', 'bank'].includes(work)) return 'coin';
+  if (CIVIC.includes(work)) return 'sparkle';
+  const { people, jobs } = stats(state, player);
+  return people > jobs + 4 ? 'briefcase' : null;
 }
 
 // The little drawing of the Mayor. mood: calm, happy, worried. season: '' or the id of a season that has just begun.
