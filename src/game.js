@@ -40,6 +40,7 @@ export const BUILDINGS = {
   school: { name: 'School', cost: 90, months: 5, jobs: 2, pay: 4, help: '2 jobs ($4/yr). Homes nearby gain 1 person.' },
   library: { name: 'Library', cost: 110, months: 5, jobs: 2, pay: 5, help: '2 jobs ($5/yr). Homes nearby gain 1 person.' },
   clinic: { name: 'Clinic', cost: 160, months: 6, jobs: 3, pay: 6, help: '3 jobs ($6/yr). Homes nearby gain 1 person.' },
+  townhall: { name: 'Town Hall', cost: 280, months: 8, jobs: 4, pay: 6, once: true, help: '4 jobs ($6/yr). Homes nearby gain 1 person. One for each city.' },
   windmill: { name: 'Windmill', cost: 70, months: 3, jobs: 1, pay: 6, boost: 1, help: '1 job ($6/yr). Clean power! Homes nearby gain 1 person. Grinds wheat: $5 a year extra for each farm.' },
   farm: { name: 'Farm', cost: 60, months: 3, jobs: 4, pay: 6, on: ['crops'], help: 'Goes on crops. 4 jobs that pay $6 a year each.' },
   mine: { name: 'Mine', cost: 70, months: 5, jobs: 4, pay: 5, on: ['coal', 'iron'], help: 'Goes on coal or iron. 4 jobs that pay $5 a year each. A coal mine and an iron mine together earn a factory $60 a year extra.' },
@@ -65,7 +66,7 @@ export const CLEAR_COST = 10;
 export const CITY_LEVELS = [0, 12, 30, 60]; // people needed for levels 1, 2, 3, 4
 export const UNLOCKS = {
   school: 2, library: 2, windmill: 2, mine: 2, waterwheel: 2,
-  factory: 3, apartment: 3, clinic: 3, levelup: 3,
+  factory: 3, apartment: 3, clinic: 3, townhall: 3, levelup: 3,
   bank: 4,
 };
 export const unlockLevel = (tool) => UNLOCKS[tool] ?? 1;
@@ -158,7 +159,7 @@ const MILLS = ['windmill', 'waterwheel'];
 
 const HOME_SWING = 2;
 // Schools, libraries and clinics each add this to nearby homes, up to MAX_EFFECTS of each kind.
-export const CIVIC = ['school', 'library', 'clinic'];
+export const CIVIC = ['school', 'library', 'clinic', 'townhall'];
 const CIVIC_BOOST = 1;
 const MAX_EFFECTS = 2;
 const TAX_PER_PERSON = 2;
@@ -682,6 +683,7 @@ export function problemWith(state, tool, index) {
   if (!building || building.from) return 'Pick something to build first.';
   const locked = lockedReason(state, tool);
   if (locked) return locked;
+  if (building.once && state.tiles.some((other) => other?.type === tool && other.owner === state.current)) return `Your city has its ${building.name} already.`;
   if (tile) return 'That spot is taken.';
   if (building.riverside && !isRiverside(index, state.map)) return 'Water wheels go on land right beside the river.';
   if (isWater(index, state.map) && tool !== 'road') return 'Build a road here for a bridge.';
@@ -744,6 +746,7 @@ export function milestones(state, player) {
   if (has('shop')) found.push({ id: 'shop', text: 'Town News: First shop opened for business!' });
   if (has('school')) found.push({ id: 'school', text: 'Town News: First school welcomed students!' });
   if (has('library')) found.push({ id: 'library', text: 'Town News: The new library lends its first book!' });
+  if (has('townhall')) found.push({ id: 'townhall', text: 'Town News: The Town Hall clock strikes for the first time!' });
   if (has('clinic')) found.push({ id: 'clinic', text: 'Town News: The clinic opens its doors to keep everyone well!' });
   if (has('windmill')) found.push({ id: 'windmill', text: 'Town News: Clean windmill power is online!' });
   if (has('waterwheel')) found.push({ id: 'waterwheel', text: 'Town News: Hydro power from the river is online!' });

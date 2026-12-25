@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COLS, RIVER_COL, ROWS, act, incomeBreakdown, newGame, whenFinished } from '../src/game.js';
-import { buildPreview, demandAdvice, homeSpot, spotFade } from '../src/help.js';
+import { buildPreview, buildingCounts, demandAdvice, homeSpot, spotFade, urgentTab } from '../src/help.js';
 import { createHold } from '../src/hold.js';
 
 const road = ROWS / 2; // The main road's row in a game without a seed.
@@ -89,4 +89,26 @@ test('a hold previews, and only then swallows the tap that ends it', () => {
   hold.down(8, 0, 0);
   hold.move(40, 0); // Scrolling the map.
   assert.equal(fire, null);
+});
+
+test('building buttons count what is built, what is coming, and only the added roads', () => {
+  const start = fresh();
+  const tiles = [...start.tiles];
+  tiles[at(2, 2)] = { type: 'house', owner: 0 };
+  tiles[at(3, 2)] = { type: 'megaturbine', owner: 0 };
+  tiles[at(4, 2)] = { type: 'house', owner: 1 };
+  const roads = tiles.filter((tile) => tile?.type === 'road').length;
+  const counts = buildingCounts({ ...start, tiles }, 0, roads - 3);
+  assert.deepEqual(counts.house, { built: 1, coming: 0 });
+  assert.deepEqual(counts.windmill, { built: 1, coming: 0 });
+  assert.equal(counts.levelup.built, 1);
+  assert.equal(counts.road.built, 3);
+  const coming = build(start, 'house', at(COLS / 4, road - 1));
+  assert.deepEqual(buildingCounts(coming, 0).house, { built: 0, coming: 1 });
+});
+
+test('the warm tab is Work for factories, Town for shops, and none when locked or calm', () => {
+  assert.equal(urgentTab({ shops: 100, factories: 100 }), 'work');
+  assert.equal(urgentTab({ shops: 100, factories: 100 }, ['factories']), 'town');
+  assert.equal(urgentTab({ shops: 20, factories: 20 }), null);
 });

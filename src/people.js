@@ -88,9 +88,13 @@ function paintPawn(ctx, look, pose, unit, line) {
   ctx.setTransform(unit, 0, 0, unit, PAWN.pad * unit, PAWN.pad * unit);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.fillStyle = 'rgba(30,35,30,.25)';
+  ctx.fillStyle = 'rgba(30,38,52,.2)'; // A soft edge and a darker middle.
   ctx.beginPath();
-  ctx.ellipse(7, 21, 5, 1.4, 0, 0, Math.PI * 2);
+  ctx.ellipse(7, 21, 6.8, 2.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(30,38,52,.3)';
+  ctx.beginPath();
+  ctx.ellipse(7, 21, 4.9, 1.5, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.translate(0, bob);
   ctx.lineWidth = 3;
@@ -530,7 +534,7 @@ export function createPeople(layer, roadIsClear, { frame, sprites = () => '' } =
       walkers.set(key, {
         home, work, look: personLook(key), at: 'home', wait: between(0.3, 7), needs: [], points: [], step: 0, position: null,
         inside: true, moving: false, admiring: false, face: 1, alpha: 0, painted: null,
-        sidewalk: between(0.26, 0.3), // So people do not all walk in one line.
+        sidewalk: between(0.279, 0.291), // So people do not all walk in one line.
       });
     }
     if (walkers.size && !running) {

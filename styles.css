@@ -2613,6 +2613,75 @@ button:focus-visible, summary:focus-visible, .mode:focus-visible {
   100% { transform: translate(4.5px, -11px) scale(2.4); opacity: 0; }
 }
 
+/* ===== Polish 2 ===== */
+/* The tab with the shops or factories the demand hint asks for. A warm ring that breathes four times, then stays lit. */
+.tool-tab { position: relative; }
+.tool-tab.wanted { border-color: #dc9a2e; background: #fff3d2; color: #6b4a00; }
+.tool-tab.wanted::before {
+  content: ""; position: absolute; inset: -4px; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 2px rgb(240 176 64 / .55), 0 0 12px 3px rgb(246 182 72 / .6); opacity: .55;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tool-tab.wanted::before { animation: tab-warm 2.4s ease-in-out 4; }
+}
+@keyframes tab-warm { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* How many you have, in the corner of a build card. */
+.tool .have {
+  position: absolute; top: 2px; right: 3px; min-width: 1.15rem; padding: 1px 4px; border-radius: 999px;
+  background: var(--city); color: #fff; font-size: .68rem; font-weight: 800; font-style: normal; line-height: 1.25;
+  text-align: center; font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.tool .have[hidden] { display: none; }
+.tool .have em { font-style: normal; opacity: .85; }
+.tool.locked .have, .tool.too-costly .have { background: #6a7468; }
+
+/* The hint and its "?" on one line. */
+.demand-top { grid-column: 1 / -1; display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.demand-top .demand-advice { flex: 0 1 auto; min-width: 0; }
+.demand-top .demand-help { flex: none; width: 1.35rem; height: 1.35rem; }
+
+/* The top bar: camera buttons in one group, everything else behind Menu. */
+@media (min-width: 601px) and (min-height: 501px), (min-width: 860px) and (pointer: fine) {
+  .game > .bar .bar-menu { display: inline-flex; align-items: center; gap: .4rem; }
+  .game > .bar .bar-menu::after { content: ""; width: .4rem; height: .4rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-.1rem) rotate(45deg); }
+  .bar-more { display: none; }
+  .bar.menu-open .bar-more {
+    position: absolute; top: calc(100% + .35rem); right: .75rem; display: grid; gap: .4rem; min-width: 10rem; padding: .55rem;
+    background: var(--card); border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 6px 18px rgb(44 36 24 / .2);
+  }
+  .bar-more .quiet { width: 100%; }
+  .bar-more #quit { margin-top: .25rem; }
+}
+.bar-more { gap: .3rem .4rem; }
+@media (max-width: 600px), (max-width: 859px) and (max-height: 500px), (max-height: 500px) and (pointer: coarse) {
+  .game > .bar.menu-open > .bar-more { flex-wrap: wrap; }
+}
+
+/* ===== The Mayor ===== */
+.mayor-face { flex: none; width: 2rem; height: 2rem; }
+.mayor-face svg { display: block; width: 100%; height: 100%; }
+.report {
+  position: absolute; z-index: 27; right: .75rem; bottom: calc(var(--hud-bottom, 9.6rem) + .75rem); width: 17.5rem; padding: .6rem .7rem .55rem;
+  display: grid; grid-template-columns: 2.6rem 1fr auto; gap: .1rem .55rem; align-items: center; color: var(--ink, #2f3a2c);
+  background: #fffaf0; border: 2px solid #d9c9a4; border-radius: 10px; box-shadow: 0 6px 18px rgb(44 36 24 / .22); cursor: pointer;
+}
+.report[hidden] { display: none; }
+.report .mayor-face { grid-row: span 2; width: 2.6rem; height: 2.6rem; }
+.report h2 { margin: 0; font-size: .92rem; }
+.report p { margin: 0; font-size: .82rem; line-height: 1.3; }
+.report .report-close { border: 0; background: none; font-size: 1.1rem; line-height: 1; min-width: 1.75rem; min-height: 1.75rem; color: inherit; cursor: pointer; }
+.report .report-sums { grid-column: 2 / -1; }
+.report .report-sums b + b, .report .report-sums b:nth-of-type(2) { margin-left: .5rem; }
+.report .report-goal { grid-column: 1 / -1; }
+.report .report-goal { margin-top: .25rem; padding-top: .3rem; border-top: 1.5px dashed #d9c9a4; }
+@media (prefers-reduced-motion: no-preference) { .report { animation: report-in 240ms ease-out; } }
+@keyframes report-in { from { opacity: 0; transform: translateY(10px); } }
+@media (max-width: 859px), (max-height: 500px) and (pointer: coarse) {
+  .report { left: calc(.4rem + env(safe-area-inset-left, 0px)); right: calc(.4rem + env(safe-area-inset-right, 0px)); bottom: calc(var(--hud-bottom, 12rem) + 2.6rem); width: auto; }
+  .report .report-close { min-width: 44px; min-height: 44px; margin: -.4rem -.4rem 0 0; }
+}
+
 /* Keeping the map quick. Tiles out of view (see cull in main.js) are taken out of the picture altogether, except
    the one the keyboard is on. */
 .map .tile[data-off]:not([tabindex="0"]) { display: none; }

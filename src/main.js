@@ -1,7 +1,7 @@
 // Draws the game and turns clicks and key presses into moves.
 // All rules live in game.js.
 
-import { layoutOf } from './maps.js';
+import { firstRoads, layoutOf } from './maps.js';
 import {
   BUILDINGS, CITY_LEVELS, CLEAR_COST, COLS, LAND, LEVEL_UP_COST, MAP_SEEDS, MODES, MONTHS, MOUNTAINS, NEXT_LEVEL, PLANTS, RIVER_COL, ROWS, SECONDS_PER_MONTH, STAR_GOALS, START_YEAR, SUPPLY_BONUS, UNLOCKS, UPGRADES, usesBuild,
   buildsPerTurn, houseUpgradePrice, isPark, jobsOf, priceOf, stepsOf, upgradeOwned, upgradePrice, upgradeRival,
@@ -11,11 +11,12 @@ import {
   ISO, bridgeDeck, bridgeIso, extraOf, isoPicture, isoPoint, isoSlab, lampIso, land, landIso, meadow, meadowIso, menuDiorama, mountainIso, mountainPicture, parkEdge, parkEdgeIso, facing, isoFacing, isoRiver, picture, plants, tilePicture, plantsIso, resourceBadge, waterIso, waterPicture,
 } from './art.js';
 import { DEMAND_NOTES, demandHint, demandMood, shortClock } from './hud.js';
-import { buildPreview, demandAdvice, homeSpot, spotFade } from './help.js';
+import { buildPreview, buildingCounts, demandAdvice, homeSpot, spotFade, urgentTab } from './help.js';
 import { createHold } from './hold.js';
 import { addScore, chartSeries, growthChart, newScoreLog } from './chart.js';
 import { pack, unpack } from './save.js';
 import { createPeople } from './people.js';
+import { mayorMood, mayorPicture, nextGoal } from './town-talk.js';
 import { createSmoke } from './motion.js';
 import { SPEEDS, SPEED_KEY, parseSpeed } from './speed.js';
 import { rotateCell, rotateLinks, rotatePoint, unrotateCell, unrotateDir, unrotatePoint } from './rotate.js';
@@ -37,7 +38,7 @@ const TOOL_NAMES = { clear: 'Clear', levelup: 'Level Up' };
 const TOOL_TABS = [
   { id: 'town', label: 'Town', tools: ['road', 'house', 'apartment', 'shop', 'bank'] },
   { id: 'work', label: 'Work', tools: ['factory', 'farm', 'mine', 'windmill', 'waterwheel', 'levelup'] },
-  { id: 'civic', label: 'Civic', tools: ['park', 'school', 'library', 'clinic', 'clear'] },
+  { id: 'civic', label: 'Civic', tools: ['park', 'school', 'library', 'clinic', 'townhall', 'clear'] },
   { id: 'upgrades', label: 'Upgrades', tools: [] }, // Shows the skill tree instead.
 ];
 // A tool's number is its place in its tab, so the dock shows 1-5 (or 1-6) and the keys match it.
@@ -284,6 +285,8 @@ const tabButtons = TOOL_TABS.map((tab) => {
   button.addEventListener('click', () => {
     activeTab = tab.id;
     if (tab.id === 'upgrades') sortUpgrades();
+    message = tabMessage(tab.id);
+    $('message').textContent = message;
     renderTabs();
     $('tools').scrollLeft = 0;
     $('upgrades').scrollLeft = 0;
@@ -299,7 +302,7 @@ const toolButtons = TOOLS.map((id, i) => {
   button.className = 'tool';
   button.dataset.tool = id;
   button.title = `${helpFor(id)} (key ${toolNumber(id)})`;
-  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${toolNumber(id)}</kbd>${picture(id)}<span>${name}</span><small>${id === 'clear' ? `$${CLEAR_COST} or $${MOUNTAINS.cost}` : `$${costOf(id)}`}</small>`;
+  button.innerHTML = `<kbd class="keycap" aria-hidden="true">${toolNumber(id)}</kbd>${picture(id)}<span>${name}</span><small>${id === 'clear' ? `$${CLEAR_COST} or $${MOUNTAINS.cost}` : `$${costOf(id)}`}</small><i class="have" aria-hidden="true" hidden></i>`;
   button.addEventListener('click', () => pickTool(id));
   $('tools').append(button);
   return button;
@@ -412,6 +415,8 @@ function open(game, saved = false) {
   weatherSeason = '';
   lastEventYear = game.eventYear;
   scoreLog = game.scores;
+  yearBook = game.yearBook?.earned?.length === state.money.length ? game.yearBook : newYearBook(state);
+  $('report').hidden = true;
   seenMilestones = new Set(game.seen);
   // Levels a saved city has already are old news.
   state.money.forEach((_, player) => {
@@ -445,7 +450,7 @@ function save() {
   if (!state || $('game').hidden) return;
   if (held && !history.length && state.year === START_YEAR && state.month === 0 && state.current === 0) return;
   try {
-    localStorage.setItem(SAVE_KEY, pack({ state, monthMs, scores: scoreLog, seen: [...seenMilestones], eventYear: lastEventYear }));
+    localStorage.setItem(SAVE_KEY, pack({ state, monthMs, scores: scoreLog, seen: [...seenMilestones], eventYear: lastEventYear, yearBook }));
   } catch { /* storage may be blocked or full */ }
 }
 
@@ -507,6 +512,14 @@ function showMenu() {
   $(game ? 'continue' : 'play').focus({ preventScroll: true });
 }
 
+// What the info box says after switching tabs. The picked building still goes down on the next tap, so it is named.
+const TAB_PROMPT = { town: 'Pick a road, home, shop or bank to place.', work: 'Pick a workplace to build.', civic: 'Pick a civic building to place.', upgrades: 'Pick an upgrade for your city.' };
+function tabMessage(tab) {
+  if (!state || state.over) return message;
+  if (TAB_OF[tool] === tab) return helpFor(tool);
+  return `${TAB_PROMPT[tab]} ${TOOL_NAMES[tool] ?? BUILDINGS[tool].name} is still picked.`;
+}
+
 function nameOf(type) {
   return BUILDINGS[type].name.toLowerCase();
 }
@@ -540,6 +553,10 @@ function pickTool(id) {
 function renderTabs() {
   tabButtons.forEach((button, i) => {
     button.setAttribute('aria-selected', TOOL_TABS[i].id === activeTab);
+    const wanted = TOOL_TABS[i].id === wantedTab;
+    button.classList.toggle('wanted', wanted && TOOL_TABS[i].id !== activeTab);
+    if (wanted) button.title = $('demand-pill').textContent;
+    else button.removeAttribute('title');
   });
   const allowedTools = new Set(TOOL_TABS.find((t) => t.id === activeTab)?.tools ?? []);
   toolButtons.forEach((button, i) => {
@@ -876,7 +893,10 @@ function nextMonth() {
   const before = state;
   state = advanceMonth(state);
   const opened = describeOpenings(before);
-  state.money.forEach((money, player) => showPayoutPop(player, money - before.money[player]));
+  state.money.forEach((money, player) => {
+    showPayoutPop(player, money - before.money[player]);
+    yearBook.earned[player] += money - before.money[player];
+  });
   if (!turnEnds) {
     // Undo must not turn back the clock or keep pay from a building that was taken back,
     // so the months also pass in the cities it can go back to.
@@ -908,10 +928,46 @@ function nextMonth() {
     }
     playTurn();
   }
+  if (state.over) $('report').hidden = true;
+  else showReport(before.current);
   render();
   save();
   if (state.over) showResult();
 }
+
+// What has happened since each city's last report: money earned (before anything was spent) and the people it had then.
+let yearBook = newYearBook();
+function newYearBook(from) {
+  return { earned: (from?.money ?? [0, 0]).map(() => 0), people: (from?.money ?? [0, 0]).map((_, player) => (from ? stats(from, player).people : 0)) };
+}
+
+// The Mayor's Report: a postcard in the corner after every turn. The game does not wait for it. It leaves by itself,
+// goes away with a tap, and can be turned off in the menu.
+const REPORT_KEY = 'metrocity-report';
+let reportsOn = true;
+try { reportsOn = localStorage.getItem(REPORT_KEY) !== 'off'; } catch { /* storage may be blocked */ }
+let reportTimer = 0;
+function showReport(player) {
+  const { people: now } = stats(state, player);
+  const grown = now - yearBook.people[player];
+  const earned = Math.round(yearBook.earned[player]);
+  yearBook.people[player] = now;
+  yearBook.earned[player] = 0;
+  if (!reportsOn) return;
+  const card = $('report');
+  card.dataset.player = player;
+  card.innerHTML = `<span class="mayor-face">${mayorPicture(mayorMood(state, player), newSeason())}</span>
+    <h2>Mayor's Report${state.mode === 'duo' ? ` · ${CITY_NAMES[player]}` : ` ${state.year - 1}`}</h2>
+    <button type="button" class="report-close" aria-label="Close the report">×</button>
+    <p class="report-sums"><b>+$${earned}</b> earned <b>${grown < 0 ? '−' : '+'}${Math.abs(grown)}</b> people</p>
+    <p class="report-goal"><b>Next:</b> ${nextGoal(state, player)}</p>`;
+  card.hidden = false;
+  clearTimeout(reportTimer);
+  reportTimer = setTimeout(() => { card.hidden = true; }, 9000);
+}
+
+// The season that began this month, or ''. The Mayor dresses up for that month.
+const newSeason = () => (SEASONS[state.month].id !== SEASONS[(state.month + 11) % 12].id ? SEASONS[state.month].id : '');
 
 function carryOn() {
   if (!state?.over) return;
@@ -1285,6 +1341,7 @@ function render() {
   renderMinimap();
   checkNews();
   renderTabs();
+  const counts = buildingCounts(state, state.current, firstRoads(state.map).length);
   toolButtons.forEach((button, i) => {
     button.setAttribute('aria-pressed', TOOLS[i] === tool);
     button.disabled = state.over;
@@ -1315,6 +1372,7 @@ function render() {
       note.innerHTML = locked ? `\u{1F512} Level ${unlockLevel(TOOLS[i])}` : `need $${short}<i class="wide-only"> more</i>`;
     }
     button.title = `${helpFor(TOOLS[i])}${locked ? ` (needs city level ${unlockLevel(TOOLS[i])})` : ''}${tooCostly ? ` (need $${short} more)` : ''} (key ${toolNumber(TOOLS[i])})`;
+    renderHave(button, TOOLS[i], counts[TOOLS[i]]);
   });
   renderUpgrades();
   $('undo').disabled = !history.length;
@@ -1513,7 +1571,19 @@ function checkNews() {
   }
 }
 
+// The small count in a card's corner: "3", or "3+1" with one still being built. Nothing while there are none.
+function renderHave(button, id, { built = 0, coming = 0 } = {}) {
+  const have = button.querySelector('.have');
+  const html = !built && !coming ? '' : `${built || ''}${coming ? `<em>+${coming}</em>` : ''}`;
+  if (have.innerHTML !== html) have.innerHTML = html;
+  have.hidden = !html;
+  if (!html) return;
+  const words = `You have ${built}${coming ? `, and ${coming} being built` : ''}`;
+  button.title += `. ${id === 'road' ? `${built} added to the map` : id === 'levelup' ? `${built} levelled up${coming ? `, ${coming} on the way` : ''}` : words}.`;
+}
+
 let demandHelpOpen = false;
+let wantedTab = null; // The tab that glows while the demand hint says to build shops or factories soon.
 const DEMAND_HELP = 'Each bar shows how much your city wants that building next, from 15 to 100. '
   + 'Homes: high when there are more jobs than people. '
   + 'Shops and Factories: high when there are more people than jobs, or when you have fewer of that kind than the other. '
@@ -1529,13 +1599,14 @@ function renderDemand() {
   const refocus = $('demand').contains(document.activeElement) && document.activeElement.classList.contains('demand-help');
   const locked = ['shops', 'factories'].filter((kind) => lockedReason(state, kind === 'shops' ? 'shop' : 'factory'));
   const advice = state.over ? '' : demandAdvice({ homes, shops, factories }, locked);
+  wantedTab = state.over ? null : urgentTab({ shops, factories }, locked);
   if ($('demand-pill').textContent !== advice) $('demand-pill').textContent = advice;
-  $('demand').innerHTML = `<p class="demand-advice">${advice}</p>` + bars.map(({ label, value, cls }) => `
+  $('demand').innerHTML = `<div class="demand-top"><span class="mayor-face" title="The Mayor">${mayorPicture(mayorMood(state, state.current), newSeason())}</span><p class="demand-advice">${advice}</p>
+    <button type="button" class="demand-help" title="What do the bars mean?" aria-label="What do the bars mean?" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">?</button></div>` + bars.map(({ label, value, cls }) => `
     <div class="demand-item" title="${label} demand: ${value}%. ${DEMAND_NOTES[demandMood(value)]}">
       <span class="demand-label">${label}</span>
       <span class="demand-track" aria-hidden="true"><i class="demand-mark" style="left:50%"></i><i class="demand-mark" style="left:85%"></i><i class="demand-fill ${cls}" style="width:${value}%"></i></span>
     </div>`).join('') + `
-    <button type="button" class="demand-help" title="What do the bars mean?" aria-label="What do the bars mean?" aria-expanded="${demandHelpOpen}" aria-controls="demand-legend">?</button>
     <p id="demand-legend" class="demand-legend" ${demandHelpOpen ? '' : 'hidden'}>${DEMAND_HELP}</p>`;
   $('demand').setAttribute('aria-label', `City demand: ${advice}. Homes ${homes}%, Shops ${shops}%, Factories ${factories}%`);
   if (refocus) $('demand').querySelector('.demand-help').focus();
@@ -2279,6 +2350,28 @@ $('bar-menu').addEventListener('click', () => {
   const bar = document.querySelector('.game > .bar');
   const open = bar.classList.toggle('menu-open');
   $('bar-menu').setAttribute('aria-expanded', String(open));
+});
+// On a computer the menu is a small drop-down: a click elsewhere or Escape closes it.
+const closeBarMenu = () => {
+  document.querySelector('.game > .bar').classList.remove('menu-open');
+  $('bar-menu').setAttribute('aria-expanded', 'false');
+};
+document.addEventListener('pointerdown', (event) => {
+  if (window.matchMedia('(min-width: 860px)').matches && !event.target.closest?.('#bar-menu, #bar-more')) closeBarMenu();
+});
+$('report').addEventListener('click', () => { $('report').hidden = true; });
+$('report-toggle').setAttribute('aria-pressed', String(reportsOn));
+$('report-toggle').addEventListener('click', () => {
+  reportsOn = !reportsOn;
+  try { localStorage.setItem(REPORT_KEY, reportsOn ? 'on' : 'off'); } catch { /* storage may be blocked */ }
+  $('report-toggle').setAttribute('aria-pressed', String(reportsOn));
+  if (!reportsOn) $('report').hidden = true;
+});
+$('bar-more').addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  event.stopPropagation();
+  closeBarMenu();
+  $('bar-menu').focus();
 });
 $('view-toggle').addEventListener('click', toggleView);
 $('night-toggle').addEventListener('click', toggleNight);

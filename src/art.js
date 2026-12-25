@@ -456,6 +456,24 @@ function colonnade(x0, x1, top, bot, n) {
   return s;
 }
 
+// Cream walls, a copper-green roof, columns, and a clock tower with the city's flag.
+function townHall() {
+  const { wall, roof } = LOOKS.townhall;
+  const [x, w, xr, top, bot] = [4, 27, 31, 19, 34];
+  return [
+    `<path fill="rgba(30,35,30,.24)" d="M${x + 2} ${bot}H${xr}L${xr + OD} ${bot - OL}l5 3.4L${x + 8} ${bot + 3.4}z"/>`,
+    poly([[xr, top], [xr + OD, top - OL], [xr + OD, bot - OL], [xr, bot]], shaded(wall)),
+    sideWin(xr, 1.4, 5, 22, 4), sideWin(xr, 1.4, 5, 28.4, 3.4),
+    poly([[x - 1, top], [x + 4, top - 5], [xr + OD - 2, top - 5 - OL / 2], [xr + OD + 1, top - OL], [xr + 1, top]], roof, 1.4),
+    pennant(17.5, 3.2, 3), rc(14, 7, 7, 12, '#fdf4df', 1.3), poly([[13, 7.4], [22, 7.4], [17.5, 2.6]], roof, 1.2),
+    `<circle cx="17.5" cy="11.4" r="2.4" fill="#fffdf4" stroke="${INK}" stroke-width=".9"/><path fill="none" stroke="${INK}" stroke-width=".7" stroke-linecap="round" d="M17.5 9.9v1.5h1.2"/>`,
+    rc(x, top, w, bot - top, wall, 1.4), rc(x - 1.2, top - 0.6, w + 2.4, 2.2, TEAM, 1.1),
+    door(14.8, 26, 5.4, 6.4, TEAM), win(8, 23, 3.4, 5), win(23.6, 23, 3.4, 5, true),
+    colonnade(5.4, 29.6, top + 1.6, bot - 1.6, 4),
+    rc(x - 1, bot - 2.2, w + 2, 1.2, '#dad4c6', 1), rc(x - 2, bot - 1, w + 4, 1.2, '#cfc9ba', 1),
+  ].join('');
+}
+
 function library() {
   const x = 5, w = 25, xr = 30, top = 18, bot = 34;
   const out = [`<path fill="rgba(30,35,30,.24)" d="M${x + 2} ${bot}H${xr}L${xr + OD} ${bot - OL}L${xr + OD + 5.5} ${bot - OL + 3.4}L${x + 8} ${bot + 3.4}z"/>`];
@@ -580,6 +598,7 @@ const PICTURES = {
   park,
   school,
   library,
+  townhall: townHall,
   clinic,
   windmill,
   waterwheel,
@@ -707,6 +726,19 @@ function roadShapes(links) {
     ${middle ? `<path fill="none" stroke="#f6eed6" stroke-width="2.6" stroke-dasharray="12 13" stroke-dashoffset="-6.5" opacity=".75" d="${middle}"/>` : ''}`;
 }
 
+// Winter footprints: two rows of steps along each pavement of a straight road. One path, shown only in winter.
+const PRINTS = (() => {
+  const row = (y, from) => `M${from} ${y}h.01`;
+  let d = '';
+  for (const y of [22, 78]) for (let x = 4; x < 100; x += 8) d += row(y + ((x - 4) % 16 ? 1.7 : -1.7), x + (y > 50 ? 3 : 0));
+  return d;
+})();
+const footprints = (links) => {
+  const along = links[1] && links[3] && !links[0] && !links[2];
+  if (!along && !(links[0] && links[2] && !links[1] && !links[3])) return '';
+  return `<path class="snow-cap" fill="none" stroke="#54687a" stroke-opacity=".5" stroke-width="2.3" stroke-linecap="round"${along ? '' : ' transform="matrix(0 1 1 0 0 0)"'} d="${PRINTS}"/>`;
+};
+
 const road = (links) => `<g transform="scale(.4)">${roadShapes(links)}</g>`;
 
 // A bridge from bank to bank: its stone side stands in the water, and low walls with four posts line the road.
@@ -745,7 +777,7 @@ function cached(key, make) {
 
 // Buildings in the city are stretched up from their base, so roofs and chimneys rise above the
 // top of their cell (the road, park and bridge stay flat).
-const TALL = new Set(['house', 'apartment', 'shop', 'factory', 'school', 'library', 'clinic', 'bank', 'windmill', 'market']);
+const TALL = new Set(['house', 'apartment', 'shop', 'factory', 'school', 'library', 'clinic', 'townhall', 'bank', 'windmill', 'market']);
 const tall = (shapes) => `<g transform="translate(0 -10.8) scale(1 1.3)">${shapes}</g>`;
 
 export function housePicture(people = 4, coat = 0, extra = '') {
@@ -1216,7 +1248,7 @@ export function isoSlab(cols, rows) {
 
 // A road tile, laid on the diamond.
 function roadIso(links) {
-  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">${laid(roadShapes(links))}</svg>`;
+  return `<svg class="iso-ground-svg" viewBox="0 0 100 50" aria-hidden="true">${laid(roadShapes(links) + footprints(links))}</svg>`;
 }
 
 // A street lamp on the far pavement of a straight road. At night its light falls on the ground (.lamp-glow).
@@ -1383,6 +1415,7 @@ const LOOKS = {
   school: { wall: '#d98f68', roof: '#7e4c46', trim: '#fbeed2' },
   clinic: { wall: '#fdfbf4', roof: '#f2f4ee' },
   library: { wall: '#ecd19b', roof: '#8c74ad' },
+  townhall: { wall: '#f4dfbd', roof: '#5f9488', trim: '#fdf4df' },
   bank: { wall: '#ecebe4', roof: '#74767f' },
   factory: { wall: '#cbb8a2', roof: '#f0b73a' },
   farm: { wall: '#bd7f50', roof: '#ddd2bb', silo: '#efe8d8' },
@@ -1407,6 +1440,7 @@ const TOWN = {
   shop: { p: 8.4, H: 11, floors: 2, cols: 3, awning: true },
   bank: { p: 8.3, H: 9.6, floors: 1, cols: 3, columns: true, coin: true, flag: true },
   school: { p: 8.8, H: 9.8, R: 5, floors: 2, cols: 4, tower: true, brick: true },
+  townhall: { p: 9, H: 11, R: 4.6, floors: 2, cols: 3, columns: true, tower: true, rise: 3 },
   library: { p: 8.4, H: 9.4, R: 5.4, floors: 1, cols: 3, columns: true, pediment: true, flag: true },
   clinic: { p: 8.3, H: 11, floors: 2, cols: 3, cross: true, flag: true },
   factory: { p: 9.2, H: 8.4, floors: 1, cols: 3, saw: true },
@@ -1533,9 +1567,9 @@ function plotIso(lay, p, doorU, home, hedge) {
 }
 
 // The school's bell tower, astride the ridge. `low` is the height of the roof under its corners.
-function towerIso(lay, ridge, low, { trim, roof }) {
+function towerIso(lay, ridge, low, { trim, roof }, rise = 0) {
   const t = 3;
-  const top = ridge + 6;
+  const top = ridge + 6 + rise;
   const { at, front } = lay;
   const side = turnedLayout(lay);
   const left = loop3([at(-t, t, low), at(t, t, low), at(t, t, top), at(-t, t, top)]);
@@ -1636,7 +1670,7 @@ function isoBuilding(spec, look, face) {
     const r = pitchIso(lay, d, z + 3.6, 2.6, wall, roof, { o: 0.6, snow: false });
     a += hull(w.d + r.d, 1.2) + w.art + windowsIso(lay, d[3], [[0, z + 0.9, 2.2, 2.4, true]]) + r.art;
   }
-  if (spec.tower) a += towerIso(lay, H + R, H + R * (1 - 3 / (p + 1)), look);
+  if (spec.tower) a += towerIso(lay, H + R, H + R * (1 - 3 / (p + 1)), look, spec.rise);
   if (spec.flag && !spec.rooftop) a += flagIso(spec.pediment ? at(0, -p, H + R) : at(-p + 1.6, -p + 1.6, H + 0.7), 8);
   if (spec.coin) a += signIso(lay, 0, 0, H + 5.4, `<path stroke="${INK}" stroke-width="2.4" d="M0 3V5"/><circle r="4.9" fill="#f7cf55" stroke="${INK}" stroke-width="1"/><circle r="3.5" fill="none" stroke="#b8861f" stroke-width=".8"/><path fill="none" stroke="#8a5f08" stroke-width="1.1" stroke-linecap="round" d="M1.3-1.2C.4-2-1.3-1.6-1.3-.5-1.3.7 1.3.1 1.3 1.3 1.3 2.4-.5 2.6-1.4 1.8M0-2.6V2.7"/>`);
   if (spec.cross) {

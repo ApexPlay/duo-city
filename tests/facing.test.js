@@ -62,7 +62,7 @@ test('a house with its road behind has a different picture, with a lamp at the e
   assert.ok(up.includes('#ffe6a0')); // The lamp.
 });
 
-const ISO_BUILDINGS = ['house', 'apartment', 'shop', 'market', 'bank', 'farm', 'greenhouse', 'school', 'library', 'clinic', 'factory',
+const ISO_BUILDINGS = ['house', 'apartment', 'shop', 'market', 'bank', 'farm', 'greenhouse', 'school', 'library', 'clinic', 'townhall', 'factory',
   'mine', 'deepmine', 'windmill', 'megaturbine', 'waterwheel', 'hydroplant'];
 const FACES = ['front', 'side', 'up', 'left'];
 
