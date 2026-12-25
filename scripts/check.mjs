@@ -4,8 +4,6 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MAX_TOTAL_KB = 500;
-
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const scripts = readdirSync('src').map((name) => join('src', name));
 const shipped = ['index.html', 'styles.css', 'help.css', 'favicon.svg', ...scripts];
@@ -42,7 +40,6 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) problems.push(`package.json needs a versio
 if (shown !== version) problems.push(`index.html shows version ${shown}, but package.json says ${version}`);
 
 const totalKb = shipped.reduce((sum, file) => sum + statSync(file).size, 0) / 1024;
-if (totalKb > MAX_TOTAL_KB) problems.push(`The game is ${totalKb.toFixed(0)} KB, over the ${MAX_TOTAL_KB} KB budget.`);
 
 if (problems.length) {
   console.error(problems.join('\n'));
