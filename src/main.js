@@ -15,6 +15,7 @@ import { createHold } from './hold.js';
 import { addScore, chartSeries, growthChart, newScoreLog } from './chart.js';
 import { pack, unpack } from './save.js';
 import { createPeople } from './people.js';
+import { createSmoke } from './motion.js';
 import { SPEEDS, SPEED_KEY, parseSpeed } from './speed.js';
 import { rotateCell, rotateLinks, rotatePoint, unrotateCell, unrotateDir, unrotatePoint } from './rotate.js';
 import { isMuted, playBuild, playTurn, playUndo, playWin, setMuted, setWind } from './sound.js';
@@ -163,21 +164,64 @@ const tiles = Array.from({ length: COLS * ROWS }, (_, index) => {
   $('map').append(tile);
   return tile;
 });
-// Steam, glints, trees and cars only animate where they can be seen. Hidden ones are paused with the
-// data-off attribute, which keeps the page from repainting hundreds of things nobody is looking at.
-const seen = 'IntersectionObserver' in window
-  ? new IntersectionObserver((entries) => {
-    entries.forEach(({ target, isIntersecting }) => {
-      target.toggleAttribute('data-off', !isIntersecting);
-      // A tile that was skipped while off screen (see renderTiles) is brought up to date as it comes into view.
-      if (isIntersecting && state && skipped[target.tileIndex]) renderTile(target, target.tileIndex);
-    });
-  }, { root: $('map-frame'), rootMargin: '160px' })
-  : { observe() {}, unobserve() {} };
-tiles.forEach((tile, index) => {
-  tile.tileIndex = index;
-  seen.observe(tile);
-});
+// Only what can be seen is drawn and animated: the rest is marked data-off (see styles.css). Where each tile is on
+// screen follows from the scroll position and the zoom, so there is nothing to ask the browser about the tiles themselves.
+tiles.forEach((tile, index) => { tile.tileIndex = index; });
+let sight = null; // The part of the map in view and a little around it, as fractions of its width and height.
+function lookAround() {
+  const frame = $('map-frame');
+  const wrap = frame.querySelector('.map-wrap');
+  const [width, height] = [wrap.offsetWidth, wrap.offsetHeight];
+  if (!width || !height) return null;
+  // Tall buildings just out of view still reach into it, and the spare covers the scrolling until the next look.
+  const room = Math.max(160, tilePx * 4) + CULL_STEP;
+  const left = frame.scrollLeft - wrap.offsetLeft;
+  const top = frame.scrollTop - wrap.offsetTop;
+  return {
+    left: (left - room) / width,
+    right: (left + frame.clientWidth + room) / width,
+    top: (top - room) / height,
+    bottom: (top + frame.clientHeight + room) / height,
+  };
+}
+function inSight(index) {
+  const col = index % COLS;
+  const row = Math.floor(index / COLS);
+  let box = [col / COLS, row / ROWS, 1 / COLS, 1 / ROWS];
+  if (view === 'iso') {
+    const [rx, ry] = rotatePoint(col + 0.5, row + 0.5, turn, COLS);
+    const pt = isoPoint(rx - 0.5, ry - 0.5);
+    box = [(pt.x - ISO.tw / 2) / ISO.viewW, pt.y / ISO.viewH, ISO.tw / ISO.viewW, ISO.th / ISO.viewH];
+  }
+  const [x, y, w, h] = box;
+  return x + w >= sight.left && x <= sight.right && y + h >= sight.top && y <= sight.bottom;
+}
+// Scrolling looks again only after this many pixels, so tiles come in by the strip and not a few on every frame.
+const CULL_STEP = 100;
+let culledAt = { left: 0, top: 0 };
+function cullAfterScroll() {
+  const { scrollLeft, scrollTop } = $('map-frame');
+  // While the map is moving, tiles are only brought in: taking the others out waits until it rests.
+  if (Math.abs(scrollLeft - culledAt.left) >= CULL_STEP || Math.abs(scrollTop - culledAt.top) >= CULL_STEP) cull(false);
+  else smoke.refresh(200); // Its canvas still follows the view.
+  clearTimeout(restTimer);
+  restTimer = setTimeout(cull, 400);
+}
+let restTimer = null;
+function cull(hide = true) {
+  culledAt = { left: $('map-frame').scrollLeft, top: $('map-frame').scrollTop };
+  sight = lookAround();
+  if (!sight) return;
+  tiles.forEach((tile, index) => {
+    const off = !inSight(index);
+    if (off === tile.hasAttribute('data-off') || (off && !hide)) return;
+    tile.toggleAttribute('data-off', off);
+    // A tile that was skipped while off screen (see renderTiles) is brought up to date as it comes into view.
+    if (!off && state && skipped[index]) renderTile(tile, index);
+  });
+  placeCars();
+  smoke.refresh(hide ? 60 : 200);
+}
 $('map').addEventListener('pointerleave', () => {
   if (peeked === null) setHovered(null);
 });
@@ -214,6 +258,19 @@ peopleLayer.setAttribute('aria-hidden', 'true');
 $('map').append(peopleLayer);
 $('map').append($('cars')); // Also inside the map, after the tiles, so 2.5D buildings in front can cover cars and trucks.
 const people = createPeople(peopleLayer, roadIsClear, { frame: $('map-frame'), sprites: (index) => sprites[index] ?? '' });
+const smoke = createSmoke($('map'), {
+  frame: $('map-frame'),
+  game: $('game'),
+  source: () => tiles.flatMap((element, index) => (
+    !element.hasAttribute('data-off') && drawn[index]?.includes('chimney-puff')
+    && ($('game').dataset.season !== 'winter' || index % 3 === 2) // Winter smoke comes from every third tile.
+      ? [{ element, html: drawn[index] }] : [])),
+});
+if ('ResizeObserver' in window) {
+  const resized = new ResizeObserver(() => cull());
+  resized.observe($('map-frame'));
+  resized.observe($('map-frame').querySelector('.map-wrap'));
+}
 $('game').style.setProperty('--cols', COLS);
 $('game').style.setProperty('--rows', ROWS);
 
@@ -997,7 +1054,13 @@ function onMapKey(event) {
   if (dir < 0) return;
   event.preventDefault();
   const next = beside(focused, view === 'iso' ? unrotateDir(dir, turn) : dir);
-  if (next >= 0) tiles[next].focus();
+  if (next < 0) return;
+  // A tile out of view is not on the page until it is brought back, so it could not take the focus.
+  if (tiles[next].hasAttribute('data-off')) {
+    tiles[next].removeAttribute('data-off');
+    if (skipped[next]) renderTile(tiles[next], next);
+  }
+  tiles[next].focus();
 }
 
 const rollSemi = () => Math.random() < SEMI_CHANCE;
@@ -1070,7 +1133,7 @@ function renderCars() {
       const [px0, py0] = pct(a);
       const [px1, py1] = pct(b);
       const rot = dx * dy > 0 ? '26.5deg' : '-26.5deg';
-      return `<span ${vehicleAttrs(spot, 'car-iso', dx > 0 ? 'right' : 'left')} style="--car-color:${color};--x0:${px0};--y0:${py0};--x1:${px1};--y1:${py1};--z0:${z0};--z1:${z1};--rot:${rot};animation:drive-iso ${seconds.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`;
+      return `<span ${vehicleAttrs(spot, 'car-iso', dx > 0 ? 'right' : 'left')} style="--car-color:${color};--x0:${px0};--y0:${py0};--x1:${px1};--y1:${py1};--z0:${z0};--z1:${z1};--rot:${rot};z-index:${z0};animation:drive-iso ${seconds.toFixed(2)}s linear ${delay.toFixed(2)}s infinite"></span>`;
     };
     hRuns.forEach(([row, c0, c1]) => {
       const count = row === mainRow ? 4 : 1;
@@ -1132,8 +1195,33 @@ function renderCars() {
     });
   }
   $('cars').innerHTML = cars.join('');
-  [...$('cars').children].forEach((car) => seen.observe(car));
+  placeCars();
 }
+
+// How far a car is along its trip, 0 to 1.
+function tripOf(car, i) {
+  // Asking an element for its animations is slow, so each car's is looked up once and kept.
+  if (car.drive === undefined) car.drive = $('cars').children[i]?.getAnimations?.()[0] ?? null;
+  return car.drive?.effect.getComputedTiming().progress ?? 0;
+}
+
+// Which tile a car is on decides what covers it. Animating z-index in CSS kept the whole page busy on every frame,
+// so it is set here when it changes, and cars out of view are paused.
+function placeCars() {
+  if (view !== 'iso' || !sight || document.hidden) return;
+  traffic.forEach((car, i) => {
+    const element = $('cars').children[i];
+    if (!element) return;
+    const along = car.from + (car.to - car.from) * tripOf(car, i);
+    const [x, y] = car.row === undefined ? [car.col, along] : [along, car.row];
+    const point = project(x, y);
+    const [fx, fy] = [point.x / ISO.viewW, point.y / ISO.viewH];
+    element.toggleAttribute('data-off', fx < sight.left || fx > sight.right || fy < sight.top || fy > sight.bottom);
+    const depth = String(isoDepth(depthOf(x, y)));
+    if (element.style.zIndex !== depth) element.style.zIndex = depth;
+  });
+}
+setInterval(placeCars, 125); // The same beat as the turning things, see styles.css.
 
 // Whether someone can cross from a to b in this many seconds without a car coming by.
 function roadIsClear(a, b, seconds) {
@@ -1142,15 +1230,24 @@ function roadIsClear(a, b, seconds) {
   return traffic.every((car, i) => {
     const lane = car[across];
     if (lane === undefined || lane < Math.min(a[across], b[across]) || lane > Math.max(a[across], b[across])) return true;
-    // Asking an element for its animations is slow, so each car's is looked up once and kept.
-    if (car.drive === undefined) car.drive = $('cars').children[i].getAnimations()[0] ?? null;
-    const trip = car.drive?.effect.getComputedTiming().progress ?? 0;
+    const trip = tripOf(car, i);
     for (let later = 0; later <= seconds + 0.1; later += 0.1) {
       const done = (trip + later / car.seconds) % 1;
       if (Math.abs(car.from + (car.to - car.from) * done - a[along]) < CAR_SPACE) return false;
     }
     return true;
   });
+}
+
+// Working out who walks where can take a while in a big city, so it waits until the change is on screen.
+let peopleWaiting = false;
+function syncPeopleSoon() {
+  if (peopleWaiting) return;
+  peopleWaiting = true;
+  requestAnimationFrame(() => setTimeout(() => {
+    peopleWaiting = false;
+    if (state && !$('game').hidden) people.sync(state, view, turn);
+  }));
 }
 
 function render() {
@@ -1167,7 +1264,7 @@ function render() {
   renderBars();
   renderProgress();
   renderCars();
-  people.sync(state, view, turn);
+  syncPeopleSoon();
   renderBoats();
   renderWeather();
   updateRangeHighlight();
@@ -1626,9 +1723,10 @@ function isRoad(index) {
 }
 
 // Draws every tile. Tiles far off screen (marked data-off) that are already drawn in the right place are left alone,
-// since nobody sees them: they are drawn when they come into view, see the observer above. Only 4096 tiles
+// since nobody sees them: they are drawn when they come into view, see cull() above. Only 4096 tiles
 // at a few microseconds each, but this runs after every move.
 let fadeOf = null;
+let culledFor = '';
 let fadeKey = [];
 function renderTiles() {
   const placement = view === 'iso' ? `iso${turn}` : view;
@@ -1639,6 +1737,13 @@ function renderTiles() {
     }
     renderTile(element, index);
   });
+  // A turned camera moves every tile, so what is in view has to be worked out again.
+  if (placement !== culledFor) {
+    culledFor = placement;
+    cull();
+  } else {
+    smoke.refresh();
+  }
 }
 
 function renderTile(element, index) {
@@ -2024,6 +2129,7 @@ function centerOnHome() {
     if (mmRaf) return;
     mmRaf = requestAnimationFrame(() => {
       mmRaf = 0;
+      cullAfterScroll();
       renderMinimap();
     });
   }, { passive: true });
